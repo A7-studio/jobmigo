@@ -14,7 +14,11 @@ router = APIRouter()
 
 @router.get("")
 async def overview(request: Request, user_id: CurrentUser) -> OverviewOut:
-    return await service.overview(user_id=user_id, database=_database(request))
+    return await service.overview(
+        user_id=user_id,
+        database=_database(request),
+        serpapi_key=request.app.state.settings.serpapi_api_key,
+    )
 
 
 @router.put("/settings")
@@ -27,7 +31,10 @@ async def put_settings(request: Request, user_id: CurrentUser) -> SettingsOut:
 @router.post("/run")
 async def run_now(request: Request, user_id: CurrentUser) -> RunOut:
     return await service.run_discovery(
-        user_id=user_id, trigger="manual", database=_database(request)
+        user_id=user_id,
+        trigger="manual",
+        database=_database(request),
+        serpapi_key=request.app.state.settings.serpapi_api_key,
     )
 
 

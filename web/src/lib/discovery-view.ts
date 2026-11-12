@@ -7,6 +7,7 @@ import type {
   SourceName,
 } from './discovery-api'
 
+/** The free feeds. Google Jobs is separate: it needs a key and uses a monthly allowance. */
 export const SOURCES: { name: SourceName; label: string; note: string }[] = [
   { name: 'remotive', label: 'Remotive', note: 'Remote jobs, tech and more' },
   { name: 'remoteok', label: 'Remote OK', note: 'Remote jobs, mostly tech' },
@@ -23,6 +24,7 @@ const SOURCE_LABELS: Record<string, string> = {
   remoteok: 'Remote OK',
   jobicy: 'Jobicy',
   himalayas: 'Himalayas',
+  serpapi: 'Google Jobs',
   greenhouse: 'Greenhouse',
   lever: 'Lever',
 }
@@ -90,6 +92,19 @@ export function runSummary(run: DiscoveryRun): string {
 /** "7:00", "13:00" for the hour select. */
 export const hourLabel = (hour: number): string =>
   `${String(hour).padStart(2, '0')}:00`
+
+/** What to tell the person about the Google Jobs allowance. */
+export function googleJobsNote(serpapi: {
+  available: boolean
+  used: number
+  limit: number
+}): string {
+  if (!serpapi.available) {
+    return 'Add SERPAPI_API_KEY to .env and restart the engine to use this. It reaches Kenyan and local jobs the remote feeds miss.'
+  }
+  const left = Math.max(serpapi.limit - serpapi.used, 0)
+  return `Reaches Kenyan and local jobs. ${serpapi.used} of ${serpapi.limit} searches used this month, ${left} left.`
+}
 
 export const MAX_TERMS = 8
 export const MAX_BOARDS = 20

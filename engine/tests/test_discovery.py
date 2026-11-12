@@ -472,3 +472,169 @@ def test_both_kinds_of_mojibake_are_mended_and_real_text_is_left_alone() -> None
     assert sources._text("Entwickler m\u00f6glich, caf\u00e9") == (
         "Entwickler m\u00f6glich, caf\u00e9"
     )
+
+
+# --- SerpApi (Google Jobs) ------------------------------------------------------
+
+KEY = "sk-test-key-123456"
+SEEN: list[str] = []
+
+
+async def serp_get(url: str) -> Any:
+    SEEN.append(url)
+    assert "serpapi.com" in url
+    if "q=Empty" in url:
+        return {"error": "Google hasn't returned any results for this query."}
+    if "q=Broken" in url:
+        return {"error": f"Invalid API key {KEY}"}
+    return {
+        "jobs_results": [
+            {
+                "title": "Flutter Developer",
+                "company_name": "Nairobi Pay",
+                "location": "Nairobi, Kenya",
+                "description": LONG,
+                "apply_options": [
+                    {"title": "LinkedIn", "link": "https://ke.example/job/1"}
+                ],
+                "detected_extensions": {
+                    "posted_at": "3 days ago",
+                    "salary": "KES 300K",
+                },
+            },
+            {"title": "No link", "company_name": "X", "description": LONG},
+        ]
+    }
+
+
+async def test_google_jobs_becomes_postings_with_an_age() -> None:
+    SEEN.clear()
+    found = await sources.serpapi(serp_get, KEY, [("Flutter", "Kenya")])
+    first = found[0]
+    assert first.source == "serpapi" and first.url == "https://ke.example/job/1"
+    assert first.location == "Nairobi, Kenya" and first.salary == "KES 300K"
+    assert first.posted_at and datetime.now(UTC) - first.posted_at > timedelta(days=2)
+    assert "location=Kenya" in SEEN[0] and "engine=google_jobs" in SEEN[0]
+
+
+async def test_an_empty_answer_is_fine_and_an_error_never_shows_the_key() -> None:
+    assert await sources.serpapi(serp_get, KEY, [("Empty", "Kenya")]) == []
+    with pytest.raises(sources.FeedError) as caught:
+        await sources.serpapi(serp_get, KEY, [("Broken", "Kenya")])
+    assert KEY not in str(caught.value)
+
+
+def test_relative_ages() -> None:
+    now = datetime(2026, 11, 12, tzinfo=UTC)
+    assert sources._ago("1 day ago", now) == now - timedelta(days=1)
+    assert sources._ago("5 hours ago", now) and sources._ago("Just posted", now) == now
+    assert sources._ago("a while", now) is None and sources._ago(None, now) is None
+
+
+async def turn_on_serpapi(app: FastAPI) -> None:
+    async with http(app) as client:
+        await client.put(
+            "/internal/discovery/settings",
+            headers=auth(USER_A),
+            json={
+                "enabled": True,
+                "runHour": 7,
+                "timezone": "UTC",
+                "sources": ["serpapi"],
+                "boards": [],
+                "extraTerms": [],
+                "maxAgeDays": 14,
+            },
+        )
+
+
+async def test_a_google_jobs_run_counts_searches_and_keeps_the_key_out(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await turn_on_serpapi(app)
+    result = await service.run_discovery(
+        user_id=USER_A,
+        trigger="manual",
+        database=app.state.database,
+        get=serp_get,
+        serpapi_key=KEY,
+    )
+    assert result.added >= 1 and all(KEY not in p for p in result.problems)
+    async with http(app) as client:
+        over = (await client.get("/internal/discovery", headers=auth(USER_A))).json()
+        matches = (
+            await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        ).json()
+    assert over["serpapi"]["used"] == 1 and over["serpapi"]["limit"] == 200
+    assert matches[0]["source"] == "serpapi" and KEY not in str(matches)
+
+
+async def test_without_a_key_it_is_skipped_with_a_plain_sentence(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await turn_on_serpapi(app)
+    result = await service.run_discovery(
+        user_id=USER_A, trigger="manual", database=app.state.database, get=serp_get
+    )
+    assert result.status == "done" and "SerpApi key" in result.problems[0]
+    async with http(app) as client:
+        over = (await client.get("/internal/discovery", headers=auth(USER_A))).json()
+    assert over["serpapi"] == {"available": False, "used": 0, "limit": 200}
+
+
+async def test_the_monthly_limit_stops_further_searches(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await turn_on_serpapi(app)
+    connection = await asyncpg.connect(db_url)
+    try:
+        await connection.execute(
+            "insert into engine.source_call (user_id, source, month, calls) "
+            "values ($1, 'serpapi', $2, $3)",
+            USER_A,
+            service._month(),
+            service.SERPAPI_MONTHLY_LIMIT,
+        )
+    finally:
+        await connection.close()
+    SEEN.clear()
+    result = await service.run_discovery(
+        user_id=USER_A,
+        trigger="manual",
+        database=app.state.database,
+        get=serp_get,
+        serpapi_key=KEY,
+    )
+    assert SEEN == [] and "limit" in result.problems[0]
+
+
+async def test_a_refused_search_does_not_use_the_allowance(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await turn_on_serpapi(app)
+
+    async def refused(url: str) -> Any:
+        raise sources.FeedError("answered with status 401")
+
+    result = await service.run_discovery(
+        user_id=USER_A,
+        trigger="manual",
+        database=app.state.database,
+        get=refused,
+        serpapi_key=KEY,
+    )
+    assert "401" in result.problems[0]
+    async with http(app) as client:
+        over = (await client.get("/internal/discovery", headers=auth(USER_A))).json()
+    assert over["serpapi"]["used"] == 0
+
+
+def test_the_key_is_not_in_the_settings_text() -> None:
+    settings = Settings(
+        engine_token=TOKEN, database_url="postgresql://x", serpapi_api_key=KEY
+    )
+    assert KEY not in repr(settings)

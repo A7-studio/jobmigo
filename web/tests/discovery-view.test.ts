@@ -132,3 +132,16 @@ describe('discovery view', () => {
     expect(discoveryCopy('weird_code').title).toBe('Something went wrong')
   })
 })
+
+describe('google jobs note', () => {
+  it('says how to turn it on, or how much is left', async () => {
+    const { googleJobsNote } = await import('#/lib/discovery-view')
+    expect(googleJobsNote({ available: false, used: 0, limit: 200 })).toMatch(
+      /SERPAPI_API_KEY/,
+    )
+    expect(googleJobsNote({ available: true, used: 30, limit: 200 })).toContain(
+      '30 of 200 searches used this month, 170 left',
+    )
+    expect(sourceLabel('serpapi')).toBe('Google Jobs')
+  })
+})

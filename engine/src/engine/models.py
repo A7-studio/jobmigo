@@ -521,7 +521,7 @@ class KitVersion(Base):
     )
 
 
-SOURCES = ("remotive", "remoteok", "jobicy", "himalayas")
+SOURCES = ("remotive", "remoteok", "jobicy", "himalayas", "serpapi")
 
 
 class DiscoverySetting(Base):
@@ -532,7 +532,8 @@ class DiscoverySetting(Base):
         CheckConstraint("run_hour between 0 and 23", name="ck_discovery_run_hour"),
         CheckConstraint("max_age_days between 1 and 60", name="ck_discovery_max_age"),
         CheckConstraint(
-            "sources <@ array['remotive', 'remoteok', 'jobicy', 'himalayas']",
+            "sources <@ array['remotive', 'remoteok', 'jobicy', 'himalayas', "
+            "'serpapi']",
             name="ck_discovery_sources",
         ),
     )
@@ -635,3 +636,15 @@ class DiscoveryMatch(Base):
     found_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class SourceCall(Base):
+    """How many paid-source searches a person has used in one month."""
+
+    __tablename__ = "source_call"
+    __table_args__ = (PrimaryKeyConstraint("user_id", "source", "month"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    source: Mapped[str] = mapped_column(Text)
+    month: Mapped[str] = mapped_column(Text)
+    calls: Mapped[int] = mapped_column(Integer, server_default=text("0"))

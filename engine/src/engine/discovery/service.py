@@ -34,6 +34,7 @@ from engine.discovery.models import (
     MatchOut,
     MatchPatch,
     OverviewOut,
+    PaidSourceOut,
     RunOut,
     SettingsIn,
     SettingsOut,
@@ -51,12 +52,15 @@ from engine.models import (
     DiscoverySetting,
     Job,
     Skill,
+    SourceCall,
     Track,
 )
 from engine.profile.service import _validated, invalid
 
 log = logging.getLogger("engine")
 
+SERPAPI_MONTHLY_LIMIT = 200  # of the 250 a free plan gives, so a slip never costs
+SERPAPI_SEARCHES_PER_RUN = 5
 MAX_NEW_PER_RUN = 50
 MAX_FILTERED_PER_RUN = 100
 FORGET_NEW_AFTER = timedelta(days=30)
@@ -169,19 +173,26 @@ async def run_discovery(
     trigger: str,
     database: Database,
     get: sources.Getter | None = None,
+    serpapi_key: str | None = None,
 ) -> RunOut:
     """One search for one person. Only one runs at a time per person."""
     if user_id in _running:
         raise ApiError(409, "already_running", "A search is already running.")
     _running.add(user_id)
     try:
-        return await _run(user_id, trigger, database, get or sources.http_get)
+        return await _run(
+            user_id, trigger, database, get or sources.http_get, serpapi_key
+        )
     finally:
         _running.discard(user_id)
 
 
 async def _run(
-    user_id: uuid.UUID, trigger: str, database: Database, get: sources.Getter
+    user_id: uuid.UUID,
+    trigger: str,
+    database: Database,
+    get: sources.Getter,
+    serpapi_key: str | None,
 ) -> RunOut:
     async with AsyncSession(database.engine) as session:
         row = await session.get(DiscoverySetting, user_id)
@@ -201,7 +212,7 @@ async def _run(
             problems.append("Add a track first, so the search knows what to look for.")
         else:
             fetched, stored, found = await _search(
-                user_id, run_id, setting, queries, database, get
+                user_id, run_id, setting, queries, database, get, serpapi_key
             )
             problems.extend(found)
     except Exception:
@@ -235,11 +246,16 @@ async def _search(
     queries: Sequence[TrackQuery],
     database: Database,
     get: sources.Getter,
+    serpapi_key: str | None,
 ) -> tuple[int, dict[str, int], list[str]]:
     terms = search_terms(queries, setting.extra_terms)
     postings, problems = await sources.collect(
         setting.sources, setting.boards, terms, get
     )
+    if "serpapi" in setting.sources:
+        more, notes = await _google_jobs(user_id, queries, serpapi_key, database, get)
+        postings.extend(more)
+        problems.extend(notes)
     oldest = datetime.now(UTC) - timedelta(days=setting.max_age_days)
     async with AsyncSession(database.engine) as session:
         keys, urls = await _known(session, user_id)
@@ -329,7 +345,64 @@ async def _search(
     return len(postings), stored, problems
 
 
-async def overview(*, user_id: uuid.UUID, database: Database) -> OverviewOut:
+def _month() -> str:
+    return datetime.now(UTC).strftime("%Y-%m")
+
+
+async def _used(session: AsyncSession, user_id: uuid.UUID) -> int:
+    used = await session.scalar(
+        select(SourceCall.calls).where(
+            SourceCall.user_id == user_id,
+            SourceCall.source == "serpapi",
+            SourceCall.month == _month(),
+        )
+    )
+    return used or 0
+
+
+async def _google_jobs(
+    user_id: uuid.UUID,
+    queries: Sequence[TrackQuery],
+    key: str | None,
+    database: Database,
+    get: sources.Getter,
+) -> tuple[list[sources.Posting], list[str]]:
+    """Google Jobs by SerpApi: one search per track, within the monthly limit."""
+    if not key:
+        return [], ["Google Jobs needs a SerpApi key in .env, so it was skipped."]
+    place = next((loc for q in queries for loc in q.locations), "Kenya")
+    searches: list[tuple[str, str]] = []
+    for q in queries:
+        words = (q.roles[0] if q.roles else q.name).strip()
+        if words and (words, place) not in searches:
+            searches.append((words, place))
+    async with AsyncSession(database.engine) as session:
+        room = SERPAPI_MONTHLY_LIMIT - await _used(session, user_id)
+        searches = searches[: max(0, min(room, SERPAPI_SEARCHES_PER_RUN))]
+        if not searches:
+            return [], ["Google Jobs was skipped: this month's search limit is used."]
+
+    async def count() -> None:
+        async with AsyncSession(database.engine) as session:
+            await session.execute(
+                insert(SourceCall)
+                .values(user_id=user_id, source="serpapi", month=_month(), calls=1)
+                .on_conflict_do_update(
+                    index_elements=["user_id", "source", "month"],
+                    set_={"calls": SourceCall.calls + 1},
+                )
+            )
+            await session.commit()
+
+    try:
+        return await sources.serpapi(get, key, searches, count), []
+    except sources.FeedError as error:
+        return [], [f"Google Jobs {error}."]
+
+
+async def overview(
+    *, user_id: uuid.UUID, database: Database, serpapi_key: str | None = None
+) -> OverviewOut:
     async with AsyncSession(database.engine) as session:
         row = await session.get(DiscoverySetting, user_id)
         last = (
@@ -350,6 +423,11 @@ async def overview(*, user_id: uuid.UUID, database: Database) -> OverviewOut:
         counts = {"new": 0, "filtered": 0, "kept": 0, "skipped": 0}
         counts.update({state: n for state, n in counted})
         return OverviewOut(
+            serpapi=PaidSourceOut(
+                available=bool(serpapi_key),
+                used=await _used(session, user_id),
+                limit=SERPAPI_MONTHLY_LIMIT,
+            ),
             settings=settings_out(row),
             last_run=run_out(last) if last else None,
             running=user_id in _running,

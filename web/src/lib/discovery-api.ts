@@ -2,7 +2,8 @@ import type { Result } from './profile-api'
 
 type Deps = { fetchFn?: typeof fetch }
 
-export type SourceName = 'remotive' | 'remoteok' | 'jobicy' | 'himalayas'
+export type SourceName =
+  'remotive' | 'remoteok' | 'jobicy' | 'himalayas' | 'serpapi'
 export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered'
 
 export type DiscoverySettings = {
@@ -33,6 +34,8 @@ export type DiscoveryOverview = {
   lastRun: DiscoveryRun | null
   running: boolean
   counts: Record<MatchState, number>
+  /** Google Jobs by SerpApi: needs a key on this machine, and has a monthly limit. */
+  serpapi: { available: boolean; used: number; limit: number }
 }
 
 export type Match = {

@@ -28,6 +28,8 @@ class Settings(BaseModel):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     # The daily automated search. Off only for tests and one-off scripts.
     discovery_scheduler: bool = True
+    # Optional. Without it the SerpApi source is unavailable; it is never logged.
+    serpapi_api_key: str | None = Field(default=None, repr=False)
 
     @field_validator("log_level", mode="before")
     @classmethod

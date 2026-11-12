@@ -36,7 +36,11 @@ def is_due(
     )
 
 
-async def tick(database: Database, now: datetime | None = None) -> int:
+async def tick(
+    database: Database,
+    now: datetime | None = None,
+    serpapi_key: str | None = None,
+) -> int:
     """Start the search of everyone who is due. Returns how many were started."""
     now = now or datetime.now(UTC)
     async with AsyncSession(database.engine) as session:
@@ -61,7 +65,10 @@ async def tick(database: Database, now: datetime | None = None) -> int:
             if not is_due(now, zone, hour, last):
                 continue
             await service.run_discovery(
-                user_id=user_id, trigger="schedule", database=database
+                user_id=user_id,
+                trigger="schedule",
+                database=database,
+                serpapi_key=serpapi_key,
             )
             started += 1
         except Exception:
@@ -69,11 +76,11 @@ async def tick(database: Database, now: datetime | None = None) -> int:
     return started
 
 
-async def loop(database: Database) -> None:
+async def loop(database: Database, serpapi_key: str | None = None) -> None:
     await asyncio.sleep(FIRST_TICK_SECONDS)
     while True:
         try:
-            await tick(database)
+            await tick(database, serpapi_key=serpapi_key)
         except Exception:
             log.warning("discovery tick failed")
         await asyncio.sleep(TICK_SECONDS)

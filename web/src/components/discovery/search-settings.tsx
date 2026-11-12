@@ -2,9 +2,14 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { saveDiscoverySettings } from '#/lib/discovery-api'
-import type { DiscoverySettings, SourceName } from '#/lib/discovery-api'
+import type {
+  DiscoveryOverview,
+  DiscoverySettings,
+  SourceName,
+} from '#/lib/discovery-api'
 import {
   SOURCES,
+  googleJobsNote,
   checkSettings,
   discoveryCopy,
   hourLabel,
@@ -16,9 +21,11 @@ const FIELD =
 /** How the daily search runs: when, where it looks, and your own words. */
 export function SearchSettings({
   settings,
+  serpapi,
   onSaved,
 }: {
   settings: DiscoverySettings
+  serpapi: DiscoveryOverview['serpapi']
   onSaved: (saved: DiscoverySettings) => void
 }) {
   const [draft, setDraft] = useState(settings)
@@ -154,6 +161,19 @@ export function SearchSettings({
             </span>
           </label>
         ))}
+        <label className="flex min-h-11 items-center gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            className="size-5"
+            disabled={!serpapi.available}
+            checked={serpapi.available && draft.sources.includes('serpapi')}
+            onChange={(e) => toggle('serpapi', e.target.checked)}
+          />
+          <span>
+            <span className="font-semibold">Google Jobs</span>{' '}
+            <span className="text-faint">{googleJobsNote(serpapi)}</span>
+          </span>
+        </label>
       </fieldset>
 
       <label className="flex flex-col gap-1.5 text-sm font-semibold text-ink">

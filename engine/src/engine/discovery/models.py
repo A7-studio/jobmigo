@@ -18,7 +18,7 @@ from engine.cv.parse import _clean
 from engine.discovery.sources import parse_board
 from engine.models import DiscoveryMatch, DiscoveryRun, DiscoverySetting
 
-SourceName = Literal["remotive", "remoteok", "jobicy", "himalayas"]
+SourceName = Literal["remotive", "remoteok", "jobicy", "himalayas", "serpapi"]
 Term = Annotated[
     str, BeforeValidator(_clean), StringConstraints(min_length=1, max_length=40)
 ]
@@ -31,7 +31,7 @@ class SettingsIn(BaseModel):
     enabled: bool
     run_hour: int = Field(alias="runHour", ge=0, le=23, strict=True)
     timezone: str = Field(min_length=1, max_length=64)
-    sources: list[SourceName] = Field(max_length=4)
+    sources: list[SourceName] = Field(max_length=5)
     boards: list[str] = Field(max_length=20)
     extra_terms: list[Term] = Field(alias="extraTerms", max_length=8)
     max_age_days: int = Field(alias="maxAgeDays", ge=1, le=60, strict=True)
@@ -179,6 +179,14 @@ class MatchPatch(BaseModel):
     state: Literal["new", "kept", "skipped"]
 
 
+class PaidSourceOut(BaseModel):
+    """Whether a paid source has its key, and how much of this month it has used."""
+
+    available: bool
+    used: int
+    limit: int
+
+
 class OverviewOut(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -186,3 +194,4 @@ class OverviewOut(BaseModel):
     last_run: RunOut | None = Field(serialization_alias="lastRun")
     running: bool
     counts: dict[str, int]
+    serpapi: PaidSourceOut

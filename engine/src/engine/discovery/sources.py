@@ -10,7 +10,7 @@ import json
 import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import quote
 
@@ -28,6 +28,7 @@ SOURCE_NAMES = {
     "himalayas": "Himalayas",
     "greenhouse": "Greenhouse",
     "lever": "Lever",
+    "serpapi": "Google Jobs",
 }
 _TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}", re.I)
 
@@ -280,6 +281,72 @@ def _unescape(markup: str) -> str:
     import html
 
     return html.unescape(markup)
+
+
+_AGO = re.compile(r"(\d+)\s*\+?\s*(hour|day|week|month)", re.I)
+_UNITS = {"hour": 1 / 24, "day": 1, "week": 7, "month": 30}
+
+
+def _ago(text: object, now: datetime | None = None) -> datetime | None:
+    """ "3 days ago" as a time, or None when the words are not a plain age."""
+    if not isinstance(text, str):
+        return None
+    now = now or datetime.now(UTC)
+    found = _AGO.search(text)
+    if found:
+        days = int(found.group(1)) * _UNITS[found.group(2).lower()]
+        return now - timedelta(days=days)
+    if re.search(r"just|today|minute", text, re.I):
+        return now
+    return None
+
+
+async def serpapi(
+    get: Getter,
+    key: str,
+    searches: Sequence[tuple[str, str]],
+    counted: Callable[[], Awaitable[None]] | None = None,
+) -> list[Posting]:
+    """Google Jobs through SerpApi: one paid search for each (words, place).
+
+    The key is in the address, so nothing here puts an address or a response into an
+    error or a log line.
+    """
+    out: list[Posting] = []
+    for words, place in searches:
+        data = await get(
+            "https://serpapi.com/search.json?engine=google_jobs"
+            f"&q={quote(words)}&location={quote(place)}&hl=en&api_key={quote(key)}"
+        )
+        if counted is not None:  # only a search that was answered uses the allowance
+            await counted()
+        if isinstance(data, dict) and data.get("error"):
+            if "hasn't returned any results" in str(data["error"]).lower():
+                continue
+            raise FeedError("answered with an error")
+        for j in _items(data, "jobs_results"):
+            options = j.get("apply_options")
+            links = j.get("related_links")
+            link = ""
+            for group in (options, links):
+                if isinstance(group, list) and group and isinstance(group[0], dict):
+                    link = _text(group[0].get("link"))
+                    break
+            extensions = j.get("detected_extensions")
+            ext = extensions if isinstance(extensions, dict) else {}
+            out.append(
+                Posting(
+                    "serpapi",
+                    _text(j.get("company_name")),
+                    _text(j.get("title")),
+                    _text(j.get("location")) or None,
+                    link or _text(j.get("share_link")),
+                    _text(j.get("description")),
+                    _ago(ext.get("posted_at")),
+                    _text(ext.get("salary")) or None,
+                )
+            )
+    return out
 
 
 FEEDS = {

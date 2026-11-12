@@ -156,6 +156,7 @@ export function TodayMatches() {
       {showSettings && data && (
         <SearchSettings
           settings={data.settings}
+          serpapi={data.serpapi}
           onSaved={() => void refresh()}
         />
       )}
