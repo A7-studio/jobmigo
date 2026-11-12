@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { TodayMatches } from '#/components/discovery/today-matches'
+import { TodayQueue } from '#/components/discovery/today-queue'
 import { useMe } from '#/lib/useMe'
 
 export const Route = createFileRoute('/_app/today')({
@@ -59,6 +60,7 @@ function Today() {
   return (
     <div className="max-w-3xl">
       <h1 className="text-3xl font-semibold">Hi, {name}</h1>
+      <TodayQueue />
       <TodayMatches />
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-6">
         <div>

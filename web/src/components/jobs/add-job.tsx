@@ -9,7 +9,7 @@ import {
   jobsCopy,
   readableLink,
   sourceHost,
-  titleHint,
+  splitTitle,
 } from '#/lib/jobs-view'
 import type { AddField, AddForm } from '#/lib/jobs-view'
 import { OPPORTUNITY_KINDS, kindLabel } from '#/lib/opportunity'
@@ -30,10 +30,13 @@ export function AddJob({
   onSaved,
   onClose,
   onUnauthorized,
+  embedded = false,
 }: {
   onSaved: (job: JobFull) => void
   onClose: () => void
   onUnauthorized: () => void
+  /** Shown inside a card that has its own heading: no frame and no title of its own. */
+  embedded?: boolean
 }) {
   const [step, setStep] = useState<Step>('link')
   const [link, setLink] = useState('')
@@ -46,6 +49,8 @@ export function AddJob({
   const [errors, setErrors] = useState<Partial<Record<AddField, string>>>({})
   const [pageNote, setPageNote] = useState<string | null>(null)
   const [finalUrl, setFinalUrl] = useState<string | null>(null)
+  // The text came from a page we read, so it can stay out of the way until asked for.
+  const [fromLink, setFromLink] = useState(false)
   const linkInput = useRef<HTMLInputElement>(null)
   const firstField = useRef<HTMLInputElement>(null)
 
@@ -76,11 +81,14 @@ export function AddJob({
       setFailure({ code: result.code })
       return
     }
+    const split = splitTitle(result.data.title)
     setForm({
       ...EMPTY,
-      title: titleHint(result.data.title),
+      title: split.title,
+      company: split.company,
       text: result.data.text,
     })
+    setFromLink(true)
     setFinalUrl(result.data.finalUrl)
     setPageNote(
       result.data.truncated
@@ -95,6 +103,7 @@ export function AddJob({
     setFailure(null)
     setFinalUrl(readableLink(link.trim()) ? link.trim() : null)
     setPageNote(null)
+    setFromLink(false)
     setForm(EMPTY)
     setErrors({})
     setStep('form')
@@ -128,25 +137,32 @@ export function AddJob({
 
   return (
     <section
-      aria-labelledby="add-job-title"
-      className="flex flex-col gap-4 rounded-[20px] border border-border bg-surface p-5"
+      aria-labelledby={embedded ? undefined : 'add-job-title'}
+      aria-label={embedded ? 'Add a job' : undefined}
+      className={
+        embedded
+          ? 'flex flex-col gap-4'
+          : 'flex flex-col gap-4 rounded-[20px] border border-border bg-surface p-5'
+      }
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id="add-job-title"
-          className="font-display text-[17px] font-bold text-ink"
-        >
-          Add a job
-        </h2>
-        <button
-          type="button"
-          className={BTN_GHOST}
-          onClick={onClose}
-          disabled={busy}
-        >
-          Close
-        </button>
-      </div>
+      {embedded ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2
+            id="add-job-title"
+            className="font-display text-[17px] font-bold text-ink"
+          >
+            Add a job
+          </h2>
+          <button
+            type="button"
+            className={BTN_GHOST}
+            onClick={onClose}
+            disabled={busy}
+          >
+            Close
+          </button>
+        </div>
+      )}
 
       {step === 'link' && (
         <form
@@ -240,28 +256,35 @@ export function AddJob({
           {pageNote && (
             <p className="text-[13px] font-bold text-body">{pageNote}</p>
           )}
-          <fieldset className="flex flex-col gap-1.5">
-            <legend className="text-[13px] font-bold text-muted">
-              What kind of opportunity is this?
-            </legend>
-            <div className="flex flex-wrap gap-x-5">
-              {OPPORTUNITY_KINDS.map((option) => (
-                <label
-                  key={option}
-                  className="inline-flex min-h-11 items-center gap-2 text-sm text-ink"
-                >
-                  <input
-                    type="radio"
-                    name="opportunity-kind"
-                    value={option}
-                    checked={kind === option}
-                    onChange={() => setKind(option)}
-                  />
-                  {kindLabel(option)}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <details className="text-sm text-muted">
+            <summary className="min-h-8 cursor-pointer font-semibold">
+              {kind === 'job'
+                ? 'Freelance gig or AI training role? Change'
+                : `This is a ${kindLabel(kind).toLowerCase()}. Change`}
+            </summary>
+            <fieldset className="mt-2 flex flex-col gap-1.5">
+              <legend className="text-[13px] font-bold text-muted">
+                What kind of work is it?
+              </legend>
+              <div className="flex flex-wrap gap-x-5">
+                {OPPORTUNITY_KINDS.map((option) => (
+                  <label
+                    key={option}
+                    className="inline-flex min-h-11 items-center gap-2 text-sm text-ink"
+                  >
+                    <input
+                      type="radio"
+                      name="opportunity-kind"
+                      value={option}
+                      checked={kind === option}
+                      onChange={() => setKind(option)}
+                    />
+                    {kindLabel(option)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </details>
           <div className="grid gap-3.5 sm:grid-cols-2">
             <label className={LABEL}>
               Company
@@ -300,46 +323,108 @@ export function AddJob({
               )}
             </label>
           </div>
-          <label className={LABEL}>
-            Where is the job? (optional)
-            <input
-              type="text"
-              value={form.location}
-              aria-invalid={errors.location ? true : undefined}
-              aria-describedby={errors.location ? 'location-err' : undefined}
-              onChange={(event) => set('location', event.target.value)}
-              className={`${FIELD} min-h-11`}
-            />
-            {errors.location && (
-              <span
-                id="location-err"
-                className="text-xs font-bold text-bad-ink"
-              >
-                {errors.location}
-              </span>
-            )}
-          </label>
-          <label className={LABEL}>
-            Posting text
-            <textarea
-              rows={10}
-              value={form.text}
-              aria-invalid={errors.text ? true : undefined}
-              aria-describedby={`text-hint${errors.text ? ' text-err' : ''}`}
-              onChange={(event) => set('text', event.target.value)}
-              className={`${FIELD} py-2.5`}
-            />
-            <span id="text-hint" className={HINT}>
-              Plain text or a saved page, up to{' '}
-              {LIMITS.textMax.toLocaleString('en-US')} characters. Hidden parts
-              are removed when we save it.
-            </span>
-            {errors.text && (
-              <span id="text-err" className="text-xs font-bold text-bad-ink">
-                {errors.text}
-              </span>
-            )}
-          </label>
+          {fromLink && !errors.text && !errors.location ? (
+            <details className="text-sm text-muted">
+              <summary className="min-h-8 cursor-pointer font-semibold">
+                Check what we read
+              </summary>
+              <div className="mt-2 flex flex-col gap-3.5">
+                <label className={LABEL}>
+                  Where is the job? (optional)
+                  <input
+                    type="text"
+                    value={form.location}
+                    aria-invalid={errors.location ? true : undefined}
+                    aria-describedby={
+                      errors.location ? 'location-err' : undefined
+                    }
+                    onChange={(event) => set('location', event.target.value)}
+                    className={`${FIELD} min-h-11`}
+                  />
+                  {errors.location && (
+                    <span
+                      id="location-err"
+                      className="text-xs font-bold text-bad-ink"
+                    >
+                      {errors.location}
+                    </span>
+                  )}
+                </label>
+                <label className={LABEL}>
+                  Posting text
+                  <textarea
+                    rows={10}
+                    value={form.text}
+                    aria-invalid={errors.text ? true : undefined}
+                    aria-describedby={`text-hint${errors.text ? ' text-err' : ''}`}
+                    onChange={(event) => set('text', event.target.value)}
+                    className={`${FIELD} py-2.5`}
+                  />
+                  <span id="text-hint" className={HINT}>
+                    Plain text or a saved page, up to{' '}
+                    {LIMITS.textMax.toLocaleString('en-US')} characters. Hidden
+                    parts are removed when we save it.
+                  </span>
+                  {errors.text && (
+                    <span
+                      id="text-err"
+                      className="text-xs font-bold text-bad-ink"
+                    >
+                      {errors.text}
+                    </span>
+                  )}
+                </label>
+              </div>
+            </details>
+          ) : (
+            <>
+              <label className={LABEL}>
+                Where is the job? (optional)
+                <input
+                  type="text"
+                  value={form.location}
+                  aria-invalid={errors.location ? true : undefined}
+                  aria-describedby={
+                    errors.location ? 'location-err' : undefined
+                  }
+                  onChange={(event) => set('location', event.target.value)}
+                  className={`${FIELD} min-h-11`}
+                />
+                {errors.location && (
+                  <span
+                    id="location-err"
+                    className="text-xs font-bold text-bad-ink"
+                  >
+                    {errors.location}
+                  </span>
+                )}
+              </label>
+              <label className={LABEL}>
+                Posting text
+                <textarea
+                  rows={10}
+                  value={form.text}
+                  aria-invalid={errors.text ? true : undefined}
+                  aria-describedby={`text-hint${errors.text ? ' text-err' : ''}`}
+                  onChange={(event) => set('text', event.target.value)}
+                  className={`${FIELD} py-2.5`}
+                />
+                <span id="text-hint" className={HINT}>
+                  Plain text or a saved page, up to{' '}
+                  {LIMITS.textMax.toLocaleString('en-US')} characters. Hidden
+                  parts are removed when we save it.
+                </span>
+                {errors.text && (
+                  <span
+                    id="text-err"
+                    className="text-xs font-bold text-bad-ink"
+                  >
+                    {errors.text}
+                  </span>
+                )}
+              </label>
+            </>
+          )}
           {errors.url && (
             <p className="text-xs font-bold text-bad-ink" role="alert">
               {errors.url}
@@ -353,7 +438,7 @@ export function AddJob({
           )}
           <div className="flex flex-wrap gap-2.5">
             <button type="submit" className={BTN_PRIMARY} disabled={busy}>
-              {saving ? 'Saving…' : 'Save job'}
+              {saving ? 'Saving…' : 'Save and get this ready'}
             </button>
             <button
               type="button"

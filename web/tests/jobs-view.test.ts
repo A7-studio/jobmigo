@@ -189,3 +189,25 @@ describe('bandLabel', () => {
     }
   })
 })
+
+describe('splitTitle', () => {
+  it('takes the company out of a title that says it, and leaves the rest alone', async () => {
+    const { splitTitle } = await import('#/lib/jobs-view')
+    expect(
+      splitTitle('[Hiring] Customer Service Representative @ShyftOff'),
+    ).toEqual({ title: 'Customer Service Representative', company: 'ShyftOff' })
+    expect(splitTitle('Flutter Engineer at Acme Pay')).toEqual({
+      title: 'Flutter Engineer',
+      company: 'Acme Pay',
+    })
+    expect(splitTitle('Flutter Engineer - Remote')).toEqual({
+      title: 'Flutter Engineer - Remote',
+      company: '',
+    })
+    expect(splitTitle('Chat at the office')).toEqual({
+      title: 'Chat at the office',
+      company: '',
+    })
+    expect(splitTitle(null)).toEqual({ title: '', company: '' })
+  })
+})

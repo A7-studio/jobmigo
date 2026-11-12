@@ -222,6 +222,25 @@ export function titleHint(pageTitle: string | null): string {
   return pageTitle === null ? '' : tidy(pageTitle).slice(0, LIMITS.title)
 }
 
+/**
+ * A page title split into the job title and the company, when the title says both:
+ * "[Hiring] Customer Service Representative @ShyftOff" or "Flutter Engineer at Acme".
+ * The company is empty when the title does not say it; nothing is guessed from other words.
+ */
+export function splitTitle(pageTitle: string | null): {
+  title: string
+  company: string
+} {
+  const clean = titleHint(pageTitle).replace(/^\[[^\]]{1,30}\]\s*/, '')
+  const at = /^(.+?)\s*@\s*([^@|]{2,60})$/.exec(clean)
+  const word = /^(.+?)\s+at\s+([A-Z][^|]{1,60})$/.exec(clean)
+  const found = at ?? word
+  if (!found) return { title: clean, company: '' }
+  const title = found[1].trim()
+  const company = found[2].trim()
+  return title === '' ? { title: clean, company: '' } : { title, company }
+}
+
 const BAND_LABELS: Record<FitBand, string> = {
   strong: 'Strong',
   good: 'Good',
