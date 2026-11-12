@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
-import type { KeyboardEvent } from 'react'
+import { useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { FitStep } from '#/components/jobs/fit-step'
 import { KitStep } from '#/components/jobs/kit-step'
+import { PrepareBanner } from '#/components/jobs/prepare-banner'
 import { TrackStep } from '#/components/jobs/track-step'
-import { STEPS, nextStep } from '#/lib/app-nav'
-import type { Step } from '#/lib/app-nav'
-import { getJob, setJobKind } from '#/lib/jobs-api'
-import { jobsCopy } from '#/lib/jobs-view'
+import { getJob, setJobKind, setJobStatus } from '#/lib/jobs-api'
+import { jobsCopy, safeHref, sourceHost } from '#/lib/jobs-view'
 import { OPPORTUNITY_KINDS, isKind, kindLabel } from '#/lib/opportunity'
+import { getPreparation, startPreparation } from '#/lib/prepare-api'
+import type { Preparation } from '#/lib/prepare-api'
 
 class LoadError extends Error {
   readonly code: string
@@ -20,26 +21,49 @@ class LoadError extends Error {
   }
 }
 
-/** What each step will hold. Nothing here is a result: these steps are not built yet. */
-const WILL_HOLD: Record<Step, string> = {
-  Fit: 'how this job lines up with your approved profile, with the evidence for each point.',
-  'CV and letter':
-    'a CV and cover letter written for this job from your profile, with a check that each statement traces back to it.',
-  Outreach:
-    'people to contact for this job and a draft message that you edit and send yourself.',
-  Track:
-    'the stage of this application, its dates, your notes and a follow-up date.',
-}
-
 const BACK =
   'inline-flex min-h-11 items-center text-sm font-bold text-accent-soft-ink underline-offset-2 hover:underline'
 
-/** One job: its header and the four steps. The steps are placeholders until later features. */
+function Section({
+  n,
+  title,
+  children,
+}: {
+  n: number
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-labelledby={`section-${n}`}
+      className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 md:p-5"
+    >
+      <h2
+        id={`section-${n}`}
+        className="flex items-center gap-3 font-display text-lg font-bold text-ink"
+      >
+        <span
+          aria-hidden="true"
+          className="grid size-7 place-items-center rounded-full bg-accent-soft text-sm text-accent-soft-ink"
+        >
+          {n}
+        </span>
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
+/**
+ * One job as a single guided page: the work being done for you, then your fit, your CV and
+ * letter, and applying. Opening a job nobody has looked at starts the work by itself.
+ */
 export function JobWorkspace({ jobId }: { jobId: string }) {
   const navigate = useNavigate()
   const client = useQueryClient()
-  const [step, setStep] = useState<Step>('Fit')
-  const tabs = useRef<Partial<Record<Step, HTMLButtonElement | null>>>({})
+  const autoStarted = useRef(false)
+  const lastStatus = useRef<string | null>(null)
 
   const query = useQuery({
     queryKey: ['job-workspace', jobId],
@@ -50,6 +74,38 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
     },
     retry: false,
   })
+  const prepared = useQuery({
+    queryKey: ['preparation', jobId],
+    queryFn: async () => {
+      const result = await getPreparation(jobId)
+      if (!result.ok) throw new LoadError(result.code)
+      return result.data
+    },
+    retry: false,
+    // Look again while the work runs, so the steps tick off and the result appears.
+    refetchInterval: (q) => (q.state.data?.status === 'running' ? 2500 : false),
+  })
+  const start = useMutation({
+    mutationFn: async (options: { anyway?: boolean } = {}) => {
+      const result = await startPreparation(jobId, options)
+      if (!result.ok) throw new LoadError(result.code)
+      return result.data
+    },
+    onSuccess: (data) => {
+      client.setQueryData<Preparation | null>(['preparation', jobId], data)
+      void client.invalidateQueries({ queryKey: ['preparations'] })
+    },
+  })
+  const skip = useMutation({
+    mutationFn: async () => {
+      const result = await setJobStatus(jobId, 'dismissed')
+      if (!result.ok) throw new LoadError(result.code)
+    },
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: ['jobs'] })
+      void navigate({ to: '/jobs' })
+    },
+  })
   const changeKind = useMutation({
     mutationFn: async (kind: Parameters<typeof setJobKind>[1]) => {
       const result = await setJobKind(jobId, kind)
@@ -58,16 +114,42 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
     },
     onSuccess: (data) => {
       client.setQueryData(['job-workspace', jobId], data)
-      // Results for tracks of another kind are hidden, so the Fit step reads again.
+      // Results for tracks of another kind are hidden, so they are read again.
       void client.invalidateQueries({ queryKey: ['fit-evaluations', jobId] })
+      void client.invalidateQueries({ queryKey: ['kits', jobId] })
       void client.invalidateQueries({ queryKey: ['jobs'] })
     },
   })
+
+  const job = query.data
+  const preparation = prepared.data ?? null
   const code = query.error instanceof LoadError ? query.error.code : null
   const unauthorized = code === 'unauthorized'
+
   useEffect(() => {
     if (unauthorized) void navigate({ to: '/sign-in' })
   }, [unauthorized, navigate])
+
+  // A job nobody has looked at yet: start the work, once, without being asked.
+  useEffect(() => {
+    if (!job || prepared.isPending || prepared.isError) return
+    if (autoStarted.current || preparation !== null) return
+    if (job.stage !== 'saved' || job.status !== 'saved') return
+    autoStarted.current = true
+    start.mutate({})
+  }, [job, prepared.isPending, prepared.isError, preparation, start])
+
+  // When the work finishes, read the results it saved.
+  const status = preparation?.status ?? null
+  useEffect(() => {
+    const before = lastStatus.current
+    lastStatus.current = status
+    if (before === 'running' && status !== null && status !== 'running') {
+      void client.invalidateQueries({ queryKey: ['fit-evaluations', jobId] })
+      void client.invalidateQueries({ queryKey: ['kits', jobId] })
+      void client.invalidateQueries({ queryKey: ['preparations'] })
+    }
+  }, [status, client, jobId])
 
   if (query.isPending || unauthorized) {
     return (
@@ -82,7 +164,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
     )
   }
 
-  if (query.isError) {
+  if (query.isError || !job) {
     const missing = code === 'not_found'
     return (
       <div className="mx-auto flex max-w-[880px] flex-col gap-3">
@@ -120,15 +202,18 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
     )
   }
 
-  const job = query.data
-
-  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const next = nextStep(step, event.key)
-    if (!next) return
-    event.preventDefault()
-    setStep(next)
-    tabs.current[next]?.focus()
-  }
+  const eligible = job.stage === 'saved' && job.status === 'saved'
+  const startCode = start.error instanceof LoadError ? start.error.code : null
+  const running =
+    preparation?.status === 'running' ||
+    (preparation === null && (start.isPending || prepared.isFetching))
+  const trackId = preparation?.trackId ?? null
+  const ready = preparation?.status === 'ready'
+  const applying = job.stage !== 'saved' && job.stage !== 'preparing'
+  const href = safeHref(job.sourceUrl)
+  const host = sourceHost(job.sourceUrl)
+  const documents =
+    job.kind === 'gig' ? 'CV and proposal' : 'CV and cover letter'
 
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-5">
@@ -143,85 +228,86 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
         <p className="mt-1.5 break-words text-sm text-muted">
           {job.company}
           {job.location ? ` · ${job.location}` : ''}
+          {href && host ? (
+            <>
+              {' · '}
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-accent-soft-ink underline"
+              >
+                Read the posting on {host}
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </>
+          ) : null}
         </p>
-        <label className="mt-3 flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
-          Type
-          <select
-            className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm font-normal"
-            value={job.kind}
-            disabled={changeKind.isPending}
-            onChange={(event) => {
-              const next = event.target.value
-              if (isKind(next)) changeKind.mutate(next)
-            }}
-          >
-            {OPPORTUNITY_KINDS.map((option) => (
-              <option key={option} value={option}>
-                {kindLabel(option)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {changeKind.isError ? (
-          <p role="alert" className="mt-1 text-xs font-bold text-bad-ink">
-            We could not change the type. Nothing changed.
-          </p>
-        ) : null}
+        <details className="mt-2 text-sm text-muted">
+          <summary className="min-h-8 cursor-pointer font-semibold">
+            This is a {kindLabel(job.kind).toLowerCase()}. Not right?
+          </summary>
+          <label className="mt-2 flex flex-wrap items-center gap-2 font-bold text-ink">
+            What kind of work is it?
+            <select
+              className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm font-normal"
+              value={job.kind}
+              disabled={changeKind.isPending}
+              onChange={(event) => {
+                const next = event.target.value
+                if (isKind(next)) changeKind.mutate(next)
+              }}
+            >
+              {OPPORTUNITY_KINDS.map((option) => (
+                <option key={option} value={option}>
+                  {kindLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {changeKind.isError ? (
+            <p role="alert" className="mt-1 text-xs font-bold text-bad-ink">
+              We could not change that. Nothing changed.
+            </p>
+          ) : null}
+        </details>
       </header>
 
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4">
+      {prepared.isPending ? (
         <div
-          role="tablist"
-          aria-label="Steps for this job"
-          className="flex flex-wrap gap-2"
-          onKeyDown={onKeyDown}
-        >
-          {STEPS.map((name) => (
-            <button
-              key={name}
-              ref={(node) => {
-                tabs.current[name] = node
-              }}
-              type="button"
-              role="tab"
-              id={`tab-${name}`}
-              aria-selected={step === name}
-              aria-controls="step-panel"
-              tabIndex={step === name ? 0 : -1}
-              className={step === name ? BTN_PRIMARY : BTN}
-              onClick={() => setStep(name)}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+          aria-busy="true"
+          aria-label="Checking on this job"
+          className="h-28 animate-pulse rounded-2xl bg-surface-sunken"
+        />
+      ) : (
+        <PrepareBanner
+          preparation={preparation}
+          idle={!eligible}
+          startCode={startCode}
+          onStart={() => start.mutate({})}
+          onAnyway={() => start.mutate({ anyway: true })}
+          onSkip={() => skip.mutate()}
+          skipping={skip.isPending}
+        />
+      )}
 
-        <div
-          role="tabpanel"
-          id="step-panel"
-          aria-labelledby={`tab-${step}`}
-          className="rounded-xl bg-surface-muted p-4"
-        >
-          <h2 className="font-display text-lg font-bold text-ink">{step}</h2>
-          {step === 'Fit' ? (
-            <div className="mt-2">
-              <FitStep jobId={jobId} kind={job.kind} />
-            </div>
-          ) : step === 'Track' ? (
-            <div className="mt-2">
-              <TrackStep job={job} />
-            </div>
-          ) : step === 'CV and letter' ? (
-            <div className="mt-2">
-              <KitStep jobId={jobId} kind={job.kind} />
-            </div>
-          ) : (
-            <p className="mt-1 text-sm text-muted">
-              This step is not built yet. It will hold {WILL_HOLD[step]}
-            </p>
-          )}
-        </div>
-      </div>
+      {!running && !prepared.isPending && preparation !== null ? (
+        <Section n={1} title="How well you fit">
+          <FitStep jobId={jobId} kind={job.kind} trackId={trackId} />
+        </Section>
+      ) : null}
+
+      {ready ? (
+        <Section n={2} title={`Your ${documents}`}>
+          <KitStep jobId={jobId} kind={job.kind} trackId={trackId} />
+        </Section>
+      ) : null}
+
+      {ready || applying ? (
+        <Section n={3} title="Apply and keep track">
+          <TrackStep job={job} />
+        </Section>
+      ) : null}
     </div>
   )
 }

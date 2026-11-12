@@ -44,12 +44,15 @@ const FIELD =
 export function KitStep({
   jobId,
   kind,
+  trackId: preferred = null,
 }: {
   jobId: string
   kind: OpportunityKind
+  /** The track the job was prepared for, so this step shows that one first. */
+  trackId?: string | null
 }) {
   const client = useQueryClient()
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<string | null>(preferred)
   const [doc, setDoc] = useState<KitVersion['docType'] | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
   // null means untouched: the box then shows the questions already answered.

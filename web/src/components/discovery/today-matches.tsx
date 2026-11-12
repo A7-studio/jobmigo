@@ -86,9 +86,9 @@ export function TodayMatches() {
     }
     setNotice(
       state === 'kept'
-        ? `Kept ${match.title}. It is in your Jobs.`
+        ? `We are getting ${match.title} ready for you. We will tell you when it is done.`
         : state === 'skipped'
-          ? `Skipped ${match.title}.`
+          ? `Removed ${match.title}.`
           : `Put back ${match.title}.`,
     )
     await Promise.all([

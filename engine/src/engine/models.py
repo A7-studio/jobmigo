@@ -648,3 +648,40 @@ class SourceCall(Base):
     source: Mapped[str] = mapped_column(Text)
     month: Mapped[str] = mapped_column(Text)
     calls: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+
+
+class Preparation(Base):
+    """The background work of getting one job ready: fit check, then CV and letter."""
+
+    __tablename__ = "preparation"
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('running', 'ready', 'needs_decision', 'needs_profile', "
+            "'failed')",
+            name="ck_preparation_status",
+        ),
+        CheckConstraint("step in ('fit', 'kit', 'done')", name="ck_preparation_step"),
+        Index("preparation_job_uniq", "job_id", unique=True),
+        Index("preparation_user_idx", "user_id", text("updated_at desc")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.job.id", ondelete="CASCADE")
+    )
+    track_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.track.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(Text, server_default=text("'running'"))
+    step: Mapped[str] = mapped_column(Text, server_default=text("'fit'"))
+    band: Mapped[str | None] = mapped_column(Text)
+    code: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

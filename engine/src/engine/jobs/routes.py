@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request, Response
 
 from engine.auth import CurrentUser
-from engine.jobs import evaluating, kitting, screening, service
+from engine.jobs import evaluating, kitting, preparing, screening, service
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
 from engine.profile.routes import _body, _database
 
@@ -34,6 +34,15 @@ async def list_jobs(
 ) -> list[JobOut]:
     return await service.list_jobs(
         user_id=user_id, status=status, database=_database(request)
+    )
+
+
+@router.get("/preparations")
+async def recent_preparations(
+    request: Request, user_id: CurrentUser
+) -> list[preparing.PreparationItem]:
+    return await preparing.recent_preparations(
+        user_id=user_id, database=_database(request)
     )
 
 
@@ -151,4 +160,26 @@ async def export_kit(
         kit_id=kit_id,
         body=await _body(request),
         database=_database(request),
+    )
+
+
+@router.post("/{job_id}/prepare")
+async def prepare_job(
+    request: Request, job_id: str, user_id: CurrentUser
+) -> preparing.PreparationOut:
+    return await preparing.start_preparation(
+        user_id=user_id,
+        job_id=job_id,
+        body=await _body(request),
+        database=_database(request),
+        jobs=request.app.state.prepare_jobs,
+    )
+
+
+@router.get("/{job_id}/preparation")
+async def get_preparation(
+    request: Request, job_id: str, user_id: CurrentUser
+) -> preparing.PreparationOut | None:
+    return await preparing.get_preparation(
+        user_id=user_id, job_id=job_id, database=_database(request)
     )

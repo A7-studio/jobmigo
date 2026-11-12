@@ -529,3 +529,38 @@ describe('fetch handler', () => {
     })
   })
 })
+
+describe('preparation handlers', () => {
+  it('answer 401 without a session and never call the engine', async () => {
+    const { handleJobPrepare, handleJobPreparation, handlePreparations } =
+      await import('#/server/jobs/http')
+    getSession.mockResolvedValue(null)
+    const fetchFn = vi.fn()
+    const deps = { fetchFn, env }
+    const results = await Promise.all([
+      handleJobPrepare(request('POST', {}), ID, deps),
+      handleJobPreparation(request('GET'), ID, deps),
+      handlePreparations(request('GET'), deps),
+    ])
+    expect(results.map((r) => r.status)).toEqual([401, 401, 401])
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('forward to the engine, and refuse an id that is not an id', async () => {
+    const { handleJobPrepare, handleJobPreparation, handlePreparations } =
+      await import('#/server/jobs/http')
+    const fetchFn = vi.fn(async (..._args: unknown[]) => reply(null))
+    const deps = { fetchFn, env, requireUser: signedIn }
+    await handleJobPrepare(request('POST', { anyway: true }), ID, deps)
+    await handleJobPreparation(request('GET'), ID, deps)
+    await handlePreparations(request('GET'), deps)
+    expect(fetchFn.mock.calls.map((c) => String(c[0]))).toEqual([
+      `http://engine.test:8000/internal/jobs/${ID}/prepare`,
+      `http://engine.test:8000/internal/jobs/${ID}/preparation`,
+      'http://engine.test:8000/internal/jobs/preparations',
+    ])
+    const bad = await handleJobPrepare(request('POST', {}), '../x', deps)
+    expect(bad.status).toBeGreaterThanOrEqual(400)
+    expect(fetchFn).toHaveBeenCalledTimes(3)
+  })
+})

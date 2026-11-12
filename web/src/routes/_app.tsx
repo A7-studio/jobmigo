@@ -1,7 +1,10 @@
 import { Link, Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
+import { Notifications } from '#/components/Notifications'
+import { PreparationWatcher } from '#/components/PreparationWatcher'
 import { getSession } from '#/lib/auth.functions'
 import { NAV_ITEMS } from '#/lib/app-nav'
+import { NotificationsProvider } from '#/lib/notifications'
 import { useSignOut } from '#/lib/use-sign-out'
 
 export const Route = createFileRoute('/_app')({
@@ -65,6 +68,7 @@ function AppShell() {
   const signOut = useSignOut()
 
   return (
+    <NotificationsProvider>
     <div className="min-h-screen md:flex">
       <aside className="flex items-center justify-between gap-4 border-b border-border bg-surface p-4 md:w-64 md:shrink-0 md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0">
         <p className="font-display text-2xl font-semibold text-ink">Jobmigo</p>
@@ -105,7 +109,10 @@ function AppShell() {
       <main className="min-w-0 flex-1 p-4 max-md:pb-24 md:p-8">
         <Outlet />
       </main>
+      <PreparationWatcher />
+      <Notifications />
     </div>
+    </NotificationsProvider>
   )
 }
 

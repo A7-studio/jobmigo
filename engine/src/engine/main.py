@@ -13,6 +13,8 @@ from engine.db import Database
 from engine.discovery import scheduler as discovery_scheduler
 from engine.discovery.service import sweep_interrupted as sweep_discovery
 from engine.errors import install_error_handlers
+from engine.jobs.preparing import PrepareJobs
+from engine.jobs.preparing import sweep_interrupted as sweep_preparations
 from engine.jsonlog import configure_logging
 from engine.middleware import RequestContextMiddleware
 from engine.routes import health, internal
@@ -25,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     database = Database(settings.database_url)
     parse_jobs = ParseJobs(database)
+    prepare_jobs = PrepareJobs(database)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -33,6 +36,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await sweep_interrupted(database)
         except Exception:
             logging.getLogger("engine").warning("parse sweep failed at startup")
+        try:
+            await sweep_preparations(database)
+        except Exception:
+            logging.getLogger("engine").warning("prepare sweep failed at startup")
         daily: asyncio.Task[None] | None = None
         if settings.discovery_scheduler:
             try:
@@ -46,6 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if daily is not None:
             daily.cancel()
         await parse_jobs.shutdown()
+        await prepare_jobs.shutdown()
         await database.dispose()
 
     app = FastAPI(
@@ -58,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.parse_jobs = parse_jobs
+    app.state.prepare_jobs = prepare_jobs
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
     app.include_router(health.router)

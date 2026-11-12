@@ -68,7 +68,7 @@ export function MatchCard({
               params={{ jobId: match.jobId }}
               className={BTN_PRIMARY}
             >
-              Open in your jobs
+              See your application
             </Link>
           )
         ) : match.state === 'skipped' ? (
@@ -89,8 +89,8 @@ export function MatchCard({
               disabled={busy}
               onClick={() => void decide(match, 'kept')}
             >
-              Keep
-              <span className="sr-only"> {match.title}</span>
+              I’m interested
+              <span className="sr-only"> in {match.title}</span>
             </button>
             <button
               type="button"
@@ -98,8 +98,8 @@ export function MatchCard({
               disabled={busy}
               onClick={() => void decide(match, 'skipped')}
             >
-              Skip
-              <span className="sr-only"> {match.title}</span>
+              Not for me
+              <span className="sr-only">: {match.title}</span>
             </button>
           </>
         )}

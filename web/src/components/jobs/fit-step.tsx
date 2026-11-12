@@ -49,12 +49,15 @@ const STATUS_MARK: Record<RequirementStatus, string> = {
 export function FitStep({
   jobId,
   kind,
+  trackId: preferred = null,
 }: {
   jobId: string
   kind: OpportunityKind
+  /** The track the job was prepared for, so this step shows that one first. */
+  trackId?: string | null
 }) {
   const client = useQueryClient()
-  const [chosen, setChosen] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<string | null>(preferred)
 
   const tracks = useQuery({
     queryKey: ['tracks'],

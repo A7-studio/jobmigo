@@ -149,7 +149,8 @@ function JobsPage() {
             setView('saved')
             announce(`Saved ${job.title} at ${job.company}.`)
             await queryClient.invalidateQueries({ queryKey: ['jobs'] })
-            requestAnimationFrame(() => heading.current?.focus())
+            // Straight to the job: opening it starts getting it ready.
+            void navigate({ to: '/jobs/$jobId', params: { jobId: job.id } })
           }}
         />
       )}

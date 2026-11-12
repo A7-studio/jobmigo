@@ -1,5 +1,6 @@
 """The discovery routes. Auth is applied by the parent router."""
 
+import contextlib
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Request
@@ -7,6 +8,8 @@ from fastapi import APIRouter, Query, Request
 from engine.auth import CurrentUser
 from engine.discovery import service
 from engine.discovery.models import MatchOut, OverviewOut, RunOut, SettingsOut
+from engine.errors import ApiError
+from engine.jobs import preparing
 from engine.profile.routes import _body, _database
 
 router = APIRouter()
@@ -51,9 +54,20 @@ async def list_matches(
 
 @router.patch("/matches/{match_id}")
 async def decide(request: Request, match_id: str, user_id: CurrentUser) -> MatchOut:
-    return await service.decide(
+    match = await service.decide(
         user_id=user_id,
         match_id=match_id,
         body=await _body(request),
         database=_database(request),
     )
+    if match.state == "kept" and match.job_id is not None:
+        # Keeping is the moment the person says "I am interested": start the work.
+        with contextlib.suppress(ApiError):  # the job page starts it when opened
+            await preparing.start_preparation(
+                user_id=user_id,
+                job_id=str(match.job_id),
+                body={"trackId": str(match.track_id)},
+                database=_database(request),
+                jobs=request.app.state.prepare_jobs,
+            )
+    return match

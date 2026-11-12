@@ -295,3 +295,32 @@ export const handleJobFetch = (request: Request, deps: JobsHttpDeps = {}) =>
     path: '/internal/jobs/fetch',
     withBody: true,
   })
+
+/** Start getting a job ready: the fit check, then the CV and letter, in the background. */
+export const handleJobPrepare = (
+  request: Request,
+  id: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    { method: 'POST', path: `/internal/jobs/${id}/prepare`, withBody: true },
+    () => checkId(id),
+  )
+
+export const handleJobPreparation = (
+  request: Request,
+  id: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    { method: 'GET', path: `/internal/jobs/${id}/preparation` },
+    () => checkId(id),
+  )
+
+/** The latest preparations, for the notifications. */
+export const handlePreparations = (request: Request, deps: JobsHttpDeps = {}) =>
+  forward(request, deps, { method: 'GET', path: '/internal/jobs/preparations' })

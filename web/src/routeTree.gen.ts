@@ -22,6 +22,7 @@ import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
+import { Route as ApiPreparationsRouteImport } from './routes/api/preparations'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
@@ -48,6 +49,8 @@ import { Route as ApiJobsIdEvaluateRouteImport } from './routes/api/jobs/$id/eva
 import { Route as ApiJobsIdEvaluationsRouteImport } from './routes/api/jobs/$id/evaluations'
 import { Route as ApiJobsIdKitRouteImport } from './routes/api/jobs/$id/kit'
 import { Route as ApiJobsIdKitsRouteImport } from './routes/api/jobs/$id/kits'
+import { Route as ApiJobsIdPreparationRouteImport } from './routes/api/jobs/$id/preparation'
+import { Route as ApiJobsIdPrepareRouteImport } from './routes/api/jobs/$id/prepare'
 import { Route as ApiJobsIdScreenRouteImport } from './routes/api/jobs/$id/screen'
 import { Route as ApiJobsIdScreensRouteImport } from './routes/api/jobs/$id/screens'
 import { Route as ApiTracksIdIndexRouteImport } from './routes/api/tracks/$id/index'
@@ -122,6 +125,11 @@ const AppTodayRoute = AppTodayRouteImport.update({
   id: '/today',
   path: '/today',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiPreparationsRoute = ApiPreparationsRouteImport.update({
+  id: '/api/preparations',
+  path: '/api/preparations',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const WaitlistConfirmRoute = WaitlistConfirmRouteImport.update({
   id: '/waitlist/confirm',
@@ -254,6 +262,16 @@ const ApiJobsIdKitsRoute = ApiJobsIdKitsRouteImport.update({
   path: '/api/jobs/$id/kits',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJobsIdPreparationRoute = ApiJobsIdPreparationRouteImport.update({
+  id: '/api/jobs/$id/preparation',
+  path: '/api/jobs/$id/preparation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiJobsIdPrepareRoute = ApiJobsIdPrepareRouteImport.update({
+  id: '/api/jobs/$id/prepare',
+  path: '/api/jobs/$id/prepare',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiJobsIdScreenRoute = ApiJobsIdScreenRouteImport.update({
   id: '/api/jobs/$id/screen',
   path: '/api/jobs/$id/screen',
@@ -323,6 +341,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
   '/today': typeof AppTodayRoute
+  '/api/preparations': typeof ApiPreparationsRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
@@ -346,6 +365,8 @@ export interface FileRoutesByFullPath {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
+  '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
   '/api/jobs/$id/screens': typeof ApiJobsIdScreensRoute
   '/api/tracks/$id/preferences': typeof ApiTracksIdPreferencesRoute
@@ -373,6 +394,7 @@ export interface FileRoutesByTo {
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
   '/today': typeof AppTodayRoute
+  '/api/preparations': typeof ApiPreparationsRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
@@ -396,6 +418,8 @@ export interface FileRoutesByTo {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
+  '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
   '/api/jobs/$id/screens': typeof ApiJobsIdScreensRoute
   '/api/tracks/$id/preferences': typeof ApiTracksIdPreferencesRoute
@@ -425,6 +449,7 @@ export interface FileRoutesById {
   '/_app/profile': typeof AppProfileRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/today': typeof AppTodayRoute
+  '/api/preparations': typeof ApiPreparationsRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
@@ -448,6 +473,8 @@ export interface FileRoutesById {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
+  '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
   '/api/jobs/$id/screens': typeof ApiJobsIdScreensRoute
   '/api/tracks/$id/preferences': typeof ApiTracksIdPreferencesRoute
@@ -477,6 +504,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/settings'
     | '/today'
+    | '/api/preparations'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
@@ -500,6 +528,8 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/preparation'
+    | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
     | '/api/jobs/$id/screens'
     | '/api/tracks/$id/preferences'
@@ -527,6 +557,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/settings'
     | '/today'
+    | '/api/preparations'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
@@ -550,6 +581,8 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/preparation'
+    | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
     | '/api/jobs/$id/screens'
     | '/api/tracks/$id/preferences'
@@ -578,6 +611,7 @@ export interface FileRouteTypes {
     | '/_app/profile'
     | '/_app/settings'
     | '/_app/today'
+    | '/api/preparations'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/_app/admin/ai'
@@ -601,6 +635,8 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/preparation'
+    | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
     | '/api/jobs/$id/screens'
     | '/api/tracks/$id/preferences'
@@ -624,6 +660,7 @@ export interface RootRouteChildren {
   ReadyzRoute: typeof ReadyzRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  ApiPreparationsRoute: typeof ApiPreparationsRoute
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
   ApiAdminAiUsageRoute: typeof ApiAdminAiUsageRoute
@@ -645,6 +682,8 @@ export interface RootRouteChildren {
   ApiJobsIdEvaluationsRoute: typeof ApiJobsIdEvaluationsRoute
   ApiJobsIdKitRoute: typeof ApiJobsIdKitRoute
   ApiJobsIdKitsRoute: typeof ApiJobsIdKitsRoute
+  ApiJobsIdPreparationRoute: typeof ApiJobsIdPreparationRoute
+  ApiJobsIdPrepareRoute: typeof ApiJobsIdPrepareRoute
   ApiJobsIdScreenRoute: typeof ApiJobsIdScreenRoute
   ApiJobsIdScreensRoute: typeof ApiJobsIdScreensRoute
   ApiTracksIdPreferencesRoute: typeof ApiTracksIdPreferencesRoute
@@ -752,6 +791,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/today'
       preLoaderRoute: typeof AppTodayRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/preparations': {
+      id: '/api/preparations'
+      path: '/api/preparations'
+      fullPath: '/api/preparations'
+      preLoaderRoute: typeof ApiPreparationsRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/waitlist/confirm': {
       id: '/waitlist/confirm'
@@ -935,6 +981,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiJobsIdKitsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/jobs/$id/preparation': {
+      id: '/api/jobs/$id/preparation'
+      path: '/api/jobs/$id/preparation'
+      fullPath: '/api/jobs/$id/preparation'
+      preLoaderRoute: typeof ApiJobsIdPreparationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs/$id/prepare': {
+      id: '/api/jobs/$id/prepare'
+      path: '/api/jobs/$id/prepare'
+      fullPath: '/api/jobs/$id/prepare'
+      preLoaderRoute: typeof ApiJobsIdPrepareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/jobs/$id/screen': {
       id: '/api/jobs/$id/screen'
       path: '/api/jobs/$id/screen'
@@ -1040,6 +1100,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReadyzRoute: ReadyzRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  ApiPreparationsRoute: ApiPreparationsRoute,
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
   ApiAdminAiUsageRoute: ApiAdminAiUsageRoute,
@@ -1061,6 +1122,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJobsIdEvaluationsRoute: ApiJobsIdEvaluationsRoute,
   ApiJobsIdKitRoute: ApiJobsIdKitRoute,
   ApiJobsIdKitsRoute: ApiJobsIdKitsRoute,
+  ApiJobsIdPreparationRoute: ApiJobsIdPreparationRoute,
+  ApiJobsIdPrepareRoute: ApiJobsIdPrepareRoute,
   ApiJobsIdScreenRoute: ApiJobsIdScreenRoute,
   ApiJobsIdScreensRoute: ApiJobsIdScreensRoute,
   ApiTracksIdPreferencesRoute: ApiTracksIdPreferencesRoute,
