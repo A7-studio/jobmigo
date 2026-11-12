@@ -1,0 +1,327 @@
+"""Public job feeds, each turned into the same `Posting`.
+
+Only public, documented feeds that allow this use are read. Nothing is scraped from
+LinkedIn or Indeed. Every fetch has a timeout and a size cap; a feed that fails or
+answers badly gives no postings and one plain problem sentence, never an exception.
+Each posting keeps its source link, which is where the person applies.
+"""
+
+import json
+import re
+from collections.abc import Awaitable, Callable, Sequence
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+
+TIMEOUT_SECONDS = 20.0
+MAX_BYTES = 8 * 1024 * 1024
+USER_AGENT = "Jobmigo/1.0 (personal job search)"
+PER_FEED_LIMIT = 150
+
+SOURCE_NAMES = {
+    "remotive": "Remotive",
+    "remoteok": "Remote OK",
+    "jobicy": "Jobicy",
+    "himalayas": "Himalayas",
+    "greenhouse": "Greenhouse",
+    "lever": "Lever",
+}
+_TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}", re.I)
+
+
+@dataclass(frozen=True)
+class Posting:
+    source: str
+    company: str
+    title: str
+    location: str | None
+    url: str
+    html: str
+    posted_at: datetime | None = None
+    salary: str | None = None
+
+
+Getter = Callable[[str], Awaitable[Any]]
+
+
+class FeedError(Exception):
+    """A feed could not be read. The message is safe to show."""
+
+
+async def http_get(url: str) -> Any:
+    """GET one JSON document with a timeout and a size cap."""
+    try:
+        async with (
+            httpx.AsyncClient(
+                timeout=TIMEOUT_SECONDS,
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                follow_redirects=False,
+            ) as client,
+            client.stream("GET", url) as response,
+        ):
+            if response.status_code != 200:
+                raise FeedError(f"answered with status {response.status_code}")
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                body.extend(chunk)
+                if len(body) > MAX_BYTES:
+                    raise FeedError("sent more than the size limit")
+        return json.loads(bytes(body))
+    except FeedError:
+        raise
+    except (httpx.HTTPError, ValueError):
+        raise FeedError("could not be reached or answered badly") from None
+
+
+_MOJIBAKE = re.compile(
+    "[\u00c2-\u00f4][\u0080-\u00bf\u0152-\u02dc\u2013-\u203a\u20ac\u2122]{1,3}"
+)
+
+
+def _fix(found: re.Match[str]) -> str:
+    for codec in ("cp1252", "latin-1"):
+        try:
+            return found.group().encode(codec).decode("utf-8")
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            continue
+    return found.group()
+
+
+def _mend(text: str) -> str:
+    """Undo UTF-8 text that was read as a single-byte encoding, piece by piece."""
+    return _MOJIBAKE.sub(_fix, text)
+
+
+def _text(value: object) -> str:
+    return _mend(value.strip()) if isinstance(value, str) else ""
+
+
+def _when(value: object) -> datetime | None:
+    try:
+        if isinstance(value, (int, float)) or (
+            isinstance(value, str) and value.strip().isdigit()
+        ):
+            return datetime.fromtimestamp(int(value), UTC)
+        if isinstance(value, str) and value.strip():
+            moment = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+    except (ValueError, OverflowError, OSError):
+        return None
+    return None
+
+
+def _items(data: Any, key: str | None) -> list[dict[str, Any]]:
+    found = data.get(key) if key and isinstance(data, dict) else data
+    if not isinstance(found, list):
+        raise FeedError("answered in a shape we do not know")
+    return [item for item in found if isinstance(item, dict)][:PER_FEED_LIMIT]
+
+
+def _salary(low: object, high: object, currency: object, period: object) -> str | None:
+    try:
+        a, b = int(float(str(low))), int(float(str(high)))
+    except ValueError:
+        return None
+    if a <= 0 and b <= 0:
+        return None
+    span = f"{a:,}-{b:,}" if b > a > 0 else f"{max(a, b):,}"
+    return " ".join(p for p in (span, _text(currency), _text(period)) if p)
+
+
+async def remotive(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    out: list[Posting] = []
+    for term in terms:
+        data = await get(
+            f"https://remotive.com/api/remote-jobs?search={quote(term)}&limit=50"
+        )
+        for j in _items(data, "jobs"):
+            out.append(
+                Posting(
+                    "remotive",
+                    _text(j.get("company_name")),
+                    _text(j.get("title")),
+                    _text(j.get("candidate_required_location")) or None,
+                    _text(j.get("url")),
+                    _text(j.get("description")),
+                    _when(j.get("publication_date")),
+                    _text(j.get("salary")) or None,
+                )
+            )
+    return out
+
+
+async def remoteok(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    data = await get("https://remoteok.com/api")
+    out: list[Posting] = []
+    for j in _items(data, None):
+        if "position" not in j:  # the first element is a legal notice
+            continue
+        out.append(
+            Posting(
+                "remoteok",
+                _text(j.get("company")),
+                _text(j.get("position")),
+                _text(j.get("location")) or None,
+                _text(j.get("url")),
+                _text(j.get("description")),
+                _when(j.get("date")),
+                _salary(j.get("salary_min"), j.get("salary_max"), "USD", "yearly"),
+            )
+        )
+    return out
+
+
+async def jobicy(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    out: list[Posting] = []
+    for term in terms:
+        if len(term) < 3:  # Jobicy refuses tags shorter than three characters
+            continue
+        data = await get(
+            f"https://jobicy.com/api/v2/remote-jobs?count=50&tag={quote(term)}"
+        )
+        for j in _items(data, "jobs"):
+            out.append(
+                Posting(
+                    "jobicy",
+                    _text(j.get("companyName")),
+                    _text(j.get("jobTitle")),
+                    _text(j.get("jobGeo")) or None,
+                    _text(j.get("url")),
+                    _text(j.get("jobDescription")) or _text(j.get("jobExcerpt")),
+                    _when(j.get("pubDate")),
+                    _salary(
+                        j.get("salaryMin"),
+                        j.get("salaryMax"),
+                        j.get("salaryCurrency"),
+                        j.get("salaryPeriod"),
+                    ),
+                )
+            )
+    return out
+
+
+async def himalayas(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    out: list[Posting] = []
+    for term in terms:
+        data = await get(
+            f"https://himalayas.app/jobs/api/search?q={quote(term)}&limit=50"
+        )
+        for j in _items(data, "jobs"):
+            restrictions = j.get("locationRestrictions")
+            where = (
+                ", ".join(str(r) for r in restrictions)
+                if isinstance(restrictions, list) and restrictions
+                else None
+            )
+            out.append(
+                Posting(
+                    "himalayas",
+                    _text(j.get("companyName")),
+                    _text(j.get("title")),
+                    where,
+                    _text(j.get("applicationLink")) or _text(j.get("guid")),
+                    _text(j.get("description")) or _text(j.get("excerpt")),
+                    _when(j.get("pubDate")),
+                    _salary(
+                        j.get("minSalary"),
+                        j.get("maxSalary"),
+                        j.get("currency"),
+                        j.get("salaryPeriod"),
+                    ),
+                )
+            )
+    return out
+
+
+async def greenhouse(get: Getter, token: str) -> list[Posting]:
+    data = await get(
+        f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true"
+    )
+    out: list[Posting] = []
+    for j in _items(data, "jobs"):
+        place = j.get("location")
+        out.append(
+            Posting(
+                "greenhouse",
+                _text(j.get("company_name")) or token,
+                _text(j.get("title")),
+                _text(place.get("name")) if isinstance(place, dict) else None,
+                _text(j.get("absolute_url")),
+                _unescape(_text(j.get("content"))),
+                _when(j.get("first_published")) or _when(j.get("updated_at")),
+            )
+        )
+    return out
+
+
+async def lever(get: Getter, token: str) -> list[Posting]:
+    data = await get(f"https://api.lever.co/v0/postings/{token}?mode=json")
+    out: list[Posting] = []
+    for j in _items(data, None):
+        cats = j.get("categories")
+        out.append(
+            Posting(
+                "lever",
+                token,
+                _text(j.get("text")),
+                _text(cats.get("location")) if isinstance(cats, dict) else None,
+                _text(j.get("hostedUrl")),
+                _text(j.get("descriptionPlain")) or _text(j.get("description")),
+                _when(j.get("createdAt")),
+            )
+        )
+    return out
+
+
+def _unescape(markup: str) -> str:
+    import html
+
+    return html.unescape(markup)
+
+
+FEEDS = {
+    "remotive": remotive,
+    "remoteok": remoteok,
+    "jobicy": jobicy,
+    "himalayas": himalayas,
+}
+BOARDS = {"greenhouse": greenhouse, "lever": lever}
+
+
+def parse_board(entry: str) -> tuple[str, str] | None:
+    """`greenhouse:stripe` as ("greenhouse", "stripe"), or None when it is not valid."""
+    kind, _, token = entry.partition(":")
+    if kind in BOARDS and _TOKEN.fullmatch(token):
+        return kind, token.lower()
+    return None
+
+
+async def collect(
+    sources: Sequence[str],
+    boards: Sequence[str],
+    terms: Sequence[str],
+    get: Getter = http_get,
+) -> tuple[list[Posting], list[str]]:
+    """Every posting the chosen feeds and boards give, and a sentence per failure."""
+    postings: list[Posting] = []
+    problems: list[str] = []
+    jobs: list[tuple[str, Awaitable[list[Posting]]]] = []
+    for name in sources:
+        if name in FEEDS:
+            jobs.append((SOURCE_NAMES[name], FEEDS[name](get, terms)))
+    for entry in boards:
+        parsed = parse_board(entry)
+        if parsed:
+            kind, token = parsed
+            jobs.append(
+                (f"{SOURCE_NAMES[kind]} board {token}", BOARDS[kind](get, token))
+            )
+    for label, work in jobs:
+        try:
+            postings.extend(await work)
+        except FeedError as error:
+            problems.append(f"{label} {error}.")
+    return postings, problems

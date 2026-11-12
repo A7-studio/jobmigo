@@ -1,0 +1,123 @@
+import type { Result } from './profile-api'
+
+type Deps = { fetchFn?: typeof fetch }
+
+export type SourceName = 'remotive' | 'remoteok' | 'jobicy' | 'himalayas'
+export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered'
+
+export type DiscoverySettings = {
+  enabled: boolean
+  runHour: number
+  timezone: string
+  sources: SourceName[]
+  /** Company boards, written `greenhouse:token` or `lever:token`. */
+  boards: string[]
+  extraTerms: string[]
+  maxAgeDays: number
+}
+
+export type DiscoveryRun = {
+  id: string
+  trigger: 'schedule' | 'manual'
+  status: 'running' | 'done' | 'failed'
+  startedAt: string
+  finishedAt: string | null
+  fetched: number
+  added: number
+  filtered: number
+  problems: string[]
+}
+
+export type DiscoveryOverview = {
+  settings: DiscoverySettings
+  lastRun: DiscoveryRun | null
+  running: boolean
+  counts: Record<MatchState, number>
+}
+
+export type Match = {
+  id: string
+  trackId: string
+  jobId: string | null
+  source: string
+  company: string
+  title: string
+  location: string | null
+  url: string
+  salary: string | null
+  postedAt: string | null
+  state: MatchState
+  score: number
+  reasons: string[]
+  filterReason: string | null
+  foundAt: string
+  snippet: string
+}
+
+const SAFE_CODE = /^[a-z][a-z_]{0,49}$/
+
+/** One call to our own API. An HTTP error becomes `{ ok: false, code }`; it never throws. */
+async function call<T>(
+  path: string,
+  init: RequestInit,
+  deps: Deps,
+): Promise<Result<T>> {
+  const fetchFn = deps.fetchFn ?? fetch
+  let response: Response
+  try {
+    response = await fetchFn(path, { credentials: 'same-origin', ...init })
+  } catch {
+    return { ok: false, code: 'network', message: 'Network error.' }
+  }
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    return { ok: false, code: 'unexpected', message: 'Unexpected response.' }
+  }
+  if (response.ok) return { ok: true, data: body as T }
+  const raw = (body as { code?: unknown } | null)?.code
+  const code =
+    typeof raw === 'string' && SAFE_CODE.test(raw) ? raw : 'unexpected'
+  return { ok: false, code, message: 'Request failed.' }
+}
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+export const getDiscovery = (deps: Deps = {}) =>
+  call<DiscoveryOverview>('/api/discovery', { method: 'GET' }, deps)
+
+export const saveDiscoverySettings = (
+  settings: DiscoverySettings,
+  deps: Deps = {},
+) =>
+  call<DiscoverySettings>(
+    '/api/discovery/settings',
+    json('PUT', settings),
+    deps,
+  )
+
+export const runDiscovery = (deps: Deps = {}) =>
+  call<DiscoveryRun>('/api/discovery/run', { method: 'POST' }, deps)
+
+export const listMatches = (state: MatchState = 'new', deps: Deps = {}) =>
+  call<Match[]>(
+    `/api/discovery/matches?state=${state}`,
+    { method: 'GET' },
+    deps,
+  )
+
+export const decideMatch = (
+  id: string,
+  state: 'new' | 'kept' | 'skipped',
+  deps: Deps = {},
+) =>
+  call<Match>(
+    `/api/discovery/matches/${encodeURIComponent(id)}`,
+    json('PATCH', { state }),
+    deps,
+  )

@@ -26,6 +26,8 @@ class Settings(BaseModel):
     engine_token: str = Field(min_length=MIN_TOKEN_LENGTH)
     database_url: str = Field(min_length=1)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+    # The daily automated search. Off only for tests and one-off scripts.
+    discovery_scheduler: bool = True
 
     @field_validator("log_level", mode="before")
     @classmethod

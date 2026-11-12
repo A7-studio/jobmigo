@@ -1,0 +1,134 @@
+import { describe, expect, it } from 'vitest'
+import type {
+  DiscoveryRun,
+  DiscoverySettings,
+  Match,
+} from '#/lib/discovery-api'
+import {
+  checkSettings,
+  discoveryCopy,
+  fitWords,
+  groupByDay,
+  parseList,
+  postedNote,
+  runSummary,
+  sourceLabel,
+} from '#/lib/discovery-view'
+
+const settings: DiscoverySettings = {
+  enabled: true,
+  runHour: 7,
+  timezone: 'Africa/Nairobi',
+  sources: ['remotive'],
+  boards: [],
+  extraTerms: [],
+  maxAgeDays: 14,
+}
+
+const match = (over: Partial<Match> = {}): Match => ({
+  id: 'm',
+  trackId: 't',
+  jobId: null,
+  source: 'remotive',
+  company: 'Acme',
+  title: 'Flutter Engineer',
+  location: null,
+  url: 'https://example.com',
+  salary: null,
+  postedAt: null,
+  state: 'new',
+  score: 60,
+  reasons: [],
+  filterReason: null,
+  foundAt: '2026-11-12T08:00:00',
+  snippet: '',
+  ...over,
+})
+
+const run = (over: Partial<DiscoveryRun> = {}): DiscoveryRun => ({
+  id: 'r',
+  trigger: 'manual',
+  status: 'done',
+  startedAt: '',
+  finishedAt: '',
+  fetched: 120,
+  added: 6,
+  filtered: 2,
+  problems: [],
+  ...over,
+})
+
+describe('discovery view', () => {
+  it('says how well a match fits in words', () => {
+    expect(fitWords(80)).toBe('Strong match')
+    expect(fitWords(55)).toBe('Good match')
+    expect(fitWords(35)).toBe('Possible match')
+  })
+
+  it('puts what was found today first, best fit first, in your own day', () => {
+    const now = new Date('2026-11-12T20:00:00')
+    const groups = groupByDay(
+      [
+        match({ id: 'old', foundAt: '2026-11-10T09:00:00', score: 99 }),
+        match({ id: 'low', score: 40 }),
+        match({ id: 'high', score: 90 }),
+      ],
+      now,
+    )
+    expect(groups.today.map((m) => m.id)).toEqual(['high', 'low'])
+    expect(groups.earlier.map((m) => m.id)).toEqual(['old'])
+  })
+
+  it('words how old a posting is, or says nothing without a date', () => {
+    const now = new Date('2026-11-12T12:00:00')
+    expect(postedNote(null, now)).toBeNull()
+    expect(postedNote('not a date', now)).toBeNull()
+    expect(postedNote('2026-11-12T08:00:00', now)).toBe('Posted today')
+    expect(postedNote('2026-11-11T08:00:00', now)).toBe('Posted yesterday')
+    expect(postedNote('2026-11-07T08:00:00', now)).toBe('Posted 5 days ago')
+  })
+
+  it('summarises a run in a sentence', () => {
+    expect(runSummary(run())).toBe(
+      'Looked at 120 postings and found 6 new matches, 2 filtered out by your rules.',
+    )
+    expect(runSummary(run({ added: 1, filtered: 0 }))).toBe(
+      'Looked at 120 postings and found 1 new match.',
+    )
+    expect(runSummary(run({ added: 0, filtered: 0 }))).toContain('nothing new')
+    expect(runSummary(run({ status: 'failed' }))).toBe(
+      'The last search did not finish.',
+    )
+  })
+
+  it('splits a typed list on commas and lines, without blanks or repeats', () => {
+    expect(parseList('Payments, fintech\n mobile ,, PAYMENTS')).toEqual([
+      'Payments',
+      'fintech',
+      'mobile',
+    ])
+  })
+
+  it('checks the settings form before it is sent', () => {
+    const ok = checkSettings(settings, 'payments, fintech', 'GreenHouse:Stripe')
+    expect(ok).toEqual({
+      ok: true,
+      settings: {
+        ...settings,
+        extraTerms: ['payments', 'fintech'],
+        boards: ['greenhouse:stripe'],
+      },
+    })
+    const bad = checkSettings(settings, '', 'workday:acme')
+    expect(bad.ok).toBe(false)
+    expect(checkSettings(settings, 'a,b,c,d,e,f,g,h,i', '').ok).toBe(false)
+    expect(checkSettings(settings, 'x'.repeat(41), '').ok).toBe(false)
+  })
+
+  it('names sources and shows calm copy for errors', () => {
+    expect(sourceLabel('remoteok')).toBe('Remote OK')
+    expect(sourceLabel('mystery')).toBe('A job board')
+    expect(discoveryCopy('already_running').title).toMatch(/already running/)
+    expect(discoveryCopy('weird_code').title).toBe('Something went wrong')
+  })
+})

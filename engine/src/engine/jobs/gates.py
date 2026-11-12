@@ -178,6 +178,10 @@ _REGIONS: dict[str, tuple[str, str]] = {
         r"(?:(?-i:UK|U\.K\.)|united kingdom|britain|england)",
     ),
     "Canada": (r"canada", r"(?:canada|canadian)"),
+    "Latin America": (
+        r"(?:latin america|latam|(?-i:LATAM))",
+        r"(?:latin america|latam|mexico|brazil|argentina|colombia|chile|peru)",
+    ),
 }
 _REGION_SAYS = [
     (

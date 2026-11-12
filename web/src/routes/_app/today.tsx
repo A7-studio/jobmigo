@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { TodayMatches } from '#/components/discovery/today-matches'
 import { useMe } from '#/lib/useMe'
 
 export const Route = createFileRoute('/_app/today')({
@@ -39,9 +40,7 @@ function Today() {
         role="alert"
         className="max-w-xl rounded-xl border border-border bg-surface p-6"
       >
-        <h1 className="text-xl font-semibold">
-          We could not load Today
-        </h1>
+        <h1 className="text-xl font-semibold">We could not load Today</h1>
         <p className="mt-1 text-muted">{failure}</p>
         <button
           type="button"
@@ -58,23 +57,10 @@ function Today() {
   const name = result.me.displayName ?? result.me.email
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-3xl">
       <h1 className="text-3xl font-semibold">Hi, {name}</h1>
-      <div className="mt-6 flex items-center gap-4 rounded-xl border border-border bg-surface p-6">
-        <div
-          aria-hidden="true"
-          className="grid size-14 shrink-0 place-items-center rounded-full bg-accent font-display text-2xl font-semibold text-accent-ink"
-        >
-          M
-        </div>
-        <div>
-          <h2 className="text-lg font-semibold">Migo is getting ready</h2>
-          <p className="text-muted">
-            Your jobs, applications and next steps will show up here soon.
-          </p>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-6">
+      <TodayMatches />
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-6">
         <div>
           <h2 className="text-lg font-semibold">Your CV</h2>
           <p className="text-muted">

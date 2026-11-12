@@ -1,0 +1,79 @@
+"""The daily run: a loop that starts each person's search once their hour has come.
+
+A person's search runs once a day, at or after their chosen hour in their own time zone.
+If the engine was off at that hour it runs when the engine starts. A failure is logged
+and the loop goes on.
+"""
+
+import asyncio
+import logging
+from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from engine.db import Database
+from engine.discovery import service
+from engine.models import DiscoveryRun, DiscoverySetting
+
+log = logging.getLogger("engine")
+
+TICK_SECONDS = 600
+FIRST_TICK_SECONDS = 30
+
+
+def is_due(
+    now: datetime, zone: str, run_hour: int, last_started: datetime | None
+) -> bool:
+    """Whether the hour has come today and no scheduled run has started today."""
+    local = now.astimezone(ZoneInfo(zone))
+    if local.hour < run_hour:
+        return False
+    return (
+        last_started is None
+        or last_started.astimezone(ZoneInfo(zone)).date() < local.date()
+    )
+
+
+async def tick(database: Database, now: datetime | None = None) -> int:
+    """Start the search of everyone who is due. Returns how many were started."""
+    now = now or datetime.now(UTC)
+    async with AsyncSession(database.engine) as session:
+        rows = (
+            await session.execute(
+                select(
+                    DiscoverySetting.user_id,
+                    DiscoverySetting.timezone,
+                    DiscoverySetting.run_hour,
+                    select(func.max(DiscoveryRun.started_at))
+                    .where(
+                        DiscoveryRun.user_id == DiscoverySetting.user_id,
+                        DiscoveryRun.status != "failed",
+                    )
+                    .scalar_subquery(),
+                ).where(DiscoverySetting.enabled.is_(True))
+            )
+        ).all()
+    started = 0
+    for user_id, zone, hour, last in rows:
+        try:
+            if not is_due(now, zone, hour, last):
+                continue
+            await service.run_discovery(
+                user_id=user_id, trigger="schedule", database=database
+            )
+            started += 1
+        except Exception:
+            log.warning("scheduled discovery failed for one person")
+    return started
+
+
+async def loop(database: Database) -> None:
+    await asyncio.sleep(FIRST_TICK_SECONDS)
+    while True:
+        try:
+            await tick(database)
+        except Exception:
+            log.warning("discovery tick failed")
+        await asyncio.sleep(TICK_SECONDS)

@@ -519,3 +519,119 @@ class KitVersion(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+SOURCES = ("remotive", "remoteok", "jobicy", "himalayas")
+
+
+class DiscoverySetting(Base):
+    """How one user's automated job search runs. One row per user."""
+
+    __tablename__ = "discovery_setting"
+    __table_args__ = (
+        CheckConstraint("run_hour between 0 and 23", name="ck_discovery_run_hour"),
+        CheckConstraint("max_age_days between 1 and 60", name="ck_discovery_max_age"),
+        CheckConstraint(
+            "sources <@ array['remotive', 'remoteok', 'jobicy', 'himalayas']",
+            name="ck_discovery_sources",
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    run_hour: Mapped[int] = mapped_column(Integer, server_default=text("7"))
+    timezone: Mapped[str] = mapped_column(Text, server_default=text("'Africa/Nairobi'"))
+    sources: Mapped[list[str]] = mapped_column(
+        ARRAY(Text),
+        server_default=text("array['remotive', 'remoteok', 'jobicy', 'himalayas']"),
+    )
+    # Company job boards, written "greenhouse:token" or "lever:token".
+    boards: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
+    extra_terms: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
+    max_age_days: Mapped[int] = mapped_column(Integer, server_default=text("14"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class DiscoveryRun(Base):
+    """One run of the automated search, kept so the person can see what it did."""
+
+    __tablename__ = "discovery_run"
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('running', 'done', 'failed')", name="ck_discovery_run_status"
+        ),
+        CheckConstraint(
+            "trigger in ('schedule', 'manual')", name="ck_discovery_run_trigger"
+        ),
+        Index("discovery_run_user_idx", "user_id", text("started_at desc")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    trigger: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'running'"))
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fetched: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    added: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    filtered: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    problems: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
+
+
+class DiscoveryMatch(Base):
+    """A posting the search found for one track, waiting for keep or skip."""
+
+    __tablename__ = "discovery_match"
+    __table_args__ = (
+        CheckConstraint(
+            "state in ('new', 'kept', 'skipped', 'filtered')",
+            name="ck_discovery_match_state",
+        ),
+        CheckConstraint("score between 0 and 100", name="ck_discovery_match_score"),
+        Index("discovery_match_user_dedupe_uniq", "user_id", "dedupe_key", unique=True),
+        Index("discovery_match_user_state_idx", "user_id", "state", text("score desc")),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    track_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.track.id", ondelete="CASCADE")
+    )
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.discovery_run.id", ondelete="CASCADE")
+    )
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.job.id", ondelete="SET NULL")
+    )
+    source: Mapped[str] = mapped_column(Text)
+    dedupe_key: Mapped[str] = mapped_column(Text)
+    company: Mapped[str] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(Text)
+    url: Mapped[str] = mapped_column(Text)
+    description: Mapped[str] = mapped_column(Text)
+    salary: Mapped[str | None] = mapped_column(Text)
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    state: Mapped[str] = mapped_column(Text, server_default=text("'new'"))
+    score: Mapped[int] = mapped_column(Integer)
+    reasons: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
+    filter_reason: Mapped[str | None] = mapped_column(Text)
+    found_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

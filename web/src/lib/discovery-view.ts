@@ -1,0 +1,191 @@
+/** Pure rules for the daily search: grouping, words, and the settings form. */
+
+import type {
+  DiscoveryRun,
+  DiscoverySettings,
+  Match,
+  SourceName,
+} from './discovery-api'
+
+export const SOURCES: { name: SourceName; label: string; note: string }[] = [
+  { name: 'remotive', label: 'Remotive', note: 'Remote jobs, tech and more' },
+  { name: 'remoteok', label: 'Remote OK', note: 'Remote jobs, mostly tech' },
+  { name: 'jobicy', label: 'Jobicy', note: 'Remote jobs by role' },
+  {
+    name: 'himalayas',
+    label: 'Himalayas',
+    note: 'Remote jobs with time zones',
+  },
+]
+
+const SOURCE_LABELS: Record<string, string> = {
+  remotive: 'Remotive',
+  remoteok: 'Remote OK',
+  jobicy: 'Jobicy',
+  himalayas: 'Himalayas',
+  greenhouse: 'Greenhouse',
+  lever: 'Lever',
+}
+
+export const sourceLabel = (source: string): string =>
+  SOURCE_LABELS[source] ?? 'A job board'
+
+/** How well a match fits, in words, so a bare number is never the whole story. */
+export function fitWords(score: number): string {
+  if (score >= 70) return 'Strong match'
+  if (score >= 50) return 'Good match'
+  return 'Possible match'
+}
+
+const dayKey = (d: Date): string =>
+  `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+
+/** Matches found today (your own day) first, then the ones you have not decided on yet. */
+export function groupByDay(
+  matches: readonly Match[],
+  now: Date = new Date(),
+): { today: Match[]; earlier: Match[] } {
+  const today = dayKey(now)
+  const out: { today: Match[]; earlier: Match[] } = { today: [], earlier: [] }
+  for (const match of matches) {
+    const found = new Date(match.foundAt)
+    out[dayKey(found) === today ? 'today' : 'earlier'].push(match)
+  }
+  const best = (a: Match, b: Match) => b.score - a.score
+  out.today.sort(best)
+  out.earlier.sort(best)
+  return out
+}
+
+const DAY_MS = 86_400_000
+
+/** "Posted today", "Posted 3 days ago", or null when the feed gave no date. */
+export function postedNote(
+  postedAt: string | null,
+  now: Date = new Date(),
+): string | null {
+  if (postedAt === null) return null
+  const posted = new Date(postedAt).getTime()
+  if (Number.isNaN(posted)) return null
+  const days = Math.floor((now.getTime() - posted) / DAY_MS)
+  if (days <= 0) return 'Posted today'
+  if (days === 1) return 'Posted yesterday'
+  if (days < 60) return `Posted ${days} days ago`
+  return 'Posted a while ago'
+}
+
+/** What the last run did, in a sentence. */
+export function runSummary(run: DiscoveryRun): string {
+  if (run.status === 'running') return 'Searching now…'
+  if (run.status === 'failed') return 'The last search did not finish.'
+  const found =
+    run.added === 0
+      ? 'nothing new'
+      : `${run.added} new ${run.added === 1 ? 'match' : 'matches'}`
+  const out =
+    run.filtered > 0 ? `, ${run.filtered} filtered out by your rules` : ''
+  return `Looked at ${run.fetched} postings and found ${found}${out}.`
+}
+
+/** "7:00", "13:00" for the hour select. */
+export const hourLabel = (hour: number): string =>
+  `${String(hour).padStart(2, '0')}:00`
+
+export const MAX_TERMS = 8
+export const MAX_BOARDS = 20
+
+/** Words or phrases separated by commas or new lines, trimmed and without repeats. */
+export function parseList(raw: string): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const part of raw.split(/[,\n]/)) {
+    const item = part.replace(/\s+/g, ' ').trim()
+    const key = item.toLowerCase()
+    if (item === '' || seen.has(key)) continue
+    seen.add(key)
+    out.push(item)
+  }
+  return out
+}
+
+const BOARD = /^(greenhouse|lever):[a-z0-9][a-z0-9_-]{0,59}$/i
+
+export type SettingsCheck =
+  { ok: true; settings: DiscoverySettings } | { ok: false; error: string }
+
+/** The form as typed, checked here so the person hears about a mistake before saving. */
+export function checkSettings(
+  base: DiscoverySettings,
+  terms: string,
+  boards: string,
+): SettingsCheck {
+  const extraTerms = parseList(terms)
+  const list = parseList(boards)
+  if (extraTerms.length > MAX_TERMS) {
+    return { ok: false, error: `Use ${MAX_TERMS} extra words or fewer.` }
+  }
+  if (extraTerms.some((t) => t.length > 40)) {
+    return { ok: false, error: 'Keep each extra word under 40 characters.' }
+  }
+  if (list.length > MAX_BOARDS) {
+    return { ok: false, error: `Use ${MAX_BOARDS} company boards or fewer.` }
+  }
+  const bad = list.find((b) => !BOARD.test(b))
+  if (bad !== undefined) {
+    return {
+      ok: false,
+      error: `“${bad}” is not a board. Write it like greenhouse:stripe or lever:spotify.`,
+    }
+  }
+  return {
+    ok: true,
+    settings: {
+      ...base,
+      extraTerms,
+      boards: list.map((b) => b.toLowerCase()),
+    },
+  }
+}
+
+type Copy = { title: string; body: string }
+
+/** Calm wording for a discovery error code; never shows a code or a raw message. */
+export function discoveryCopy(code: string): Copy {
+  switch (code) {
+    case 'already_running':
+      return {
+        title: 'A search is already running',
+        body: 'Wait for it to finish, then look at the list.',
+      }
+    case 'already_kept':
+      return {
+        title: 'That job is already in your jobs',
+        body: 'Open it from the Jobs page.',
+      }
+    case 'already_exists':
+      return {
+        title: 'You already saved that job',
+        body: 'It is in your Jobs list.',
+      }
+    case 'limit_reached':
+      return {
+        title: 'Your job list is full',
+        body: 'Remove some jobs you no longer need, then keep this one.',
+      }
+    case 'validation_failed':
+      return {
+        title: 'That was not accepted',
+        body: 'Check the settings and try again. Nothing was saved.',
+      }
+    case 'network':
+      return {
+        title: 'We could not reach Jobmigo',
+        body: 'Check your connection and try again. Nothing changed.',
+      }
+    default:
+      return {
+        title: 'Something went wrong',
+        body: 'Try again in a moment. Nothing was saved.',
+      }
+  }
+}
