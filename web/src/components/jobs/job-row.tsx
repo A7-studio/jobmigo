@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { IconButton, IconLink } from '#/components/ui/icon-button'
+import { useErrorToast } from '#/lib/notifications'
 import { getJob } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
 import {
@@ -40,7 +41,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
   const chase = followUpNote(job)
   const [asking, setAsking] = useState(false)
   const [open, setOpen] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const toastError = useErrorToast()
   const keep = useRef<HTMLButtonElement>(null)
   const deleteButton = useRef<HTMLButtonElement>(null)
   const asked = useRef(false)
@@ -133,7 +134,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
                 disabled={actions.busy}
                 onClick={async () => {
                   const failure = await actions.remove(job)
-                  if (failure) setError(failure)
+                  if (failure) toastError(failure)
                 }}
               >
                 Delete
@@ -174,12 +175,11 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
                 small
                 disabled={actions.busy}
                 onClick={async () => {
-                  setError(null)
                   const failure = await actions.setStatus(
                     job,
                     dismissed ? 'saved' : 'dismissed',
                   )
-                  if (failure) setError(failure)
+                  if (failure) toastError(failure)
                 }}
               />
               <IconButton
@@ -191,7 +191,6 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
                 small
                 disabled={actions.busy}
                 onClick={() => {
-                  setError(null)
                   setAsking(true)
                 }}
               />
@@ -204,12 +203,6 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
         <p className="text-[13px] leading-relaxed text-body">
           Parts of this text looked like instructions or were hidden, so we kept
           only what a reader sees. Read it before you rely on it.
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm font-bold text-bad-ink">
-          {error}
         </p>
       )}
 

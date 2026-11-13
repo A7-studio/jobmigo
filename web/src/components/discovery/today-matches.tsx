@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY_SM, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
+import { useErrorToast } from '#/lib/notifications'
 import {
   decideMatch,
   getDiscovery,
@@ -29,7 +30,7 @@ export function TodayMatches() {
   const [showSettings, setShowSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState('')
-  const [failure, setFailure] = useState<string | null>(null)
+  const toastError = useErrorToast()
 
   const overview = useQuery({
     queryKey: ['discovery'],
@@ -60,14 +61,13 @@ export function TodayMatches() {
 
   async function run() {
     setBusy(true)
-    setFailure(null)
     setNotice('Searching. This can take a minute.')
     const result = await runDiscovery()
     setBusy(false)
     if (!result.ok) {
       if (result.code === 'unauthorized') void navigate({ to: '/sign-in' })
       setNotice('')
-      setFailure(discoveryCopy(result.code).body)
+      toastError(discoveryCopy(result.code).body)
       return
     }
     setNotice(runSummary(result.data))
@@ -77,11 +77,10 @@ export function TodayMatches() {
 
   async function decide(match: Match, state: 'new' | 'kept' | 'skipped') {
     setBusy(true)
-    setFailure(null)
     const result = await decideMatch(match.id, state)
     setBusy(false)
     if (!result.ok) {
-      setFailure(discoveryCopy(result.code).body)
+      toastError(discoveryCopy(result.code).body)
       await refresh()
       return
     }
@@ -143,7 +142,6 @@ export function TodayMatches() {
       <div role="status" aria-live="polite" className="text-sm text-muted">
         {notice}
       </div>
-      {failure !== null && <Problem title="That did not work" body={failure} />}
       {data?.lastRun && runNote(data.lastRun) !== null && (
         <p className="rounded-xl bg-neutral-bg px-4 py-3 text-[13px] text-neutral-ink">
           {runNote(data.lastRun)}

@@ -2,6 +2,9 @@
 
 /* Tokens ported from ../prototypes/theme.css (the locked design theme). */
 @theme {
+  /* A step above the default 2xl, for very wide screens. */
+  --breakpoint-3xl: 106rem;
+
   --color-bg: #faf9f5;
   --color-surface: #ffffff;
   --color-surface-muted: #f7f5ee;

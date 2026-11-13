@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AddJob } from '#/components/jobs/add-job'
 import { Icon } from '#/components/ui/icons'
 import { IconButton } from '#/components/ui/icon-button'
+import { useErrorToast } from '#/lib/notifications'
 import { useCelebrations } from '#/lib/celebrations'
 import { listJobs, trackJob } from '#/lib/jobs-api'
 import type { TrackingChange } from '#/lib/jobs-api'
@@ -24,7 +25,7 @@ export function TodayQueue() {
   const { celebrate } = useCelebrations()
   const [reset, setReset] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
+  const toastError = useErrorToast()
 
   const jobs = useQuery({
     queryKey: ['jobs', 'saved'],
@@ -62,12 +63,11 @@ export function TodayQueue() {
     const job = jobs.data?.find((j) => j.id === jobId)
     if (!job || !jobs.data) return
     setBusyId(jobId)
-    setFailed(false)
     const appliedBefore = jobs.data.filter((j) => j.appliedAt !== null).length
     const result = await trackJob(jobId, change)
     setBusyId(null)
     if (!result.ok) {
-      setFailed(true)
+      toastError('We could not save that. Nothing changed. Try again.')
       return
     }
     const moves = change.stage !== undefined || change.outcome !== undefined
@@ -134,11 +134,6 @@ export function TodayQueue() {
             Your next steps
           </h2>
           {week !== null ? <p className="text-sm text-muted">{week}</p> : null}
-          {failed ? (
-            <p role="alert" className="text-sm font-bold text-bad-ink">
-              We could not save that. Nothing changed. Try again.
-            </p>
-          ) : null}
           {!loaded ? (
             <div
               role="status"

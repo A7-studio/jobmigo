@@ -162,7 +162,7 @@ export function MatchesGrid({
           tabIndex={0}
           className="max-h-[70vh] overflow-y-auto rounded-2xl pr-1 focus-visible:outline-2 focus-visible:outline-offset-2"
         >
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
             {view.items.map((m, i) => (
               <MatchCard
                 key={m.id}

@@ -89,7 +89,8 @@ export function prepareCopy(code: string | null): Copy {
 export type Note = {
   key: string
   text: string
-  jobId: string
+  /** The job it is about, when there is one: then the message links to it. */
+  jobId?: string
   tone: 'good' | 'ask' | 'bad'
 }
 

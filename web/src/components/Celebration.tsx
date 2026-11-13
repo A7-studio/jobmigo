@@ -23,7 +23,7 @@ export function Celebration() {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 top-[22vh] z-50 flex justify-center px-4"
     >
       {moment ? (
         <div

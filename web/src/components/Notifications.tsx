@@ -28,19 +28,22 @@ function Toast({
 
   return (
     <li
+      role={note.tone === 'bad' ? 'alert' : undefined}
       className={`toast-in pointer-events-auto flex items-start gap-3 rounded-2xl border bg-surface p-3.5 shadow-lg ${TONE[note.tone]}`}
     >
       <Migo size={32} joy={note.tone === 'good'} className="shrink-0" />
       <div className="min-w-0 flex-1">
         <p className="text-sm text-ink">{note.text}</p>
-        <Link
-          to="/jobs/$jobId"
-          params={{ jobId: note.jobId }}
-          onClick={() => onClose(id)}
-          className="mt-1 inline-flex min-h-8 items-center text-sm font-bold text-accent-soft-ink underline"
-        >
-          {note.tone === 'good' ? 'Review it' : 'Open it'}
-        </Link>
+        {note.jobId !== undefined ? (
+          <Link
+            to="/jobs/$jobId"
+            params={{ jobId: note.jobId }}
+            onClick={() => onClose(id)}
+            className="mt-1 inline-flex min-h-8 items-center text-sm font-bold text-accent-soft-ink underline"
+          >
+            {note.tone === 'good' ? 'Review it' : 'Open it'}
+          </Link>
+        ) : null}
       </div>
       <button
         type="button"
@@ -61,7 +64,7 @@ export function Notifications() {
     <ul
       aria-live="polite"
       aria-label="Messages"
-      className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2 max-md:bottom-20"
+      className="pointer-events-none fixed top-4 right-4 z-50 flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2"
     >
       {notes.map((n) => (
         <Toast key={n.id} id={n.id} note={n} onClose={dismiss} />
