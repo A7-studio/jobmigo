@@ -15,6 +15,7 @@ export type IconName =
   | 'arrow-right'
   | 'search'
   | 'trophy'
+  | 'file'
   | 'chevron-left'
   | 'chevron-right'
 
@@ -57,6 +58,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M20 20l-4-4" />
     </>
   ),
+  file: <path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 15h5" />,
   'chevron-left': <path d="M15 5l-7 7 7 7" />,
   'chevron-right': <path d="M9 5l7 7-7 7" />,
   trophy: (

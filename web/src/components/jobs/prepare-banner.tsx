@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { Migo } from '#/components/Migo'
-import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { IconButton } from '#/components/ui/icon-button'
 import type { Preparation } from '#/lib/prepare-api'
 import { loaderSteps, prepareCopy, verdictAdvice } from '#/lib/prepare-view'
 
@@ -139,14 +140,14 @@ export function PrepareBanner({
           <button type="button" className={BTN_PRIMARY} onClick={onAnyway}>
             Prepare my application anyway
           </button>
-          <button
-            type="button"
-            className={BTN}
+          <IconButton
+            icon="x"
+            label="This job is not for me"
+            tip={skipping ? 'Removing…' : 'Not for me'}
+            showLabel
             disabled={skipping}
             onClick={onSkip}
-          >
-            {skipping ? 'Removing…' : 'Not for me'}
-          </button>
+          />
         </div>
       </div>
     )

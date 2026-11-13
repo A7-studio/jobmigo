@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from 'react'
 import { Icon } from './icons'
 import type { IconName } from './icons'
 
-export type Tone = 'primary' | 'quiet' | 'danger'
+export type Tone = 'primary' | 'quiet' | 'danger' | 'ghost' | 'ghost-danger'
 
 /**
  * An action shown as an icon. The name is always there for screen readers, and it shows
@@ -21,7 +21,11 @@ export function iconButtonClass(
       ? 'border-accent-strong bg-accent-strong text-white hover:bg-accent-strong-hover'
       : tone === 'danger'
         ? 'border-border-strong bg-surface text-bad-ink hover:bg-surface-muted'
-        : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'
+        : tone === 'ghost'
+          ? 'border-transparent bg-transparent text-muted hover:bg-surface-muted hover:text-ink focus-visible:bg-surface-muted'
+          : tone === 'ghost-danger'
+            ? 'border-transparent bg-transparent text-muted hover:bg-surface-muted hover:text-bad-ink focus-visible:bg-surface-muted'
+            : 'border-border-strong bg-surface text-ink hover:bg-surface-muted'
   return `group relative inline-flex shrink-0 items-center justify-center border transition disabled:cursor-not-allowed disabled:opacity-60 ${shape} ${colour}`
 }
 

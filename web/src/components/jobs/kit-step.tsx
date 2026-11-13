@@ -351,14 +351,14 @@ export function KitStep({
               className={`${CARD} flex flex-wrap items-center gap-3 text-sm`}
             >
               <span>Your profile changed after this was written.</span>
-              <button
-                type="button"
-                className={BTN}
+              <IconButton
+                icon="refresh"
+                label="Write this again"
+                tip={working ? 'Writing…' : 'Write again'}
+                showLabel
                 disabled={working}
                 onClick={startWriting}
-              >
-                {working ? 'Writing…' : 'Write again'}
-              </button>
+              />
             </div>
           ) : null}
 
@@ -436,13 +436,15 @@ export function KitStep({
               <p className="whitespace-pre-line break-words rounded-lg border border-border bg-surface-muted p-3 text-sm text-ink">
                 {draft.text}
               </p>
-              <button
-                type="button"
-                className={`${BTN} self-start`}
-                onClick={() => setDraft(null)}
-              >
-                Dismiss
-              </button>
+              <div className="self-start">
+                <IconButton
+                  icon="x"
+                  label="Dismiss this copy of your text"
+                  tip="Dismiss"
+                  showLabel
+                  onClick={() => setDraft(null)}
+                />
+              </div>
             </div>
           ) : null}
 
@@ -486,14 +488,14 @@ export function KitStep({
                   error={questionError}
                   onChange={setQuestions}
                 />
-                <button
-                  type="button"
-                  className={BTN}
+                <IconButton
+                  icon="refresh"
+                  label="Write again with these questions"
+                  tip={working ? 'Writing…' : 'Write again'}
+                  showLabel
                   disabled={working}
                   onClick={startWriting}
-                >
-                  {working ? 'Writing…' : 'Write again'}
-                </button>
+                />
               </div>
             </details>
           </div>
@@ -674,10 +676,11 @@ function Document({
                   >
                     <span className="break-words">{skill.name}</span>
                     {editable && editing === null ? (
-                      <button
-                        type="button"
-                        className="min-h-11 px-2 text-xs font-bold text-accent-soft-ink"
-                        aria-label={`Remove skill ${skill.name}`}
+                      <IconButton
+                        icon="x"
+                        tone="ghost-danger"
+                        label={`Remove skill ${skill.name}`}
+                        tip="Remove"
                         disabled={saving}
                         onClick={() =>
                           onChange({
@@ -685,9 +688,7 @@ function Document({
                             action: 'remove',
                           })
                         }
-                      >
-                        Remove
-                      </button>
+                      />
                     ) : null}
                   </li>
                 ))}
@@ -794,14 +795,14 @@ function Statement({
             >
               {saving ? 'Saving…' : 'Save'}
             </button>
-            <button
-              type="button"
-              className={BTN}
+            <IconButton
+              icon="x"
+              label="Cancel this edit"
+              tip="Cancel"
+              showLabel
               disabled={saving}
               onClick={onCancel}
-            >
-              Cancel
-            </button>
+            />
           </div>
         </div>
       ) : (
@@ -843,6 +844,7 @@ function Statement({
               <IconButton
                 id={`edit-${item.path}`}
                 icon="pencil"
+                tone="ghost"
                 label={`Edit ${name}`}
                 tip="Edit"
                 disabled={locked || saving}
@@ -851,7 +853,7 @@ function Statement({
               {item.canRemove ? (
                 <IconButton
                   icon="trash"
-                  tone="danger"
+                  tone="ghost-danger"
                   label={`Remove ${name}`}
                   tip="Remove"
                   disabled={locked || saving}

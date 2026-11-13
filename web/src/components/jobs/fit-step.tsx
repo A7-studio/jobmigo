@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { IconButton } from '#/components/ui/icon-button'
 import {
   checkRows,
   evaluationFor,
@@ -263,14 +264,14 @@ function Result({
           <span>
             Your profile or this track changed after this check was made.
           </span>
-          <button
-            type="button"
-            className={BTN}
+          <IconButton
+            icon="refresh"
+            label="Check this job again"
+            tip={working ? 'Checking…' : 'Check again'}
+            showLabel
             disabled={working}
             onClick={onRefresh}
-          >
-            {working ? 'Checking…' : 'Check again'}
-          </button>
+          />
         </div>
       ) : null}
 
@@ -369,14 +370,15 @@ function Result({
       </details>
 
       {!result.stale ? (
-        <button
-          type="button"
-          className={BTN + ' self-start'}
-          disabled={working}
-          onClick={onRefresh}
-        >
-          {working ? 'Checking…' : 'Check again'}
-        </button>
+        <div className="self-start">
+          <IconButton
+            icon="refresh"
+            label="Check this job again"
+            tip={working ? 'Checking…' : 'Check again'}
+            disabled={working}
+            onClick={onRefresh}
+          />
+        </div>
       ) : null}
     </div>
   )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
+import { IconButton } from '#/components/ui/icon-button'
 import { useCelebrations } from '#/lib/celebrations'
 import { listJobs, trackJob } from '#/lib/jobs-api'
 import { momentFor } from '#/lib/moments'
@@ -136,7 +137,7 @@ export function TrackStep({ job }: { job: JobFull }) {
                 </button>
                 <button
                   type="button"
-                  className={BTN}
+                  className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
                   onClick={() => setAsked(false)}
                 >
                   Not yet
@@ -161,14 +162,13 @@ export function TrackStep({ job }: { job: JobFull }) {
           />
         </label>
         {job.followUpOn ? (
-          <button
-            type="button"
-            className={BTN}
+          <IconButton
+            icon="x"
+            label="Clear the follow-up date"
+            tip="Clear the date"
             disabled={save.isPending}
             onClick={() => save.mutate({ followUpOn: null })}
-          >
-            Clear the date
-          </button>
+          />
         ) : null}
       </div>
       {chase ? (

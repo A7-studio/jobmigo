@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
-import { IconButton } from '#/components/ui/icon-button'
+import { Icon } from '#/components/ui/icons'
+import {
+  IconButton,
+  IconLink,
+  iconButtonClass,
+} from '#/components/ui/icon-button'
 import { getJob } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
 import {
@@ -143,6 +148,30 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
             </div>
           ) : (
             <>
+              <Link
+                to="/jobs/$jobId"
+                params={{ jobId: job.id }}
+                aria-label={`Open ${job.title} at ${job.company}`}
+                className={iconButtonClass('primary', true)}
+              >
+                <Icon name="arrow-right" />
+                <span>Open</span>
+              </Link>
+              {href ? (
+                <IconLink
+                  icon="external"
+                  label={`Read the original posting for ${job.title} (the page we saved it from)`}
+                  tip="Original posting"
+                  href={href}
+                />
+              ) : null}
+              <IconButton
+                icon="file"
+                label={`${open ? 'Hide' : 'Read'} the text we saved for ${job.title}`}
+                tip={open ? 'Hide saved text' : 'Saved text'}
+                expanded={open}
+                onClick={() => setOpen((value) => !value)}
+              />
               <IconButton
                 icon={dismissed ? 'undo' : 'x'}
                 label={`${dismissed ? 'Restore' : 'Dismiss'} ${job.title} at ${job.company}`}
@@ -187,35 +216,6 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={`text-${job.id}`}
-          className="inline-flex min-h-11 items-center text-[13px] font-bold text-accent-soft-ink underline-offset-2 hover:underline"
-          onClick={() => setOpen((value) => !value)}
-        >
-          {open ? 'Hide the text we saved' : 'Read the text we saved'}
-        </button>
-        <Link
-          to="/jobs/$jobId"
-          params={{ jobId: job.id }}
-          aria-label={`Open ${job.title} at ${job.company}`}
-          className="inline-flex min-h-11 items-center text-[13px] font-bold text-accent-soft-ink underline-offset-2 hover:underline"
-        >
-          Open
-        </Link>
-        {href && (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center text-[13px] font-bold text-accent-soft-ink underline-offset-2 hover:underline"
-          >
-            Open the original posting
-          </a>
-        )}
-      </div>
       {open && (
         <div id={`text-${job.id}`}>
           {text.isPending && (
