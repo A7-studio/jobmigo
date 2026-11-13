@@ -2,12 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
-import { Icon } from '#/components/ui/icons'
-import {
-  IconButton,
-  IconLink,
-  iconButtonClass,
-} from '#/components/ui/icon-button'
+import { IconButton, IconLink } from '#/components/ui/icon-button'
 import { getJob } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
 import {
@@ -79,7 +74,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
   const meta = [host, addedLabel(job.createdAt)].filter(Boolean).join(' · ')
 
   return (
-    <li className="flex flex-col gap-3 border-t border-surface-sunken px-4 py-4 first:border-t-0">
+    <li className="relative flex flex-col gap-3 border-t border-surface-sunken px-4 py-4 transition first:border-t-0 hover:bg-surface-muted/50">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <div
           aria-hidden="true"
@@ -89,7 +84,14 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
         </div>
         <div className="min-w-0 flex-[1_1_260px]">
           <p className="break-words text-[15px] font-bold text-ink">
-            {job.title}
+            <Link
+              to="/jobs/$jobId"
+              params={{ jobId: job.id }}
+              aria-label={`Open ${job.title} at ${job.company}`}
+              className="after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
+            >
+              {job.title}
+            </Link>
           </p>
           <p className="mt-0.5 break-words text-[13px] text-muted">
             {job.company}
@@ -115,7 +117,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
             Check this posting
           </span>
         )}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="relative z-10 flex flex-wrap items-center gap-1.5">
           {asking ? (
             <div
               role="group"
@@ -148,20 +150,12 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
             </div>
           ) : (
             <>
-              <Link
-                to="/jobs/$jobId"
-                params={{ jobId: job.id }}
-                aria-label={`Open ${job.title} at ${job.company}`}
-                className={iconButtonClass('primary', true)}
-              >
-                <Icon name="arrow-right" />
-                <span>Open</span>
-              </Link>
               {href ? (
                 <IconLink
                   icon="external"
                   label={`Read the original posting for ${job.title} (the page we saved it from)`}
                   tip="Original posting"
+                  small
                   href={href}
                 />
               ) : null}
@@ -169,6 +163,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
                 icon="file"
                 label={`${open ? 'Hide' : 'Read'} the text we saved for ${job.title}`}
                 tip={open ? 'Hide saved text' : 'Saved text'}
+                small
                 expanded={open}
                 onClick={() => setOpen((value) => !value)}
               />
@@ -176,6 +171,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
                 icon={dismissed ? 'undo' : 'x'}
                 label={`${dismissed ? 'Restore' : 'Dismiss'} ${job.title} at ${job.company}`}
                 tip={dismissed ? 'Restore' : 'Dismiss'}
+                small
                 disabled={actions.busy}
                 onClick={async () => {
                   setError(null)
@@ -192,6 +188,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
                 tone="danger"
                 label={`Delete ${job.title} at ${job.company}`}
                 tip="Delete"
+                small
                 disabled={actions.busy}
                 onClick={() => {
                   setError(null)
@@ -217,7 +214,7 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
       )}
 
       {open && (
-        <div id={`text-${job.id}`}>
+        <div id={`text-${job.id}`} className="relative z-10">
           {text.isPending && (
             <p role="status" className="text-sm text-faint">
               Loading the text…

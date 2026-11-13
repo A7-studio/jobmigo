@@ -12,10 +12,15 @@ export type Tone = 'primary' | 'quiet' | 'danger' | 'ghost' | 'ghost-danger'
 export function iconButtonClass(
   tone: Tone = 'quiet',
   showLabel = false,
+  small = false,
 ): string {
   const shape = showLabel
-    ? 'min-h-11 gap-2 rounded-full px-4 text-sm font-bold'
-    : 'size-11 rounded-full'
+    ? small
+      ? 'min-h-9 gap-1.5 rounded-full px-3 text-[13px] font-bold'
+      : 'min-h-11 gap-2 rounded-full px-4 text-sm font-bold'
+    : small
+      ? 'size-9 rounded-full'
+      : 'size-11 rounded-full'
   const colour =
     tone === 'primary'
       ? 'border-accent-strong bg-accent-strong text-white hover:bg-accent-strong-hover'
@@ -49,6 +54,8 @@ type Common = {
   tip?: string
   tone?: Tone
   showLabel?: boolean
+  /** For a row in a list, where 44 pixel circles crowd the line. */
+  small?: boolean
 }
 
 export function IconButton({
@@ -57,6 +64,7 @@ export function IconButton({
   tip,
   tone = 'quiet',
   showLabel = false,
+  small = false,
   onClick,
   disabled,
   pressed,
@@ -84,9 +92,9 @@ export function IconButton({
       aria-haspopup={hasPopup}
       disabled={disabled}
       onClick={onClick}
-      className={iconButtonClass(tone, showLabel)}
+      className={iconButtonClass(tone, showLabel, small)}
     >
-      <Icon name={icon} />
+      <Icon name={icon} size={small ? 18 : 20} />
       {showLabel ? <span>{tip ?? label}</span> : <Tip>{tip ?? label}</Tip>}
     </button>
   )
@@ -100,6 +108,7 @@ export function IconLink({
   href,
   tone = 'quiet',
   showLabel = false,
+  small = false,
 }: Common & { href: string }) {
   return (
     <a
@@ -107,9 +116,9 @@ export function IconLink({
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`${label} (opens in a new tab)`}
-      className={iconButtonClass(tone, showLabel)}
+      className={iconButtonClass(tone, showLabel, small)}
     >
-      <Icon name={icon} />
+      <Icon name={icon} size={small ? 18 : 20} />
       {showLabel ? <span>{tip ?? label}</span> : <Tip>{tip ?? label}</Tip>}
     </a>
   )
