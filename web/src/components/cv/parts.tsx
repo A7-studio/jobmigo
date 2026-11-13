@@ -14,6 +14,11 @@ export const BTN =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-sm font-bold text-ink transition hover:-translate-y-px hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0'
 export const BTN_PRIMARY =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-accent-strong bg-accent-strong px-5 text-sm font-bold text-white transition hover:-translate-y-px hover:bg-accent-strong-hover disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0'
+/** The same buttons, smaller, for crowded places such as Today. */
+export const BTN_SM =
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-surface px-3.5 text-[13px] font-bold text-ink transition hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60'
+export const BTN_PRIMARY_SM =
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-accent-strong bg-accent-strong px-3.5 text-[13px] font-bold text-white transition hover:bg-accent-strong-hover disabled:cursor-not-allowed disabled:opacity-60'
 export const BTN_GHOST =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3.5 text-sm font-bold text-accent-soft-ink transition hover:bg-accent-wash'
 

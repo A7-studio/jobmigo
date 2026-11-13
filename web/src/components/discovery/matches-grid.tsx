@@ -182,6 +182,7 @@ export function MatchesGrid({
           className="flex items-center justify-center gap-3"
         >
           <IconButton
+            small
             icon="chevron-left"
             label="Previous page"
             disabled={view.page === 1}
@@ -191,6 +192,7 @@ export function MatchesGrid({
             Page {view.page} of {view.pages}
           </span>
           <IconButton
+            small
             icon="chevron-right"
             label="Next page"
             disabled={view.page === view.pages}

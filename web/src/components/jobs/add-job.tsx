@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { BTN_GHOST, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import {
+  BTN_GHOST,
+  BTN_PRIMARY,
+  BTN_PRIMARY_SM,
+  Problem,
+} from '#/components/cv/parts'
 import { addJob, fetchJobPage } from '#/lib/jobs-api'
 import type { JobFull } from '#/lib/jobs-api'
 import {
@@ -134,6 +139,8 @@ export function AddJob({
   }
 
   const busy = reading || saving
+  // Inside a card on Today the buttons are smaller; on the Jobs page they keep their size.
+  const primary = embedded ? BTN_PRIMARY_SM : BTN_PRIMARY
 
   return (
     <section
@@ -213,7 +220,7 @@ export function AddJob({
               {PASTE_INSTEAD.has(failure.code) && (
                 <button
                   type="button"
-                  className={BTN_PRIMARY}
+                  className={primary}
                   onClick={pasteInstead}
                 >
                   Paste the text instead
@@ -222,7 +229,7 @@ export function AddJob({
             </Problem>
           )}
           <div className="flex flex-wrap gap-2.5">
-            <button type="submit" className={BTN_PRIMARY} disabled={busy}>
+            <button type="submit" className={primary} disabled={busy}>
               {reading ? 'Reading…' : 'Read the page'}
             </button>
             <button
@@ -437,7 +444,7 @@ export function AddJob({
             />
           )}
           <div className="flex flex-wrap gap-2.5">
-            <button type="submit" className={BTN_PRIMARY} disabled={busy}>
+            <button type="submit" className={primary} disabled={busy}>
               {saving ? 'Saving…' : 'Save and get this ready'}
             </button>
             <button

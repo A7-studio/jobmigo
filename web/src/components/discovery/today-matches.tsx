@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BTN, BTN_PRIMARY_SM, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import {
   decideMatch,
@@ -124,13 +124,14 @@ export function TodayMatches() {
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
-            className={BTN_PRIMARY}
+            className={BTN_PRIMARY_SM}
             disabled={running}
             onClick={() => void run()}
           >
             {running ? 'Searching…' : 'Search now'}
           </button>
           <IconButton
+            small
             icon="sliders"
             label="Customise search"
             expanded={showSettings}

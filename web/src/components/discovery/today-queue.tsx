@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AddJob } from '#/components/jobs/add-job'
-import { BTN_PRIMARY } from '#/components/cv/parts'
+import { BTN_PRIMARY_SM } from '#/components/cv/parts'
 import { Icon } from '#/components/ui/icons'
 import { IconButton, Tip, iconButtonClass } from '#/components/ui/icon-button'
 import { useCelebrations } from '#/lib/celebrations'
@@ -172,6 +172,7 @@ export function TodayQueue() {
                       className="flex flex-wrap gap-2"
                     >
                       <IconButton
+                        small
                         icon="trophy"
                         tone="primary"
                         label={`Got an interview: ${item.title}`}
@@ -181,6 +182,7 @@ export function TodayQueue() {
                         onClick={() => void answer(item.jobId, NEWS.interview)}
                       />
                       <IconButton
+                        small
                         icon="x"
                         label={`Rejected: ${item.title}`}
                         tip="Rejected"
@@ -188,6 +190,7 @@ export function TodayQueue() {
                         onClick={() => void answer(item.jobId, NEWS.rejected)}
                       />
                       <IconButton
+                        small
                         icon="clock"
                         label={`Still waiting, ask me again in a week: ${item.title}`}
                         tip="Still waiting"
@@ -198,7 +201,7 @@ export function TodayQueue() {
                         to="/jobs/$jobId"
                         params={{ jobId: item.jobId }}
                         aria-label={`Open ${item.title}`}
-                        className={iconButtonClass('quiet')}
+                        className={iconButtonClass('quiet', false, true)}
                       >
                         <Icon name="arrow-right" />
                         <Tip>Open</Tip>
@@ -208,7 +211,7 @@ export function TodayQueue() {
                     <Link
                       to="/jobs/$jobId"
                       params={{ jobId: item.jobId }}
-                      className={BTN_PRIMARY}
+                      className={BTN_PRIMARY_SM}
                     >
                       {item.action}
                       <span className="sr-only">: {item.title}</span>

@@ -74,9 +74,9 @@ export function MatchCard({
             <Link
               to="/jobs/$jobId"
               params={{ jobId: match.jobId }}
-              className={iconButtonClass('primary', true)}
+              className={iconButtonClass('primary', true, true)}
             >
-              <Icon name="arrow-right" />
+              <Icon name="arrow-right" size={16} />
               <span>See your application</span>
             </Link>
           )
@@ -85,6 +85,7 @@ export function MatchCard({
             icon="undo"
             label={`Put back ${match.title}`}
             tip="Put back"
+            small
             showLabel={first}
             disabled={busy}
             onClick={() => void decide(match, 'new')}
@@ -96,6 +97,7 @@ export function MatchCard({
               tone="primary"
               label={`I’m interested in ${match.title}`}
               tip="I’m interested"
+              small
               showLabel={first}
               disabled={busy}
               onClick={() => void decide(match, 'kept')}
@@ -104,6 +106,7 @@ export function MatchCard({
               icon="x"
               label={`Not for me: ${match.title}`}
               tip="Not for me"
+              small
               showLabel={first}
               disabled={busy}
               onClick={() => void decide(match, 'skipped')}
@@ -116,6 +119,7 @@ export function MatchCard({
             label={`Read the posting for ${match.title} on ${sourceLabel(match.source)}`}
             tip="Read the posting"
             href={href}
+            small
             showLabel={first}
           />
         )}
