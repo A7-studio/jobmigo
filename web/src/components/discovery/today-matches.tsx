@@ -10,12 +10,9 @@ import {
   runDiscovery,
 } from '#/lib/discovery-api'
 import type { Match, MatchState } from '#/lib/discovery-api'
-import { discoveryCopy, groupByDay, runSummary } from '#/lib/discovery-view'
-import { MatchCard } from './match-card'
+import { discoveryCopy, runSummary } from '#/lib/discovery-view'
+import { MatchesGrid } from './matches-grid'
 import { SearchSettings } from './search-settings'
-
-const FIRST_SHOWN = 10
-const MORE_SHOWN = 20
 
 const VIEWS: { value: MatchState; label: string }[] = [
   { value: 'new', label: 'To decide' },
@@ -103,7 +100,6 @@ export function TodayMatches() {
 
   const data = overview.data
   const running = busy || data?.running === true
-  const groups = groupByDay(matches.data ?? [])
   const count = (state: MatchState) => data?.counts[state]
 
   return (
@@ -210,81 +206,18 @@ export function TodayMatches() {
           </button>
         </Problem>
       )}
-      {matches.data && matches.data.length === 0 && (
-        <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">
-          {view === 'new'
-            ? 'Nothing waiting. Press Search now, or check your tracks have target roles and your profile has confirmed skills.'
-            : 'Nothing here.'}
-        </p>
-      )}
-      {groups.today.length > 0 && (
-        <List
-          title="Found today"
-          matches={groups.today}
+      {matches.data && (
+        <MatchesGrid
+          matches={matches.data}
           busy={running}
           decide={decide}
-          first
-        />
-      )}
-      {groups.earlier.length > 0 && (
-        <List
-          title={groups.today.length > 0 ? 'Earlier' : 'Found earlier'}
-          matches={groups.earlier}
-          busy={running}
-          decide={decide}
-          first={groups.today.length === 0}
+          emptyNote={
+            view === 'new'
+              ? 'Nothing waiting. Press Search now, or check that what you are looking for is set up and your profile has confirmed skills.'
+              : 'Nothing here.'
+          }
         />
       )}
     </section>
-  )
-}
-
-function List({
-  title,
-  matches,
-  busy,
-  decide,
-  first,
-}: {
-  title: string
-  matches: Match[]
-  busy: boolean
-  first: boolean
-  decide: (m: Match, s: 'new' | 'kept' | 'skipped') => Promise<void>
-}) {
-  // The best ones first: a long list is where decisions go to die.
-  const [shown, setShown] = useState(FIRST_SHOWN)
-  const visible = matches.slice(0, shown)
-  const hidden = matches.length - visible.length
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-bold uppercase tracking-wide text-faint">
-        {title} ({matches.length})
-      </h3>
-      <ul className="flex flex-col gap-3">
-        {visible.map((m, i) => (
-          <MatchCard
-            key={m.id}
-            match={m}
-            busy={busy}
-            decide={decide}
-            first={first && i === 0}
-          />
-        ))}
-      </ul>
-      {hidden > 0 ? (
-        <button
-          type="button"
-          onClick={() => setShown((n) => n + MORE_SHOWN)}
-          className="inline-flex min-h-11 items-center self-start px-2 text-sm font-bold text-accent-soft-ink underline"
-        >
-          Show {Math.min(hidden, MORE_SHOWN)} more
-          <span className="sr-only">
-            {' '}
-            of {hidden} left in {title}
-          </span>
-        </button>
-      ) : null}
-    </div>
   )
 }

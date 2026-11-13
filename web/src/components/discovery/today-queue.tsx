@@ -86,7 +86,7 @@ export function TodayQueue() {
   const loaded = jobs.isSuccess && preparations.isSuccess
 
   return (
-    <div className="mt-6 flex flex-col gap-6">
+    <div className="mt-6 flex max-w-3xl flex-col gap-6">
       {tracks.isSuccess && needsSetup(tracks.data) && !welcomed ? (
         <SetupCard onDone={() => setWelcomed(true)} />
       ) : null}

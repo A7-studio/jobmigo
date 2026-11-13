@@ -106,6 +106,105 @@ export function googleJobsNote(serpapi: {
   return `Reaches Kenyan and local jobs. ${serpapi.used} of ${serpapi.limit} searches used this month, ${left} left.`
 }
 
+export type FitBand = 'strong' | 'good' | 'possible'
+
+/** The fit in the same three bands the cards use. */
+export function fitBand(score: number): FitBand {
+  return score >= 70 ? 'strong' : score >= 50 ? 'good' : 'possible'
+}
+
+export type Filters = {
+  query: string
+  fit: FitBand | 'any'
+  source: string
+  /** Only jobs posted within this many days; 0 means any. */
+  days: 0 | 3 | 7
+  sort: 'best' | 'newest'
+}
+
+export const NO_FILTERS: Filters = {
+  query: '',
+  fit: 'any',
+  source: 'any',
+  days: 0,
+  sort: 'best',
+}
+
+/** Whether anything narrows the list (the sort order does not). */
+export const filtersActive = (f: Filters): boolean =>
+  f.query.trim() !== '' || f.fit !== 'any' || f.source !== 'any' || f.days !== 0
+
+const DAY = 86_400_000
+const whenOf = (m: Match): number =>
+  new Date(m.postedAt ?? m.foundAt).getTime() || 0
+
+/** The matches that pass every filter. Every word typed must appear somewhere in the card. */
+export function filterMatches(
+  matches: readonly Match[],
+  f: Filters,
+  now: Date = new Date(),
+): Match[] {
+  const words = f.query.toLowerCase().split(/\s+/).filter(Boolean)
+  return matches.filter((m) => {
+    if (f.fit !== 'any' && fitBand(m.score) !== f.fit) return false
+    if (f.source !== 'any' && m.source !== f.source) return false
+    if (f.days !== 0 && now.getTime() - whenOf(m) > f.days * DAY) return false
+    if (words.length === 0) return true
+    const text = [m.title, m.company, m.location ?? '', ...m.reasons]
+      .join(' ')
+      .toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}
+
+/** Best match first, or newest first. Ties keep the better match on top. */
+export function sortMatches(
+  matches: readonly Match[],
+  sort: Filters['sort'],
+): Match[] {
+  return [...matches].sort((a, b) =>
+    sort === 'newest'
+      ? whenOf(b) - whenOf(a) || b.score - a.score
+      : b.score - a.score || whenOf(b) - whenOf(a),
+  )
+}
+
+/** The sources present in a list, in a steady order, for the source filter. */
+export const sourcesIn = (matches: readonly Match[]): string[] =>
+  [...new Set(matches.map((m) => m.source))].sort()
+
+export const PAGE_SIZE = 12
+
+export type Page<T> = {
+  items: T[]
+  page: number
+  pages: number
+  /** 1-based position of the first and last item shown, 0 when there are none. */
+  from: number
+  to: number
+  total: number
+}
+
+/** One page of a list. A page past the end is the last page. */
+export function paginate<T>(
+  items: readonly T[],
+  page: number,
+  size: number = PAGE_SIZE,
+): Page<T> {
+  const pages = Math.max(1, Math.ceil(items.length / size))
+  const at = Math.min(Math.max(1, Math.floor(page) || 1), pages)
+  const start = (at - 1) * size
+  const shown = items.slice(start, start + size)
+  return {
+    items: shown,
+    page: at,
+    pages,
+    from: shown.length === 0 ? 0 : start + 1,
+    to: start + shown.length,
+    total: items.length,
+  }
+}
+
 export const MAX_TERMS = 8
 export const MAX_BOARDS = 20
 

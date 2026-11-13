@@ -38,7 +38,7 @@ export function MatchCard({
   ].filter((v): v is string => Boolean(v))
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
+    <li className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="font-display text-[17px] font-bold text-ink">
@@ -60,7 +60,7 @@ export function MatchCard({
       )}
       {match.reasons.length > 0 && (
         <ul className="flex flex-col gap-1 text-[13px] text-muted">
-          {match.reasons.map((reason) => (
+          {match.reasons.slice(0, 2).map((reason) => (
             <li key={reason}>• {reason}</li>
           ))}
         </ul>
@@ -68,7 +68,7 @@ export function MatchCard({
       <p className="line-clamp-3 text-[13px] leading-relaxed text-muted">
         {match.snippet}
       </p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {kept ? (
           match.jobId !== null && (
             <Link

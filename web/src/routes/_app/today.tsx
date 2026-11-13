@@ -58,7 +58,7 @@ function Today() {
   const name = result.me.displayName ?? result.me.email
 
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-6xl">
       <h1 className="text-3xl font-semibold">Hi, {name}</h1>
       <TodayQueue />
       <TodayMatches />
