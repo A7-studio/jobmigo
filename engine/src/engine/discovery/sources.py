@@ -313,11 +313,19 @@ async def serpapi(
     error or a log line.
     """
     out: list[Posting] = []
+    base = "https://serpapi.com/search.json?engine=google_jobs&hl=en"
     for words, place in searches:
-        data = await get(
-            "https://serpapi.com/search.json?engine=google_jobs"
-            f"&q={quote(words)}&location={quote(place)}&hl=en&api_key={quote(key)}"
-        )
+        try:
+            data = await get(
+                f"{base}&q={quote(words)}&location={quote(place)}&api_key={quote(key)}"
+            )
+        except FeedError as error:
+            # SerpApi only takes exact Google place names. For any other, ask in words.
+            if "400" not in str(error):
+                raise
+            data = await get(
+                f"{base}&q={quote(f'{words} {place}')}&api_key={quote(key)}"
+            )
         if counted is not None:  # only a search that was answered uses the allowance
             await counted()
         if isinstance(data, dict) and data.get("error"):

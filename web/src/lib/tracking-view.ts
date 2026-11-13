@@ -1,6 +1,6 @@
 /** Pure rules for tracking a job: stage words, outcome words and follow-up dates. */
 
-import type { Job, Outcome, Stage } from './jobs-api'
+import type { Job, Outcome, Stage, TrackingChange } from './jobs-api'
 
 export const STAGES: readonly Stage[] = [
   'saved',
@@ -139,3 +139,67 @@ export function trackingCopy(code: string): { title: string; body: string } {
 }
 
 export const MAX_NOTES = 4000
+
+export const FOLLOW_UP_DAYS = 7
+
+/** A calendar day as YYYY-MM-DD, in the person's own time, `days` from `from`. */
+export function dayFrom(from: Date, days: number): string {
+  const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + days)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+/**
+ * What to save when the person moves a job to a stage. Applying also sets a follow-up
+ * for a week later, unless they already picked a day, so nobody has to remember.
+ */
+export function stageChange(
+  stage: Stage,
+  job: Pick<Job, 'followUpOn'>,
+  today: Date = new Date(),
+): TrackingChange {
+  if (stage === 'applied' && job.followUpOn === null) {
+    return { stage, followUpOn: dayFrom(today, FOLLOW_UP_DAYS) }
+  }
+  return { stage }
+}
+
+/** The quick answers to "any news?", each as the change it saves. */
+export const NEWS = {
+  interview: { stage: 'interviewing', outcome: 'interview' },
+  offer: { stage: 'offer', outcome: 'offer' },
+  rejected: { stage: 'closed', outcome: 'rejected' },
+} as const satisfies Record<string, TrackingChange>
+
+/** "Still waiting": look again in a week. */
+export const stillWaiting = (today: Date = new Date()): TrackingChange => ({
+  followUpOn: dayFrom(today, FOLLOW_UP_DAYS),
+})
+
+/** What the week looked like, in one line, or null when nothing happened. */
+export function weekSummary(
+  jobs: readonly Job[],
+  today: Date = new Date(),
+): string | null {
+  const since = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - 6,
+  ).getTime()
+  const applied = jobs.filter(
+    (j) => j.appliedAt !== null && new Date(j.appliedAt).getTime() >= since,
+  ).length
+  const interviews = jobs.filter((j) => j.stage === 'interviewing').length
+  const parts: string[] = []
+  if (applied > 0) {
+    parts.push(
+      `${applied} ${applied === 1 ? 'application' : 'applications'} sent`,
+    )
+  }
+  if (interviews > 0) {
+    parts.push(
+      `${interviews} ${interviews === 1 ? 'interview' : 'interviews'} going`,
+    )
+  }
+  return parts.length === 0 ? null : `This week: ${parts.join(', ')}.`
+}

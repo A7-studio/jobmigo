@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
-import { trackJob } from '#/lib/jobs-api'
+import { useCelebrations } from '#/lib/celebrations'
+import { listJobs, trackJob } from '#/lib/jobs-api'
+import { momentFor } from '#/lib/moments'
 import type { JobFull, Outcome, Stage, TrackingChange } from '#/lib/jobs-api'
 import { safeHref } from '#/lib/jobs-view'
 import {
@@ -11,6 +13,7 @@ import {
   appliedNote,
   followUpNote,
   outcomeLabel,
+  stageChange,
   stageLabel,
   trackingCopy,
 } from '#/lib/tracking-view'
@@ -29,6 +32,7 @@ const FIELD =
 /** The Track step: where this job stands, when to follow up, how it went, and your notes. */
 export function TrackStep({ job }: { job: JobFull }) {
   const client = useQueryClient()
+  const { celebrate } = useCelebrations()
   // null means untouched: the box then shows the saved notes.
   const [notes, setNotes] = useState<string | null>(null)
   const [asked, setAsked] = useState(false)
@@ -36,12 +40,22 @@ export function TrackStep({ job }: { job: JobFull }) {
 
   const save = useMutation({
     mutationFn: async (change: TrackingChange) => {
+      // How many applications there were before this one, so the first is marked once.
+      const moves = change.stage !== undefined || change.outcome !== undefined
+      const before = moves ? await listJobs('saved') : null
       const result = await trackJob(job.id, change)
       if (!result.ok) throw new StepError(result.code)
-      return result.data
+      const appliedBefore = before?.ok
+        ? before.data.filter((j) => j.appliedAt !== null).length
+        : 1
+      return {
+        data: result.data,
+        moment: moves ? momentFor(job, result.data, appliedBefore) : null,
+      }
     },
-    onSuccess: async (data, change) => {
+    onSuccess: async ({ data, moment }, change) => {
       client.setQueryData(['job-workspace', job.id], data)
+      if (moment) celebrate(moment)
       if (change.notes !== undefined) setNotes(null)
       setSaved(change.notes !== undefined ? 'Notes saved.' : 'Saved.')
       await client.invalidateQueries({ queryKey: ['jobs'] })
@@ -74,7 +88,7 @@ export function TrackStep({ job }: { job: JobFull }) {
           value={job.stage}
           disabled={save.isPending}
           onChange={(event) =>
-            save.mutate({ stage: event.target.value as Stage })
+            save.mutate(stageChange(event.target.value as Stage, job))
           }
         >
           {STAGES.map((stage) => (
@@ -114,7 +128,7 @@ export function TrackStep({ job }: { job: JobFull }) {
                   className={BTN_PRIMARY}
                   disabled={save.isPending}
                   onClick={() => {
-                    save.mutate({ stage: 'applied' })
+                    save.mutate(stageChange('applied', job))
                     setAsked(false)
                   }}
                 >

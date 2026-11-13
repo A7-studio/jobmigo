@@ -638,3 +638,27 @@ def test_the_key_is_not_in_the_settings_text() -> None:
         engine_token=TOKEN, database_url="postgresql://x", serpapi_api_key=KEY
     )
     assert KEY not in repr(settings)
+
+
+async def test_a_place_google_does_not_know_is_asked_in_words(app: FastAPI) -> None:
+    SEEN.clear()
+
+    async def picky(url: str) -> Any:
+        SEEN.append(url)
+        if "location=" in url:
+            raise sources.FeedError("answered with status 400")
+        return {"jobs_results": []}
+
+    found = await sources.serpapi(picky, KEY, [("Flutter", "Nairobi, Kenya")])
+    assert found == [] and len(SEEN) == 2
+    assert "location=" not in SEEN[1] and "Nairobi" in SEEN[1]
+    # Any other failure still stops, and is not retried.
+    SEEN.clear()
+
+    async def down(url: str) -> Any:
+        SEEN.append(url)
+        raise sources.FeedError("answered with status 401")
+
+    with pytest.raises(sources.FeedError):
+        await sources.serpapi(down, KEY, [("Flutter", "Kenya")])
+    assert len(SEEN) == 1

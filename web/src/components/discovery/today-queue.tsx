@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AddJob } from '#/components/jobs/add-job'
-import { BTN_PRIMARY } from '#/components/cv/parts'
-import { listJobs } from '#/lib/jobs-api'
+import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
+import { useCelebrations } from '#/lib/celebrations'
+import { listJobs, trackJob } from '#/lib/jobs-api'
+import type { TrackingChange } from '#/lib/jobs-api'
+import { momentFor } from '#/lib/moments'
+import { NEWS, stillWaiting, weekSummary } from '#/lib/tracking-view'
 import { listPreparations } from '#/lib/prepare-api'
 import { needsSetup } from '#/lib/setup-view'
 import { listTracks } from '#/lib/tracks-api'
@@ -15,7 +19,11 @@ const MAX_SHOWN = 8
 /** The first thing on Today: paste a job you found, then what needs you next. */
 export function TodayQueue() {
   const navigate = useNavigate()
+  const client = useQueryClient()
+  const { celebrate } = useCelebrations()
   const [reset, setReset] = useState(0)
+  const [busyId, setBusyId] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
 
   const jobs = useQuery({
     queryKey: ['jobs', 'saved'],
@@ -49,6 +57,26 @@ export function TodayQueue() {
   })
   const [welcomed, setWelcomed] = useState(false)
 
+  async function answer(jobId: string, change: TrackingChange) {
+    const job = jobs.data?.find((j) => j.id === jobId)
+    if (!job || !jobs.data) return
+    setBusyId(jobId)
+    setFailed(false)
+    const appliedBefore = jobs.data.filter((j) => j.appliedAt !== null).length
+    const result = await trackJob(jobId, change)
+    setBusyId(null)
+    if (!result.ok) {
+      setFailed(true)
+      return
+    }
+    const moves = change.stage !== undefined || change.outcome !== undefined
+    const moment = moves ? momentFor(job, result.data, appliedBefore) : null
+    if (moment) celebrate(moment)
+    await client.invalidateQueries({ queryKey: ['jobs'] })
+    await client.invalidateQueries({ queryKey: ['job-workspace', jobId] })
+  }
+
+  const week = jobs.data ? weekSummary(jobs.data) : null
   const items =
     jobs.data && preparations.data
       ? buildQueue(jobs.data, preparations.data)
@@ -103,6 +131,12 @@ export function TodayQueue() {
         >
           Your next steps
         </h2>
+        {week !== null ? <p className="text-sm text-muted">{week}</p> : null}
+        {failed ? (
+          <p role="alert" className="text-sm font-bold text-bad-ink">
+            We could not save that. Nothing changed. Try again.
+          </p>
+        ) : null}
         {!loaded ? (
           <div
             role="status"
@@ -126,14 +160,55 @@ export function TodayQueue() {
                     {item.company} · {item.note}
                   </p>
                 </div>
-                <Link
-                  to="/jobs/$jobId"
-                  params={{ jobId: item.jobId }}
-                  className={BTN_PRIMARY}
-                >
-                  {item.action}
-                  <span className="sr-only">: {item.title}</span>
-                </Link>
+                {item.kind === 'followup' ? (
+                  <div
+                    role="group"
+                    aria-label={`Any news about ${item.title}?`}
+                    className="flex flex-wrap gap-2"
+                  >
+                    <button
+                      type="button"
+                      className={BTN_PRIMARY}
+                      disabled={busyId === item.jobId}
+                      onClick={() => void answer(item.jobId, NEWS.interview)}
+                    >
+                      Got an interview
+                    </button>
+                    <button
+                      type="button"
+                      className={BTN}
+                      disabled={busyId === item.jobId}
+                      onClick={() => void answer(item.jobId, NEWS.rejected)}
+                    >
+                      Rejected
+                    </button>
+                    <button
+                      type="button"
+                      className={BTN}
+                      disabled={busyId === item.jobId}
+                      onClick={() => void answer(item.jobId, stillWaiting())}
+                    >
+                      Still waiting
+                    </button>
+                    <Link
+                      to="/jobs/$jobId"
+                      params={{ jobId: item.jobId }}
+                      className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
+                    >
+                      Open
+                      <span className="sr-only">: {item.title}</span>
+                    </Link>
+                  </div>
+                ) : (
+                  <Link
+                    to="/jobs/$jobId"
+                    params={{ jobId: item.jobId }}
+                    className={BTN_PRIMARY}
+                  >
+                    {item.action}
+                    <span className="sr-only">: {item.title}</span>
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
