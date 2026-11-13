@@ -1,6 +1,6 @@
 # Jobmigo - Project Overview
 
-<!-- blueprint:source-hash b2cea10eb853dc06e9ebc525c8be63a952eb6aed6b479a047b2a5d867dea9cf2 -->
+<!-- blueprint:source-hash ed1b07bdafb6b2a598a6474eaec4ad5c2663b3924046b08227ab8dd89fe8510e -->
 
 > AI job-application assistant for professionals: gets applications out of the ghost pipeline and into interviews (no outcome promised; winning the interview is up to the user). AI proposes, the user decides; workflow map in `docs/ai-workflows.md`: Discover -> Verify -> Evaluate -> Prepare -> Contact -> Apply -> Track -> Improve. First product of A7Studio.
 
