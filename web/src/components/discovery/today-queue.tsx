@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AddJob } from '#/components/jobs/add-job'
-import { BTN_PRIMARY_SM } from '#/components/cv/parts'
 import { Icon } from '#/components/ui/icons'
-import { IconButton, Tip, iconButtonClass } from '#/components/ui/icon-button'
+import { IconButton } from '#/components/ui/icon-button'
 import { useCelebrations } from '#/lib/celebrations'
 import { listJobs, trackJob } from '#/lib/jobs-api'
 import type { TrackingChange } from '#/lib/jobs-api'
@@ -155,11 +154,18 @@ export function TodayQueue() {
               {items.slice(0, MAX_SHOWN).map((item) => (
                 <li
                   key={item.key}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
+                  className="relative flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl border border-border bg-surface p-4 transition hover:bg-surface-muted/50"
                 >
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-[1_1_14rem]">
                     <p className="break-words font-bold text-ink">
-                      {item.title}
+                      <Link
+                        to="/jobs/$jobId"
+                        params={{ jobId: item.jobId }}
+                        aria-label={`${item.action}: ${item.title} at ${item.company}`}
+                        className="after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:underline"
+                      >
+                        {item.title}
+                      </Link>
                     </p>
                     <p className="text-sm text-muted">
                       {item.company} · {item.note}
@@ -169,21 +175,24 @@ export function TodayQueue() {
                     <div
                       role="group"
                       aria-label={`Any news about ${item.title}?`}
-                      className="flex flex-wrap gap-2"
+                      className="relative z-10 flex shrink-0 items-center gap-1"
                     >
+                      <span className="mr-1 text-xs font-semibold text-muted max-sm:sr-only">
+                        Any news?
+                      </span>
                       <IconButton
                         small
                         icon="trophy"
-                        tone="primary"
+                        tone="ghost"
                         label={`Got an interview: ${item.title}`}
                         tip="Got an interview"
-                        showLabel
                         disabled={busyId === item.jobId}
                         onClick={() => void answer(item.jobId, NEWS.interview)}
                       />
                       <IconButton
                         small
                         icon="x"
+                        tone="ghost"
                         label={`Rejected: ${item.title}`}
                         tip="Rejected"
                         disabled={busyId === item.jobId}
@@ -192,30 +201,17 @@ export function TodayQueue() {
                       <IconButton
                         small
                         icon="clock"
+                        tone="ghost"
                         label={`Still waiting, ask me again in a week: ${item.title}`}
                         tip="Still waiting"
                         disabled={busyId === item.jobId}
                         onClick={() => void answer(item.jobId, stillWaiting())}
                       />
-                      <Link
-                        to="/jobs/$jobId"
-                        params={{ jobId: item.jobId }}
-                        aria-label={`Open ${item.title}`}
-                        className={iconButtonClass('quiet', false, true)}
-                      >
-                        <Icon name="arrow-right" />
-                        <Tip>Open</Tip>
-                      </Link>
                     </div>
                   ) : (
-                    <Link
-                      to="/jobs/$jobId"
-                      params={{ jobId: item.jobId }}
-                      className={BTN_PRIMARY_SM}
-                    >
-                      {item.action}
-                      <span className="sr-only">: {item.title}</span>
-                    </Link>
+                    <span aria-hidden="true" className="shrink-0 text-faint">
+                      <Icon name="arrow-right" size={20} />
+                    </span>
                   )}
                 </li>
               ))}

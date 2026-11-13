@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '#/components/ui/icons'
 import {
   BTN_GHOST,
   BTN_PRIMARY,
@@ -183,20 +184,32 @@ export function AddJob({
         >
           <label className={LABEL}>
             Link to the job posting
-            <input
-              ref={linkInput}
-              type="url"
-              inputMode="url"
-              value={link}
-              placeholder="https://"
-              aria-invalid={linkError ? true : undefined}
-              aria-describedby={`link-hint${linkError ? ' link-err' : ''}`}
-              onChange={(event) => {
-                setLink(event.target.value)
-                setLinkError(null)
-              }}
-              className={`${FIELD} min-h-11`}
-            />
+            <span className="relative">
+              <input
+                ref={linkInput}
+                type="url"
+                inputMode="url"
+                value={link}
+                placeholder="https://"
+                aria-invalid={linkError ? true : undefined}
+                aria-describedby={`link-hint${linkError ? ' link-err' : ''}`}
+                onChange={(event) => {
+                  setLink(event.target.value)
+                  setLinkError(null)
+                }}
+                className={`${FIELD} min-h-11 w-full ${embedded ? 'pr-14' : ''}`}
+              />
+              {embedded ? (
+                <button
+                  type="submit"
+                  disabled={busy}
+                  aria-label={reading ? 'Reading the page' : 'Read the page'}
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover disabled:opacity-60"
+                >
+                  <Icon name="arrow-right" size={18} />
+                </button>
+              ) : null}
+            </span>
             <span id="link-hint" className={HINT}>
               We read the public page only when the site allows it. Otherwise
               you can paste the text.
@@ -229,9 +242,11 @@ export function AddJob({
             </Problem>
           )}
           <div className="flex flex-wrap gap-2.5">
-            <button type="submit" className={primary} disabled={busy}>
-              {reading ? 'Reading…' : 'Read the page'}
-            </button>
+            {embedded ? null : (
+              <button type="submit" className={primary} disabled={busy}>
+                {reading ? 'Reading…' : 'Read the page'}
+              </button>
+            )}
             <button
               type="button"
               className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
