@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BTN, BTN_GHOST, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BTN_GHOST, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { addJob, fetchJobPage } from '#/lib/jobs-api'
 import type { JobFull } from '#/lib/jobs-api'
 import {
@@ -227,7 +227,7 @@ export function AddJob({
             </button>
             <button
               type="button"
-              className={BTN}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
               disabled={busy}
               onClick={pasteInstead}
             >
@@ -442,7 +442,7 @@ export function AddJob({
             </button>
             <button
               type="button"
-              className={BTN}
+              className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
               disabled={busy}
               onClick={() => {
                 setFailure(null)

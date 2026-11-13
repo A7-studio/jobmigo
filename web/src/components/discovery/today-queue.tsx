@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AddJob } from '#/components/jobs/add-job'
-import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
+import { BTN_PRIMARY } from '#/components/cv/parts'
+import { Icon } from '#/components/ui/icons'
+import { IconButton, Tip, iconButtonClass } from '#/components/ui/icon-button'
 import { useCelebrations } from '#/lib/celebrations'
 import { listJobs, trackJob } from '#/lib/jobs-api'
 import type { TrackingChange } from '#/lib/jobs-api'
@@ -166,37 +168,37 @@ export function TodayQueue() {
                     aria-label={`Any news about ${item.title}?`}
                     className="flex flex-wrap gap-2"
                   >
-                    <button
-                      type="button"
-                      className={BTN_PRIMARY}
+                    <IconButton
+                      icon="trophy"
+                      tone="primary"
+                      label={`Got an interview: ${item.title}`}
+                      tip="Got an interview"
+                      showLabel
                       disabled={busyId === item.jobId}
                       onClick={() => void answer(item.jobId, NEWS.interview)}
-                    >
-                      Got an interview
-                    </button>
-                    <button
-                      type="button"
-                      className={BTN}
+                    />
+                    <IconButton
+                      icon="x"
+                      label={`Rejected: ${item.title}`}
+                      tip="Rejected"
                       disabled={busyId === item.jobId}
                       onClick={() => void answer(item.jobId, NEWS.rejected)}
-                    >
-                      Rejected
-                    </button>
-                    <button
-                      type="button"
-                      className={BTN}
+                    />
+                    <IconButton
+                      icon="clock"
+                      label={`Still waiting, ask me again in a week: ${item.title}`}
+                      tip="Still waiting"
                       disabled={busyId === item.jobId}
                       onClick={() => void answer(item.jobId, stillWaiting())}
-                    >
-                      Still waiting
-                    </button>
+                    />
                     <Link
                       to="/jobs/$jobId"
                       params={{ jobId: item.jobId }}
-                      className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
+                      aria-label={`Open ${item.title}`}
+                      className={iconButtonClass('quiet')}
                     >
-                      Open
-                      <span className="sr-only">: {item.title}</span>
+                      <Icon name="arrow-right" />
+                      <Tip>Open</Tip>
                     </Link>
                   </div>
                 ) : (

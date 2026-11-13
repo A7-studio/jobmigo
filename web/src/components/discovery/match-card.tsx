@@ -1,5 +1,10 @@
 import { Link } from '@tanstack/react-router'
-import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
+import { Icon } from '#/components/ui/icons'
+import {
+  IconButton,
+  IconLink,
+  iconButtonClass,
+} from '#/components/ui/icon-button'
 import type { Match } from '#/lib/discovery-api'
 import { fitWords, postedNote, sourceLabel } from '#/lib/discovery-view'
 import { safeHref } from '#/lib/jobs-view'
@@ -14,10 +19,13 @@ export function MatchCard({
   match,
   busy,
   decide,
+  first = false,
 }: {
   match: Match
   busy: boolean
   decide: Decide
+  /** The first card in a list writes its actions out, so the icons are learned once. */
+  first?: boolean
 }) {
   const href = safeHref(match.url)
   const posted = postedNote(match.postedAt)
@@ -60,59 +68,56 @@ export function MatchCard({
       <p className="line-clamp-3 text-[13px] leading-relaxed text-muted">
         {match.snippet}
       </p>
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2">
         {kept ? (
           match.jobId !== null && (
             <Link
               to="/jobs/$jobId"
               params={{ jobId: match.jobId }}
-              className={BTN_PRIMARY}
+              className={iconButtonClass('primary', true)}
             >
-              See your application
+              <Icon name="arrow-right" />
+              <span>See your application</span>
             </Link>
           )
         ) : match.state === 'skipped' ? (
-          <button
-            type="button"
-            className={BTN}
+          <IconButton
+            icon="undo"
+            label={`Put back ${match.title}`}
+            tip="Put back"
+            showLabel={first}
             disabled={busy}
             onClick={() => void decide(match, 'new')}
-          >
-            Put back
-            <span className="sr-only"> {match.title}</span>
-          </button>
+          />
         ) : (
           <>
-            <button
-              type="button"
-              className={BTN_PRIMARY}
+            <IconButton
+              icon="check"
+              tone="primary"
+              label={`I’m interested in ${match.title}`}
+              tip="I’m interested"
+              showLabel={first}
               disabled={busy}
               onClick={() => void decide(match, 'kept')}
-            >
-              I’m interested
-              <span className="sr-only"> in {match.title}</span>
-            </button>
-            <button
-              type="button"
-              className={BTN}
+            />
+            <IconButton
+              icon="x"
+              label={`Not for me: ${match.title}`}
+              tip="Not for me"
+              showLabel={first}
               disabled={busy}
               onClick={() => void decide(match, 'skipped')}
-            >
-              Not for me
-              <span className="sr-only">: {match.title}</span>
-            </button>
+            />
           </>
         )}
         {href !== null && (
-          <a
+          <IconLink
+            icon="external"
+            label={`Read the posting for ${match.title} on ${sourceLabel(match.source)}`}
+            tip="Read the posting"
             href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-[13px] font-semibold text-accent-soft-ink underline"
-          >
-            Read the posting on {sourceLabel(match.source)}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+            showLabel={first}
+          />
         )}
       </div>
     </li>

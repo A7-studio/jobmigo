@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { BTN, BTN_GHOST, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { IconButton } from '#/components/ui/icon-button'
 import { getJob } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
 import {
@@ -142,11 +143,11 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
             </div>
           ) : (
             <>
-              <button
-                type="button"
-                className={BTN_GHOST}
+              <IconButton
+                icon={dismissed ? 'undo' : 'x'}
+                label={`${dismissed ? 'Restore' : 'Dismiss'} ${job.title} at ${job.company}`}
+                tip={dismissed ? 'Restore' : 'Dismiss'}
                 disabled={actions.busy}
-                aria-label={`${dismissed ? 'Restore' : 'Dismiss'} ${job.title} at ${job.company}`}
                 onClick={async () => {
                   setError(null)
                   const failure = await actions.setStatus(
@@ -155,22 +156,19 @@ export function JobRow({ job, actions }: { job: Job; actions: RowActions }) {
                   )
                   if (failure) setError(failure)
                 }}
-              >
-                {dismissed ? 'Restore' : 'Dismiss'}
-              </button>
-              <button
-                ref={deleteButton}
-                type="button"
-                className={BTN_GHOST}
+              />
+              <IconButton
+                buttonRef={deleteButton}
+                icon="trash"
+                tone="danger"
+                label={`Delete ${job.title} at ${job.company}`}
+                tip="Delete"
                 disabled={actions.busy}
-                aria-label={`Delete ${job.title} at ${job.company}`}
                 onClick={() => {
                   setError(null)
                   setAsking(true)
                 }}
-              >
-                Delete
-              </button>
+              />
             </>
           )}
         </div>

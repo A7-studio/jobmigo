@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { IconButton } from '#/components/ui/icon-button'
 import {
   decideMatch,
   getDiscovery,
@@ -12,6 +13,9 @@ import type { Match, MatchState } from '#/lib/discovery-api'
 import { discoveryCopy, groupByDay, runSummary } from '#/lib/discovery-view'
 import { MatchCard } from './match-card'
 import { SearchSettings } from './search-settings'
+
+const FIRST_SHOWN = 10
+const MORE_SHOWN = 20
 
 const VIEWS: { value: MatchState; label: string }[] = [
   { value: 'new', label: 'To decide' },
@@ -130,14 +134,12 @@ export function TodayMatches() {
           >
             {running ? 'Searching…' : 'Search now'}
           </button>
-          <button
-            type="button"
-            className={BTN}
-            aria-expanded={showSettings}
+          <IconButton
+            icon="sliders"
+            label="Customise search"
+            expanded={showSettings}
             onClick={() => setShowSettings((v) => !v)}
-          >
-            Customise search
-          </button>
+          />
         </div>
       </div>
 
@@ -221,6 +223,7 @@ export function TodayMatches() {
           matches={groups.today}
           busy={running}
           decide={decide}
+          first
         />
       )}
       {groups.earlier.length > 0 && (
@@ -229,6 +232,7 @@ export function TodayMatches() {
           matches={groups.earlier}
           busy={running}
           decide={decide}
+          first={groups.today.length === 0}
         />
       )}
     </section>
@@ -240,22 +244,47 @@ function List({
   matches,
   busy,
   decide,
+  first,
 }: {
   title: string
   matches: Match[]
   busy: boolean
+  first: boolean
   decide: (m: Match, s: 'new' | 'kept' | 'skipped') => Promise<void>
 }) {
+  // The best ones first: a long list is where decisions go to die.
+  const [shown, setShown] = useState(FIRST_SHOWN)
+  const visible = matches.slice(0, shown)
+  const hidden = matches.length - visible.length
   return (
     <div className="flex flex-col gap-3">
       <h3 className="text-sm font-bold uppercase tracking-wide text-faint">
         {title} ({matches.length})
       </h3>
       <ul className="flex flex-col gap-3">
-        {matches.map((m) => (
-          <MatchCard key={m.id} match={m} busy={busy} decide={decide} />
+        {visible.map((m, i) => (
+          <MatchCard
+            key={m.id}
+            match={m}
+            busy={busy}
+            decide={decide}
+            first={first && i === 0}
+          />
         ))}
       </ul>
+      {hidden > 0 ? (
+        <button
+          type="button"
+          onClick={() => setShown((n) => n + MORE_SHOWN)}
+          className="inline-flex min-h-11 items-center self-start px-2 text-sm font-bold text-accent-soft-ink underline"
+        >
+          Show {Math.min(hidden, MORE_SHOWN)} more
+          <span className="sr-only">
+            {' '}
+            of {hidden} left in {title}
+          </span>
+        </button>
+      ) : null}
     </div>
   )
 }

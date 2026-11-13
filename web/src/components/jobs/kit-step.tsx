@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { IconButton } from '#/components/ui/icon-button'
 import { editKit, exportKit, getKits, writeKit } from '#/lib/jobs-api'
 import type { KitEdit, KitVersion } from '#/lib/jobs-api'
 import {
@@ -839,26 +840,23 @@ function Statement({
           ) : null}
           {editable ? (
             <div className="mt-1 flex flex-wrap gap-2">
-              <button
-                type="button"
+              <IconButton
                 id={`edit-${item.path}`}
-                className={BTN}
+                icon="pencil"
+                label={`Edit ${name}`}
+                tip="Edit"
                 disabled={locked || saving}
-                aria-label={`Edit ${name}`}
                 onClick={onStart}
-              >
-                Edit
-              </button>
+              />
               {item.canRemove ? (
-                <button
-                  type="button"
-                  className={BTN}
+                <IconButton
+                  icon="trash"
+                  tone="danger"
+                  label={`Remove ${name}`}
+                  tip="Remove"
                   disabled={locked || saving}
-                  aria-label={`Remove ${name}`}
                   onClick={onRemove}
-                >
-                  Remove
-                </button>
+                />
               ) : null}
             </div>
           ) : null}
@@ -1012,16 +1010,17 @@ function ExportSection({
             ? 'Making the PDF…'
             : 'Download PDF'}
         </button>
-        <button
-          type="button"
-          className={BTN}
+        <IconButton
+          icon="download"
+          label="Download as a Word file (DOCX)"
+          tip={
+            download.isPending && download.variables === 'docx'
+              ? 'Making the file…'
+              : 'Word file (DOCX)'
+          }
           disabled={download.isPending}
           onClick={() => start('docx')}
-        >
-          {download.isPending && download.variables === 'docx'
-            ? 'Making the DOCX…'
-            : 'Download DOCX'}
-        </button>
+        />
       </div>
       {download.isSuccess ? (
         <div role="status" className="text-sm text-ink">
