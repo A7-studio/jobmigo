@@ -86,7 +86,7 @@ export function TodayQueue() {
   const loaded = jobs.isSuccess && preparations.isSuccess
 
   return (
-    <div className="mt-6 flex max-w-3xl flex-col gap-6">
+    <div className="mt-6 flex flex-col gap-6">
       {tracks.isSuccess && needsSetup(tracks.data) && !welcomed ? (
         <SetupCard onDone={() => setWelcomed(true)} />
       ) : null}
@@ -99,123 +99,127 @@ export function TodayQueue() {
           minute.
         </p>
       ) : null}
-      <section
-        aria-labelledby="paste-heading"
-        className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5"
-      >
-        <div>
+      <div className="grid items-start gap-6 lg:grid-cols-2">
+        <section
+          aria-labelledby="paste-heading"
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5"
+        >
+          <div>
+            <h2
+              id="paste-heading"
+              className="font-display text-xl font-bold tracking-tight text-ink"
+            >
+              Found a job you like?
+            </h2>
+            <p className="mt-1 text-sm text-muted">
+              Paste its link. We check how well you fit and write your CV and
+              cover letter for it.
+            </p>
+          </div>
+          <AddJob
+            embedded
+            key={reset}
+            onUnauthorized={() => void navigate({ to: '/sign-in' })}
+            onClose={() => setReset((n) => n + 1)}
+            onSaved={(job) =>
+              void navigate({ to: '/jobs/$jobId', params: { jobId: job.id } })
+            }
+          />
+        </section>
+
+        <section aria-labelledby="next-heading" className="flex flex-col gap-3">
           <h2
-            id="paste-heading"
+            id="next-heading"
             className="font-display text-xl font-bold tracking-tight text-ink"
           >
-            Found a job you like?
+            Your next steps
           </h2>
-          <p className="mt-1 text-sm text-muted">
-            Paste its link. We check how well you fit and write your CV and
-            cover letter for it.
-          </p>
-        </div>
-        <AddJob
-          embedded
-          key={reset}
-          onUnauthorized={() => void navigate({ to: '/sign-in' })}
-          onClose={() => setReset((n) => n + 1)}
-          onSaved={(job) =>
-            void navigate({ to: '/jobs/$jobId', params: { jobId: job.id } })
-          }
-        />
-      </section>
-
-      <section aria-labelledby="next-heading" className="flex flex-col gap-3">
-        <h2
-          id="next-heading"
-          className="font-display text-xl font-bold tracking-tight text-ink"
-        >
-          Your next steps
-        </h2>
-        {week !== null ? <p className="text-sm text-muted">{week}</p> : null}
-        {failed ? (
-          <p role="alert" className="text-sm font-bold text-bad-ink">
-            We could not save that. Nothing changed. Try again.
-          </p>
-        ) : null}
-        {!loaded ? (
-          <div
-            role="status"
-            aria-label="Loading your next steps"
-            className="h-16 animate-pulse rounded-2xl bg-surface-sunken"
-          />
-        ) : items.length === 0 ? (
-          <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">
-            {EMPTY_QUEUE}
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2.5">
-            {items.slice(0, MAX_SHOWN).map((item) => (
-              <li
-                key={item.key}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
-              >
-                <div className="min-w-0">
-                  <p className="break-words font-bold text-ink">{item.title}</p>
-                  <p className="text-sm text-muted">
-                    {item.company} · {item.note}
-                  </p>
-                </div>
-                {item.kind === 'followup' ? (
-                  <div
-                    role="group"
-                    aria-label={`Any news about ${item.title}?`}
-                    className="flex flex-wrap gap-2"
-                  >
-                    <IconButton
-                      icon="trophy"
-                      tone="primary"
-                      label={`Got an interview: ${item.title}`}
-                      tip="Got an interview"
-                      showLabel
-                      disabled={busyId === item.jobId}
-                      onClick={() => void answer(item.jobId, NEWS.interview)}
-                    />
-                    <IconButton
-                      icon="x"
-                      label={`Rejected: ${item.title}`}
-                      tip="Rejected"
-                      disabled={busyId === item.jobId}
-                      onClick={() => void answer(item.jobId, NEWS.rejected)}
-                    />
-                    <IconButton
-                      icon="clock"
-                      label={`Still waiting, ask me again in a week: ${item.title}`}
-                      tip="Still waiting"
-                      disabled={busyId === item.jobId}
-                      onClick={() => void answer(item.jobId, stillWaiting())}
-                    />
+          {week !== null ? <p className="text-sm text-muted">{week}</p> : null}
+          {failed ? (
+            <p role="alert" className="text-sm font-bold text-bad-ink">
+              We could not save that. Nothing changed. Try again.
+            </p>
+          ) : null}
+          {!loaded ? (
+            <div
+              role="status"
+              aria-label="Loading your next steps"
+              className="h-16 animate-pulse rounded-2xl bg-surface-sunken"
+            />
+          ) : items.length === 0 ? (
+            <p className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted">
+              {EMPTY_QUEUE}
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {items.slice(0, MAX_SHOWN).map((item) => (
+                <li
+                  key={item.key}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4"
+                >
+                  <div className="min-w-0">
+                    <p className="break-words font-bold text-ink">
+                      {item.title}
+                    </p>
+                    <p className="text-sm text-muted">
+                      {item.company} · {item.note}
+                    </p>
+                  </div>
+                  {item.kind === 'followup' ? (
+                    <div
+                      role="group"
+                      aria-label={`Any news about ${item.title}?`}
+                      className="flex flex-wrap gap-2"
+                    >
+                      <IconButton
+                        icon="trophy"
+                        tone="primary"
+                        label={`Got an interview: ${item.title}`}
+                        tip="Got an interview"
+                        showLabel
+                        disabled={busyId === item.jobId}
+                        onClick={() => void answer(item.jobId, NEWS.interview)}
+                      />
+                      <IconButton
+                        icon="x"
+                        label={`Rejected: ${item.title}`}
+                        tip="Rejected"
+                        disabled={busyId === item.jobId}
+                        onClick={() => void answer(item.jobId, NEWS.rejected)}
+                      />
+                      <IconButton
+                        icon="clock"
+                        label={`Still waiting, ask me again in a week: ${item.title}`}
+                        tip="Still waiting"
+                        disabled={busyId === item.jobId}
+                        onClick={() => void answer(item.jobId, stillWaiting())}
+                      />
+                      <Link
+                        to="/jobs/$jobId"
+                        params={{ jobId: item.jobId }}
+                        aria-label={`Open ${item.title}`}
+                        className={iconButtonClass('quiet')}
+                      >
+                        <Icon name="arrow-right" />
+                        <Tip>Open</Tip>
+                      </Link>
+                    </div>
+                  ) : (
                     <Link
                       to="/jobs/$jobId"
                       params={{ jobId: item.jobId }}
-                      aria-label={`Open ${item.title}`}
-                      className={iconButtonClass('quiet')}
+                      className={BTN_PRIMARY}
                     >
-                      <Icon name="arrow-right" />
-                      <Tip>Open</Tip>
+                      {item.action}
+                      <span className="sr-only">: {item.title}</span>
                     </Link>
-                  </div>
-                ) : (
-                  <Link
-                    to="/jobs/$jobId"
-                    params={{ jobId: item.jobId }}
-                    className={BTN_PRIMARY}
-                  >
-                    {item.action}
-                    <span className="sr-only">: {item.title}</span>
-                  </Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
     </div>
   )
 }
