@@ -72,7 +72,7 @@ function AppShell() {
   return (
     <NotificationsProvider>
     <CelebrationProvider>
-    <div className="min-h-screen md:flex">
+    <div className="min-h-screen overflow-x-clip md:flex">
       <aside className="flex items-center justify-between gap-4 border-b border-border bg-surface p-4 md:w-64 md:shrink-0 md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0">
         <p className="font-display text-2xl font-semibold text-ink">Jobmigo</p>
         <nav
