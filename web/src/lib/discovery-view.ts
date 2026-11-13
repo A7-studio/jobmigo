@@ -89,6 +89,19 @@ export function runSummary(run: DiscoveryRun): string {
   return `Looked at ${run.fetched} postings and found ${found}${out}.`
 }
 
+/**
+ * What to say about a search that had trouble, or nothing. The trouble itself (which job
+ * site, which error) is for the engine's log, never for the screen: a person cannot act
+ * on it. Only when nothing at all could be read is there something worth saying.
+ */
+export function runNote(run: DiscoveryRun): string | null {
+  if (run.status === 'failed') return null // runSummary already says it
+  if (run.problems.length > 0 && run.fetched === 0) {
+    return 'We could not reach the job sites just now. Try the search again in a minute.'
+  }
+  return null
+}
+
 /** "7:00", "13:00" for the hour select. */
 export const hourLabel = (hour: number): string =>
   `${String(hour).padStart(2, '0')}:00`

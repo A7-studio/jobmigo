@@ -10,7 +10,7 @@ import {
   runDiscovery,
 } from '#/lib/discovery-api'
 import type { Match, MatchState } from '#/lib/discovery-api'
-import { discoveryCopy, runSummary } from '#/lib/discovery-view'
+import { discoveryCopy, runNote, runSummary } from '#/lib/discovery-view'
 import { MatchesGrid } from './matches-grid'
 import { SearchSettings } from './search-settings'
 
@@ -144,12 +144,10 @@ export function TodayMatches() {
         {notice}
       </div>
       {failure !== null && <Problem title="That did not work" body={failure} />}
-      {data?.lastRun && data.lastRun.problems.length > 0 && (
-        <ul className="rounded-xl bg-neutral-bg px-4 py-3 text-[13px] text-neutral-ink">
-          {data.lastRun.problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
+      {data?.lastRun && runNote(data.lastRun) !== null && (
+        <p className="rounded-xl bg-neutral-bg px-4 py-3 text-[13px] text-neutral-ink">
+          {runNote(data.lastRun)}
+        </p>
       )}
 
       {showSettings && data && (

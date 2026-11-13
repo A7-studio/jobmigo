@@ -219,6 +219,9 @@ async def _run(
         log.exception("discovery run failed")
         status = "failed"
         problems.append("The search stopped because of an error. Nothing was lost.")
+    if problems:
+        # For whoever runs the engine. It holds no key, address or posting text.
+        log.warning("discovery run had problems: %s", " | ".join(problems[:10]))
     async with AsyncSession(database.engine) as session:
         await session.execute(
             update(DiscoveryRun)

@@ -10,6 +10,7 @@ import {
   fitWords,
   groupByDay,
   parseList,
+  runNote,
   postedNote,
   runSummary,
   sourceLabel,
@@ -143,5 +144,34 @@ describe('google jobs note', () => {
       '30 of 200 searches used this month, 170 left',
     )
     expect(sourceLabel('serpapi')).toBe('Google Jobs')
+  })
+})
+
+describe('runNote', () => {
+  const base = {
+    id: 'r',
+    trigger: 'manual' as const,
+    status: 'done' as const,
+    startedAt: '',
+    finishedAt: '',
+    fetched: 120,
+    added: 3,
+    filtered: 0,
+    problems: [] as string[],
+  }
+
+  it('never shows a job site, a status or a key to the person', () => {
+    const noisy = {
+      ...base,
+      problems: ['Google Jobs answered with status 400.', 'Jobicy needs a key'],
+    }
+    // Some sites worked: nothing to say.
+    expect(runNote(noisy)).toBeNull()
+    // Nothing could be read: one plain sentence, with no site name or number.
+    const none = runNote({ ...noisy, fetched: 0, added: 0 })
+    expect(none).toMatch(/could not reach the job sites/)
+    expect(none).not.toMatch(/Google|Jobicy|\d{3}|status|key/i)
+    expect(runNote({ ...base, fetched: 0 })).toBeNull()
+    expect(runNote({ ...noisy, status: 'failed' })).toBeNull()
   })
 })
