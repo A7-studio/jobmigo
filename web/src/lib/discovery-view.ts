@@ -17,6 +17,11 @@ export const SOURCES: { name: SourceName; label: string; note: string }[] = [
     label: 'Himalayas',
     note: 'Remote jobs with time zones',
   },
+  {
+    name: 'jobgether',
+    label: 'Jobgether',
+    note: 'Remote jobs open to Kenya and Africa',
+  },
 ]
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -25,6 +30,7 @@ const SOURCE_LABELS: Record<string, string> = {
   jobicy: 'Jobicy',
   himalayas: 'Himalayas',
   serpapi: 'Google Jobs',
+  jobgether: 'Jobgether',
   greenhouse: 'Greenhouse',
   lever: 'Lever',
 }

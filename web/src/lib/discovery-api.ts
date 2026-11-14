@@ -3,7 +3,7 @@ import type { Result } from './profile-api'
 type Deps = { fetchFn?: typeof fetch }
 
 export type SourceName =
-  'remotive' | 'remoteok' | 'jobicy' | 'himalayas' | 'serpapi'
+  'remotive' | 'remoteok' | 'jobicy' | 'himalayas' | 'serpapi' | 'jobgether'
 export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered'
 
 export type DiscoverySettings = {

@@ -32,6 +32,7 @@ SOURCE_NAMES = {
     "greenhouse": "Greenhouse",
     "lever": "Lever",
     "serpapi": "Google Jobs",
+    "jobgether": "Jobgether",
 }
 _TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}", re.I)
 
@@ -370,11 +371,57 @@ async def serpapi(
     return out
 
 
+# Where Jobgether is asked to look, widest first: Kenya, then Africa and its biggest
+# job markets. Remote roles open to anyone are matched by the rules afterwards.
+JOBGETHER_PLACES = "kenya,africa,sub-saharan-africa,nigeria,south-africa,ghana,egypt"
+
+
+async def jobgether(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    out: list[Posting] = []
+    for term in terms:
+        data = await get(
+            "https://jobgether.com/api/v1/jobs?keyword="
+            f"{quote(term)}&locations={JOBGETHER_PLACES}&sort=date&limit=25"
+        )
+        for j in _items(data, "jobs"):
+            if not (_text(j.get("title")) and _text(j.get("url"))):
+                continue
+            functions = j.get("jobFunctions")
+            about = (
+                ", ".join(str(f) for f in functions)
+                if isinstance(functions, list)
+                else ""
+            )
+            # The listing carries no description, so the facts it does give stand in.
+            facts = [
+                _text(j.get("title")),
+                about,
+                _text(j.get("contractType")),
+                _text(j.get("experience")),
+                _text(j.get("remote")),
+            ]
+            out.append(
+                Posting(
+                    "jobgether",
+                    _text(j.get("company")),
+                    _text(j.get("title")),
+                    _text(j.get("location")) or None,
+                    _text(j.get("url")),
+                    "\n".join(f for f in facts if f),
+                    _when(j.get("postedAt")),
+                    _text(j.get("salaryRange")) or None,
+                    markup=False,
+                )
+            )
+    return out
+
+
 FEEDS = {
     "remotive": remotive,
     "remoteok": remoteok,
     "jobicy": jobicy,
     "himalayas": himalayas,
+    "jobgether": jobgether,
 }
 BOARDS = {"greenhouse": greenhouse, "lever": lever}
 

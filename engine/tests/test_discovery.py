@@ -847,3 +847,37 @@ async def test_a_search_adds_to_both_the_persons_count_and_the_shared_one(
         service.EVERYONE,
     )
     assert mine == everyone and mine >= 1
+
+
+async def test_jobgether_reads_listings_for_kenya_and_africa() -> None:
+    seen: list[str] = []
+
+    async def get(url: str) -> Any:
+        seen.append(url)
+        return {
+            "jobs": [
+                {
+                    "title": "Senior Platform Engineer",
+                    "company": "Acme",
+                    "url": "https://jobgether.com/offer/abc-senior-platform-engineer",
+                    "location": "Africa, Kenya",
+                    "remote": "Full Remote",
+                    "contractType": "Full time",
+                    "experience": "Senior (5-10 years)",
+                    "salaryRange": "85000-105000 EUR",
+                    "jobFunctions": ["Platform Engineer"],
+                    "postedAt": "2026-11-14T16:31:15.251Z",
+                },
+                {"title": "", "company": "Bad"},
+            ]
+        }
+
+    postings, problems = await sources.collect(["jobgether"], [], ["flutter"], get)
+    assert problems == []
+    assert "locations=kenya,africa" in seen[0]
+    assert len(postings) == 1
+    posting = postings[0]
+    assert posting.source == "jobgether"
+    assert posting.location == "Africa, Kenya"
+    assert posting.salary == "85000-105000 EUR"
+    assert "Platform Engineer" in posting.html
