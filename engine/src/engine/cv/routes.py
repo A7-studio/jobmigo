@@ -1,11 +1,12 @@
 """The internal CV routes. Auth comes from the `/internal` router that includes this."""
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from engine.auth import CurrentUser
 from engine.cv import parse_service, service
 from engine.cv.runner import run_extraction
 from engine.db import Database
+from engine.guest import spend
 from engine.storage import ObjectStore, S3Store, load_storage_config
 
 router = APIRouter()
@@ -60,7 +61,7 @@ async def status(request: Request, cv_id: str, user_id: CurrentUser) -> service.
     )
 
 
-@router.post("/{cv_id}/parse")
+@router.post("/{cv_id}/parse", dependencies=[Depends(spend("parse"))])
 async def parse(
     request: Request, response: Response, cv_id: str, user_id: CurrentUser
 ) -> service.CvOut:

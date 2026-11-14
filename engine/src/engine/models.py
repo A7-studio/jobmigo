@@ -782,3 +782,28 @@ class Outreach(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class Guest(Base):
+    """What a guest has used. One row per guest; gone when their data is removed."""
+
+    __tablename__ = "guest"
+    __table_args__ = (
+        CheckConstraint("parses >= 0 and evaluations >= 0", name="ck_guest_counts"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    parses: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    evaluations: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+
+
+class GuestDay(Base):
+    """The shared count of model calls guests started on one day."""
+
+    __tablename__ = "guest_day"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, server_default=text("0"))

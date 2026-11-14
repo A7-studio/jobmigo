@@ -49,6 +49,7 @@ const COLUMNS: Record<string, string[]> = {
     'email',
     'email_verified',
     'image',
+    'is_anonymous',
     'created_at',
     'updated_at',
   ],

@@ -1,7 +1,7 @@
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { NotFoundError, ValidationFailedError, toResult } from '../errors'
-import { requireUser } from '../identity'
+import { guestHeaders, requireUser } from '../identity'
 
 /** Edits are short text; a body past this is refused before the engine sees it. */
 export const MAX_BODY_BYTES = 32 * 1024
@@ -15,7 +15,7 @@ export const KINDS = [
 ] as const
 
 export type ProfileHttpDeps = {
-  requireUser?: (headers: Headers) => Promise<{ id: string }>
+  requireUser?: (headers: Headers) => Promise<{ id: string; guest?: boolean }>
   fetchFn?: EngineCall['fetchFn']
   env?: EngineCall['env']
 }
@@ -114,6 +114,7 @@ export async function forward(
       : undefined
     const result = await callEngine(call.path, {
       userId: user.id,
+      headers: guestHeaders(user),
       method: call.method,
       body,
       timeoutMs: call.timeoutMs,

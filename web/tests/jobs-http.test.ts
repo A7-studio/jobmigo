@@ -615,3 +615,32 @@ describe('research handlers', () => {
     expect(fetchFn).toHaveBeenCalledTimes(5)
   })
 })
+
+describe('the guest marker on engine calls', () => {
+  it('is sent for a guest and never for anyone else', async () => {
+    const fetchFn = vi.fn(async (..._args: unknown[]) => reply([]))
+    const headersOf = (i: number) =>
+      (fetchFn.mock.calls[i]?.[1] as { headers: Record<string, string> })
+        .headers
+    await handleJobs(request('GET'), {
+      fetchFn,
+      env,
+      requireUser: async () => ({ id: USER, guest: true }),
+    })
+    await handleJobs(request('GET'), {
+      fetchFn,
+      env,
+      requireUser: async () => ({ id: USER, guest: false }),
+    })
+    // A browser cannot add the marker itself.
+    await handleJobs(
+      new Request('http://app.test/x', {
+        headers: { 'x-jobmigo-guest': '1' },
+      }),
+      { fetchFn, env, requireUser: signedIn },
+    )
+    expect(headersOf(0)['x-jobmigo-guest']).toBe('1')
+    expect(headersOf(1)['x-jobmigo-guest']).toBeUndefined()
+    expect(headersOf(2)['x-jobmigo-guest']).toBeUndefined()
+  })
+})

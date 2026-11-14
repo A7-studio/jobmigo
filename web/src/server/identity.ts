@@ -8,7 +8,13 @@ import {
   UnauthorizedError,
 } from './errors'
 
-export type SessionUser = { id: string; email: string; name: string }
+export type SessionUser = {
+  id: string
+  email: string
+  name: string
+  /** True for a guest: someone trying Jobmigo without an account. */
+  isAnonymous?: boolean | null
+}
 export type AppUser = typeof user.$inferSelect
 export type StaffInfo = { role: string; permissions: string[] }
 
@@ -48,10 +54,23 @@ export async function resolveUser(
   return row
 }
 
-export async function requireUser(headers: Headers): Promise<AppUser> {
+export type CurrentUser = AppUser & { guest: boolean }
+
+export async function requireUser(headers: Headers): Promise<CurrentUser> {
   const { auth } = await import('#/lib/auth')
-  return resolveUser(await auth.api.getSession({ headers }))
+  const session = await auth.api.getSession({ headers })
+  const row = await resolveUser(session)
+  return { ...row, guest: session?.user.isAnonymous === true }
 }
+
+/**
+ * The marker the engine needs to apply a guest's limits. It is set here, from the session,
+ * and never from anything the browser sent.
+ */
+export const guestHeaders = (who: {
+  guest?: boolean
+}): Record<string, string> | undefined =>
+  who.guest === true ? { 'x-jobmigo-guest': '1' } : undefined
 
 export async function loadStaff(
   userId: string,

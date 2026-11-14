@@ -69,6 +69,20 @@ const TRY_AGAIN = { retry: true, another: true }
  */
 export function copyFor(code: string): Copy {
   switch (code) {
+    case 'guest_limit':
+      return {
+        title: 'That is all a guest can try',
+        body: 'Create a free account to read more CVs and keep your work.',
+        retry: false,
+        another: false,
+      }
+    case 'guest_busy':
+      return {
+        title: 'A lot of people are trying it today',
+        body: 'Come back a little later, or create a free account to carry on now.',
+        retry: true,
+        another: false,
+      }
     case 'cv_empty':
       return {
         title: 'That file is empty',

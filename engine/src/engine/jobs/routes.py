@@ -2,9 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 
 from engine.auth import CurrentUser
+from engine.guest import forbid_guest, spend
 from engine.jobs import evaluating, kitting, preparing, screening, service
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
 from engine.profile.routes import _body, _database
@@ -53,7 +54,7 @@ async def get_job(request: Request, job_id: str, user_id: CurrentUser) -> JobFul
     )
 
 
-@router.post("/{job_id}/screen")
+@router.post("/{job_id}/screen", dependencies=[Depends(forbid_guest)])
 async def screen_job(
     request: Request, job_id: str, user_id: CurrentUser
 ) -> list[screening.JobScreenOut]:
@@ -71,7 +72,7 @@ async def list_screens(
     )
 
 
-@router.post("/{job_id}/evaluate")
+@router.post("/{job_id}/evaluate", dependencies=[Depends(spend("evaluate"))])
 async def evaluate_job(
     request: Request, job_id: str, user_id: CurrentUser
 ) -> evaluating.EvaluationOut:
@@ -110,7 +111,7 @@ async def delete_job(request: Request, job_id: str, user_id: CurrentUser) -> Res
     return Response(status_code=204)
 
 
-@router.post("/{job_id}/kit")
+@router.post("/{job_id}/kit", dependencies=[Depends(forbid_guest)])
 async def write_kit(
     request: Request, job_id: str, user_id: CurrentUser
 ) -> list[kitting.KitVersionOut]:
@@ -163,7 +164,7 @@ async def export_kit(
     )
 
 
-@router.post("/{job_id}/prepare")
+@router.post("/{job_id}/prepare", dependencies=[Depends(forbid_guest)])
 async def prepare_job(
     request: Request, job_id: str, user_id: CurrentUser
 ) -> preparing.PreparationOut:

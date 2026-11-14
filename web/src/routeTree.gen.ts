@@ -16,6 +16,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadyzRouteImport } from './routes/readyz'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as TryRouteImport } from './routes/try'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
@@ -101,6 +102,11 @@ const SignInRoute = SignInRouteImport.update({
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TryRoute = TryRouteImport.update({
+  id: '/try',
+  path: '/try',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
@@ -380,6 +386,7 @@ export interface FileRoutesByFullPath {
   '/readyz': typeof ReadyzRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/try': typeof TryRoute
   '/dashboard': typeof AppDashboardRoute
   '/jobs': typeof AppJobsRoute
   '/onboarding': typeof AppOnboardingRoute
@@ -440,6 +447,7 @@ export interface FileRoutesByTo {
   '/readyz': typeof ReadyzRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/try': typeof TryRoute
   '/dashboard': typeof AppDashboardRoute
   '/jobs': typeof AppJobsRoute
   '/onboarding': typeof AppOnboardingRoute
@@ -502,6 +510,7 @@ export interface FileRoutesById {
   '/readyz': typeof ReadyzRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/try': typeof TryRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/jobs': typeof AppJobsRoute
   '/_app/onboarding': typeof AppOnboardingRoute
@@ -564,6 +573,7 @@ export interface FileRouteTypes {
     | '/readyz'
     | '/sign-in'
     | '/sign-up'
+    | '/try'
     | '/dashboard'
     | '/jobs'
     | '/onboarding'
@@ -624,6 +634,7 @@ export interface FileRouteTypes {
     | '/readyz'
     | '/sign-in'
     | '/sign-up'
+    | '/try'
     | '/dashboard'
     | '/jobs'
     | '/onboarding'
@@ -685,6 +696,7 @@ export interface FileRouteTypes {
     | '/readyz'
     | '/sign-in'
     | '/sign-up'
+    | '/try'
     | '/_app/dashboard'
     | '/_app/jobs'
     | '/_app/onboarding'
@@ -747,6 +759,7 @@ export interface RootRouteChildren {
   ReadyzRoute: typeof ReadyzRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  TryRoute: typeof TryRoute
   ApiPreparationsRoute: typeof ApiPreparationsRoute
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
@@ -842,6 +855,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/try': {
+      id: '/try'
+      path: '/try'
+      fullPath: '/try'
+      preLoaderRoute: typeof TryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/dashboard': {
@@ -1243,6 +1263,7 @@ const rootRouteChildren: RootRouteChildren = {
   ReadyzRoute: ReadyzRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  TryRoute: TryRoute,
   ApiPreparationsRoute: ApiPreparationsRoute,
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,

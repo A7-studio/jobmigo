@@ -85,6 +85,7 @@ describe('buildMe', () => {
       locale: 'en',
       timezone: 'Africa/Nairobi',
       staff: null,
+      guest: false,
     })
     expect(JSON.stringify(result)).not.toContain('ba_1')
   })

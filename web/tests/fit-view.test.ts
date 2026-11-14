@@ -123,3 +123,18 @@ describe('fitCopy', () => {
     expect(fitCopy('no_confirmed_profile').action).toBe('profile')
   })
 })
+
+describe('guest limits', () => {
+  it('say what a guest can do next, in plain words', async () => {
+    const { copyFor } = await import('#/lib/cv-view')
+    for (const copy of [
+      fitCopy('guest_limit'),
+      fitCopy('guest_busy'),
+      copyFor('guest_limit'),
+      copyFor('guest_busy'),
+    ]) {
+      expect(copy.title + copy.body).not.toMatch(/_|undefined/)
+    }
+    expect(fitCopy('guest_limit').body).toMatch(/free account/)
+  })
+})

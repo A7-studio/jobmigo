@@ -96,6 +96,8 @@ export const authUser = pgTable('auth_user', {
   email: text('email').notNull().unique(),
   emailVerified: boolean('email_verified').notNull().default(false),
   image: text('image'),
+  // Set by Better Auth for someone trying Jobmigo without an account.
+  isAnonymous: boolean('is_anonymous').default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })

@@ -2,13 +2,15 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
+from engine.accounts import delete_account
 from engine.ai.usage_report import UsageReport, usage_report
 from engine.auth import CurrentUser, require_user
 from engine.cv import routes as cv_routes
 from engine.discovery import routes as discovery_routes
+from engine.guest import forbid_guest
 from engine.jobs import routes as job_routes
 from engine.profile import routes as profile_routes
 from engine.research import routes as research_routes
@@ -21,8 +23,12 @@ router.include_router(cv_routes.router, prefix="/cv")
 router.include_router(profile_routes.router, prefix="/profile")
 router.include_router(track_routes.router, prefix="/tracks")
 router.include_router(job_routes.router, prefix="/jobs")
-router.include_router(research_routes.router, prefix="/jobs")
-router.include_router(discovery_routes.router, prefix="/discovery")
+router.include_router(
+    research_routes.router, prefix="/jobs", dependencies=[Depends(forbid_guest)]
+)
+router.include_router(
+    discovery_routes.router, prefix="/discovery", dependencies=[Depends(forbid_guest)]
+)
 
 
 class WhoAmI(BaseModel):
@@ -41,3 +47,14 @@ async def whoami(user_id: CurrentUser) -> WhoAmI:
 async def ai_usage(request: Request, days: int = 30) -> UsageReport:
     """Aggregates over every user's ledger rows. The web server checks staff access."""
     return await usage_report(request.app.state.database, days=days)
+
+
+@router.delete("/account", status_code=204)
+async def delete_my_account(request: Request, user_id: CurrentUser) -> Response:
+    """Remove everything held for the caller, files included."""
+    await delete_account(
+        user_id=user_id,
+        database=request.app.state.database,
+        store_factory=lambda: cv_routes._store(request),
+    )
+    return Response(status_code=204)

@@ -173,6 +173,18 @@ type Copy = {
 /** Calm wording for an evaluation error code; never shows a code or a raw message. */
 export function fitCopy(code: string): Copy {
   switch (code) {
+    case 'guest_limit':
+      return {
+        title: 'That is all a guest can try',
+        body: 'Create a free account to check more jobs and keep your work.',
+        action: 'none',
+      }
+    case 'guest_busy':
+      return {
+        title: 'A lot of people are trying it today',
+        body: 'Come back a little later, or create a free account to carry on now.',
+        action: 'none',
+      }
     case 'no_confirmed_profile':
       return {
         title: 'Confirm some of your profile first',

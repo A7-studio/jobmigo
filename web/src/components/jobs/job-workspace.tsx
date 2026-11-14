@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { FitStep } from '#/components/jobs/fit-step'
 import { KitStep } from '#/components/jobs/kit-step'
+import { NeedsAccount } from '#/components/GuestBanner'
 import { JobPeople } from '#/components/jobs/job-people'
 import { PrepareBanner } from '#/components/jobs/prepare-banner'
 import { TrackStep } from '#/components/jobs/track-step'
@@ -14,6 +15,7 @@ import { OPPORTUNITY_KINDS, isKind, kindLabel } from '#/lib/opportunity'
 import { getPreparation, startPreparation } from '#/lib/prepare-api'
 import type { Preparation } from '#/lib/prepare-api'
 import { prepareCopy } from '#/lib/prepare-view'
+import { useGuest } from '#/lib/useMe'
 
 class LoadError extends Error {
   readonly code: string
@@ -64,6 +66,7 @@ function Section({
 export function JobWorkspace({ jobId }: { jobId: string }) {
   const navigate = useNavigate()
   const client = useQueryClient()
+  const guest = useGuest()
   const autoStarted = useRef(false)
   const lastStatus = useRef<string | null>(null)
 
@@ -134,12 +137,14 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
 
   // A job nobody has looked at yet: start the work, once, without being asked.
   useEffect(() => {
+    // A guest checks fit by hand: nothing starts by itself, and nothing starts on a guess.
+    if (guest !== false) return
     if (!job || prepared.isPending || prepared.isError) return
     if (autoStarted.current || preparation !== null) return
     if (job.stage !== 'saved' || job.status !== 'saved') return
     autoStarted.current = true
     start.mutate({})
-  }, [job, prepared.isPending, prepared.isError, preparation, start])
+  }, [guest, job, prepared.isPending, prepared.isError, preparation, start])
 
   // When the work finishes, read the results it saved.
   const status = preparation?.status ?? null
@@ -287,7 +292,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
             {prepared.isFetching ? 'Trying…' : 'Try again'}
           </button>
         </Problem>
-      ) : prepared.isPending ? (
+      ) : guest === true ? null : prepared.isPending ? (
         <div
           aria-busy="true"
           aria-label="Checking on this job"
@@ -320,7 +325,8 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
         </Section>
       ) : null}
 
-      {!running &&
+      {guest !== true &&
+      !running &&
       !prepared.isPending &&
       !prepared.isError &&
       preparation?.status !== 'needs_decision' ? (
@@ -333,9 +339,17 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
         <TrackStep job={job} />
       </Section>
 
-      <Section n={4} title="People to contact">
-        <JobPeople jobId={jobId} />
-      </Section>
+      {guest === true ? (
+        <NeedsAccount title="Your CV, cover letter and people to contact">
+          A free account writes a CV and cover letter for this job from your
+          confirmed facts, checks every line, and helps you find someone to
+          write to.
+        </NeedsAccount>
+      ) : (
+        <Section n={4} title="People to contact">
+          <JobPeople jobId={jobId} />
+        </Section>
+      )}
     </div>
   )
 }

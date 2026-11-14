@@ -1,7 +1,7 @@
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { CvTooLargeError, NotFoundError, toResult } from '../errors'
-import { requireUser } from '../identity'
+import { guestHeaders, requireUser } from '../identity'
 
 /** An early cut-off. The engine enforces the real limit and has the final say. */
 export const MAX_CV_BYTES = 5 * 1024 * 1024
@@ -11,7 +11,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const SAFE_FILENAME_HEADER = /^[\x20-\x7e]{1,1024}$/
 
 export type CvHttpDeps = {
-  requireUser?: (headers: Headers) => Promise<{ id: string }>
+  requireUser?: (headers: Headers) => Promise<{ id: string; guest?: boolean }>
   fetchFn?: EngineCall['fetchFn']
   env?: EngineCall['env']
 }
@@ -54,8 +54,16 @@ export function limitStream(
   return { stream, tripped: () => tripped }
 }
 
-function engineOptions(user: { id: string }, deps: CvHttpDeps) {
-  return { userId: user.id, fetchFn: deps.fetchFn, env: deps.env }
+function engineOptions(
+  user: { id: string; guest?: boolean },
+  deps: CvHttpDeps,
+) {
+  return {
+    userId: user.id,
+    fetchFn: deps.fetchFn,
+    env: deps.env,
+    headers: guestHeaders(user),
+  }
 }
 
 export async function handleUpload(
@@ -78,8 +86,12 @@ export async function handleUpload(
         ...engineOptions(user, deps),
         method: 'POST',
         stream: limited.stream,
-        headers:
-          name && SAFE_FILENAME_HEADER.test(name) ? { 'x-filename': name } : {},
+        headers: {
+          ...guestHeaders(user),
+          ...(name && SAFE_FILENAME_HEADER.test(name)
+            ? { 'x-filename': name }
+            : {}),
+        },
         timeoutMs: UPLOAD_TIMEOUT_MS,
       })
       return json(created, 201)

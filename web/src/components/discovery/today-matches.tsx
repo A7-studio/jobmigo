@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY_SM, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import { useErrorToast } from '#/lib/notifications'
+import { useGuest } from '#/lib/useMe'
+import { NeedsAccount } from '#/components/GuestBanner'
 import {
   decideMatch,
   getDiscovery,
@@ -24,6 +26,7 @@ const VIEWS: { value: MatchState; label: string }[] = [
 
 /** The daily search on the Today page: run it, set it up, and choose from what it found. */
 export function TodayMatches() {
+  const guest = useGuest()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [view, setView] = useState<MatchState>('new')
@@ -35,6 +38,7 @@ export function TodayMatches() {
 
   const overview = useQuery({
     queryKey: ['discovery'],
+    enabled: guest === false,
     queryFn: async () => {
       const result = await getDiscovery()
       if (!result.ok) throw new Error(result.code)
@@ -46,6 +50,7 @@ export function TodayMatches() {
   })
   const matches = useQuery({
     queryKey: ['discovery-matches', view],
+    enabled: guest === false,
     queryFn: async () => {
       const result = await listMatches(view)
       if (!result.ok) throw new Error(result.code)
@@ -101,6 +106,18 @@ export function TodayMatches() {
   const data = overview.data
   const running = busy || data?.running === true
   const count = (state: MatchState) => data?.counts[state]
+
+  if (guest === true) {
+    return (
+      <div className="mt-8">
+        <NeedsAccount title="Jobs found for you, every day">
+          A free account searches job sites for you each day and lists the jobs
+          that fit what you are looking for. As a guest you can paste a job
+          above and see how well you fit it.
+        </NeedsAccount>
+      </div>
+    )
+  }
 
   return (
     <section

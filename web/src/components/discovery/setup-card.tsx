@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { runDiscovery } from '#/lib/discovery-api'
 import { getProfile } from '#/lib/profile-api'
+import { useGuest } from '#/lib/useMe'
 import {
   CURRENCIES,
   EMPTY_SETUP,
@@ -30,6 +31,7 @@ const MODES: { value: WorkMode; label: string }[] = [
 /** Three questions, in your words. It sets up the search without ever saying "track". */
 export function SetupCard({ onDone }: { onDone: () => void }) {
   const client = useQueryClient()
+  const guest = useGuest()
   const [form, setForm] = useState<SetupForm>(EMPTY_SETUP)
   const [typed, setTyped] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -124,6 +126,8 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
     await client.invalidateQueries({ queryKey: ['tracks'] })
     onDone()
     // The first search starts now, so there is something to look at in a minute.
+    // A guest has no daily search to start.
+    if (guest === true) return
     void runDiscovery().then(() => {
       void client.invalidateQueries({ queryKey: ['discovery'] })
       void client.invalidateQueries({ queryKey: ['discovery-matches'] })

@@ -11,6 +11,8 @@ export type Me = {
   locale: string
   timezone: string
   staff: StaffInfo | null
+  /** Someone trying Jobmigo without an account. */
+  guest: boolean
 }
 
 export type MeResult =
@@ -32,6 +34,7 @@ export async function buildMe(
         locale: row.locale,
         timezone: row.timezone,
         staff: await loadStaff(row.id, db),
+        guest: session?.user.isAnonymous === true,
       },
     }
   } catch (error) {

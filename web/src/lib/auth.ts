@@ -1,7 +1,10 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+import { createAuthMiddleware } from 'better-auth/api'
+import { anonymous } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { getDb } from '#/server/db/client'
+import { linkGuest, sweepGuests } from '#/server/guests'
 import {
   authAccount,
   authSession,
@@ -36,5 +39,25 @@ export const auth = betterAuth({
     googleId && googleSecret
       ? { google: { clientId: googleId, clientSecret: googleSecret } }
       : {},
-  plugins: [tanstackStartCookies()],
+  rateLimit: {
+    enabled: true,
+    window: 60,
+    max: 100,
+    // Each new guest costs a little, so one address cannot make many.
+    customRules: { '/sign-in/anonymous': { window: 3600, max: 10 } },
+  },
+  hooks: {
+    after: createAuthMiddleware(async (ctx) => {
+      // Old guests are cleared out whenever a new one arrives. Never in the way.
+      if (ctx.path === '/sign-in/anonymous') void sweepGuests().catch(() => 0)
+    }),
+  },
+  plugins: [
+    anonymous({
+      onLinkAccount: async ({ anonymousUser, newUser }) => {
+        await linkGuest(anonymousUser.user.id, newUser.user)
+      },
+    }),
+    tanstackStartCookies(),
+  ],
 })

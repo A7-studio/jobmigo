@@ -29,6 +29,13 @@
       "when": 1794096578899,
       "tag": "0003_regular_blackheart",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794678156822,
+      "tag": "0004_famous_scarlet_witch",
+      "breakpoints": true
     }
   ]
 }
