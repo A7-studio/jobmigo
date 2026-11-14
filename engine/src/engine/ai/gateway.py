@@ -20,6 +20,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine import quota
 from engine.ai.config import Env, ModelSetting, cost_usd, create_provider, read_tier
 from engine.ai.errors import (
     AiInputInvalidError,
@@ -235,6 +236,9 @@ async def run_task[I: BaseModel, O: BaseModel](
                     },
                 )
                 return RunResult(hit, True, task.prompt_version, event_id)
+
+    # A fresh answer is about to cost something: is there allowance left this month?
+    await quota.check(database, user_id, task.workflow)
 
     adapter = provider or create_provider(setting, env)
     system = f"{task.system}\n\n{_JSON_INSTRUCTION}"

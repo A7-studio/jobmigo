@@ -83,7 +83,7 @@ Scaffolding the app and applying `prototypes/theme.css` are pre-build steps, not
 ## Slice 2: validate and sell (after four weeks of the founder's own use)
 
 - [ ] 19. Sign-up and onboarding flow - sign-up page, four-step onboarding ending in a first-evaluation moment (paste a job and see an evidence-based evaluation), demand validation (the public homepage and waitlist ship in feature 28)
-- [ ] 17. Data export and account deletion - full export and verified delete
+- [x] 17. Data export and account deletion - full export and verified delete
 - [ ] 40. First payments by hand - one paid plan sold through a payment link, with a paid flag set by staff, for the first 10 customers; packaging and price decided from the founder's results
 - [ ] 16. Subscription billing and entitlements - plans, regional price book (KES via Paystack with M-Pesa and cards, USD via a merchant of record), credit allowances, checkout and upgrade flow, M-Pesa prepaid renewal prompts, dunning, invoices, contextual upgrade prompts, pause instead of cancel
 - [ ] 39. Telegram digest and alerts - daily digest, strong-fit alerts and follow-up reminders in Telegram, plus in-app notifications

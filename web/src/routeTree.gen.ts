@@ -24,11 +24,14 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
 import { Route as ApiPreparationsRouteImport } from './routes/api/preparations'
+import { Route as ApiUsageRouteImport } from './routes/api/usage'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
 import { Route as AppAdminTelegramRouteImport } from './routes/_app/admin.telegram'
 import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
+import { Route as ApiAccountIndexRouteImport } from './routes/api/account/index'
+import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
 import { Route as ApiAdminAiUsageRouteImport } from './routes/api/admin/ai-usage'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -146,6 +149,11 @@ const ApiPreparationsRoute = ApiPreparationsRouteImport.update({
   path: '/api/preparations',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiUsageRoute = ApiUsageRouteImport.update({
+  id: '/api/usage',
+  path: '/api/usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WaitlistConfirmRoute = WaitlistConfirmRouteImport.update({
   id: '/waitlist/confirm',
   path: '/waitlist/confirm',
@@ -170,6 +178,16 @@ const AppJobsJobIdRoute = AppJobsJobIdRouteImport.update({
   id: '/jobs_/$jobId',
   path: '/jobs/$jobId',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiAccountIndexRoute = ApiAccountIndexRouteImport.update({
+  id: '/api/account/',
+  path: '/api/account/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAccountExportRoute = ApiAccountExportRouteImport.update({
+  id: '/api/account/export',
+  path: '/api/account/export',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminAiUsageRoute = ApiAdminAiUsageRouteImport.update({
   id: '/api/admin/ai-usage',
@@ -406,11 +424,13 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/today': typeof AppTodayRoute
   '/api/preparations': typeof ApiPreparationsRoute
+  '/api/usage': typeof ApiUsageRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
+  '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -418,6 +438,7 @@ export interface FileRoutesByFullPath {
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
+  '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
   '/api/jobs/': typeof ApiJobsIndexRoute
@@ -469,11 +490,13 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/today': typeof AppTodayRoute
   '/api/preparations': typeof ApiPreparationsRoute
+  '/api/usage': typeof ApiUsageRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
+  '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -481,6 +504,7 @@ export interface FileRoutesByTo {
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
+  '/api/account': typeof ApiAccountIndexRoute
   '/api/cv': typeof ApiCvIndexRoute
   '/api/discovery': typeof ApiDiscoveryIndexRoute
   '/api/jobs': typeof ApiJobsIndexRoute
@@ -534,11 +558,13 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/today': typeof AppTodayRoute
   '/api/preparations': typeof ApiPreparationsRoute
+  '/api/usage': typeof ApiUsageRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
   '/_app/admin/telegram': typeof AppAdminTelegramRoute
   '/_app/jobs_/$jobId': typeof AppJobsJobIdRoute
+  '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -546,6 +572,7 @@ export interface FileRoutesById {
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
+  '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
   '/api/jobs/': typeof ApiJobsIndexRoute
@@ -599,11 +626,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/today'
     | '/api/preparations'
+    | '/api/usage'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
     | '/admin/telegram'
     | '/jobs/$jobId'
+    | '/api/account/export'
     | '/api/admin/ai-usage'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
@@ -611,6 +640,7 @@ export interface FileRouteTypes {
     | '/api/discovery/settings'
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
+    | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
     | '/api/jobs/'
@@ -662,11 +692,13 @@ export interface FileRouteTypes {
     | '/settings'
     | '/today'
     | '/api/preparations'
+    | '/api/usage'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
     | '/admin/telegram'
     | '/jobs/$jobId'
+    | '/api/account/export'
     | '/api/admin/ai-usage'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
@@ -674,6 +706,7 @@ export interface FileRouteTypes {
     | '/api/discovery/settings'
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
+    | '/api/account'
     | '/api/cv'
     | '/api/discovery'
     | '/api/jobs'
@@ -726,11 +759,13 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/today'
     | '/api/preparations'
+    | '/api/usage'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/_app/admin/ai'
     | '/_app/admin/telegram'
     | '/_app/jobs_/$jobId'
+    | '/api/account/export'
     | '/api/admin/ai-usage'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
@@ -738,6 +773,7 @@ export interface FileRouteTypes {
     | '/api/discovery/settings'
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
+    | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
     | '/api/jobs/'
@@ -785,8 +821,10 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRoute
   TryRoute: typeof TryRoute
   ApiPreparationsRoute: typeof ApiPreparationsRoute
+  ApiUsageRoute: typeof ApiUsageRoute
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
+  ApiAccountExportRoute: typeof ApiAccountExportRoute
   ApiAdminAiUsageRoute: typeof ApiAdminAiUsageRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -794,6 +832,7 @@ export interface RootRouteChildren {
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
   ApiJobsFetchRoute: typeof ApiJobsFetchRoute
   ApiProfileConfirmAllRoute: typeof ApiProfileConfirmAllRoute
+  ApiAccountIndexRoute: typeof ApiAccountIndexRoute
   ApiCvIndexRoute: typeof ApiCvIndexRoute
   ApiDiscoveryIndexRoute: typeof ApiDiscoveryIndexRoute
   ApiJobsIndexRoute: typeof ApiJobsIndexRoute
@@ -938,6 +977,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPreparationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/usage': {
+      id: '/api/usage'
+      path: '/api/usage'
+      fullPath: '/api/usage'
+      preLoaderRoute: typeof ApiUsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/waitlist/confirm': {
       id: '/waitlist/confirm'
       path: '/waitlist/confirm'
@@ -972,6 +1018,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/jobs/$jobId'
       preLoaderRoute: typeof AppJobsJobIdRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/account/': {
+      id: '/api/account/'
+      path: '/api/account'
+      fullPath: '/api/account/'
+      preLoaderRoute: typeof ApiAccountIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/account/export': {
+      id: '/api/account/export'
+      path: '/api/account/export'
+      fullPath: '/api/account/export'
+      preLoaderRoute: typeof ApiAccountExportRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/admin/ai-usage': {
       id: '/api/admin/ai-usage'
@@ -1306,8 +1366,10 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRoute,
   TryRoute: TryRoute,
   ApiPreparationsRoute: ApiPreparationsRoute,
+  ApiUsageRoute: ApiUsageRoute,
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
+  ApiAccountExportRoute: ApiAccountExportRoute,
   ApiAdminAiUsageRoute: ApiAdminAiUsageRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
@@ -1315,6 +1377,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
   ApiJobsFetchRoute: ApiJobsFetchRoute,
   ApiProfileConfirmAllRoute: ApiProfileConfirmAllRoute,
+  ApiAccountIndexRoute: ApiAccountIndexRoute,
   ApiCvIndexRoute: ApiCvIndexRoute,
   ApiDiscoveryIndexRoute: ApiDiscoveryIndexRoute,
   ApiJobsIndexRoute: ApiJobsIndexRoute,

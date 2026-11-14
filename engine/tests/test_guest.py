@@ -148,3 +148,34 @@ async def asyncpg_tables(url: str) -> list[str]:
         return [r["table_name"] for r in rows]
     finally:
         await connection.close()
+
+
+async def test_an_export_holds_that_persons_data_only_and_is_plain_json(
+    app: FastAPI,
+) -> None:
+    async with http(app) as client:
+        mine = await add(client, USER_A, company="Mine Co")
+        await add(client, USER_B, company="Theirs Co")
+        await client.post(
+            "/internal/tracks", headers=auth(USER_A), json={"name": "Flutter"}
+        )
+        await client.post(
+            f"/internal/jobs/{mine['id']}/research/contacts",
+            headers=auth(USER_A),
+            json={"name": "Amina"},
+        )
+        r = await client.get("/internal/account/export", headers=auth(USER_A))
+    assert r.status_code == 200
+    body = r.json()
+    tables = body["tables"]
+    assert [j["company"] for j in tables["job"]] == ["Mine Co"]
+    assert [c["name"] for c in tables["contact"]] == ["Amina"]
+    assert tables["track"][0]["name"] == "Flutter"
+    assert "Theirs Co" not in r.text and "ai_cache" not in tables
+    assert body["exportedAt"] and "CV files" in body["note"]
+    # What can be exported can be deleted, and the other way round.
+    from engine.accounts import NOT_EXPORTED
+    from engine.models import Base
+
+    owned = {t.name for t in Base.metadata.sorted_tables if "user_id" in t.c}
+    assert set(tables) <= owned and owned >= NOT_EXPORTED

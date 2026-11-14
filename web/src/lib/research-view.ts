@@ -118,6 +118,11 @@ export function researchCopy(code: string): Copy {
         title: 'Writing is not switched on',
         body: 'No model is set up on this machine yet.',
       }
+    case 'quota_reached':
+      return {
+        title: 'That is this month’s allowance',
+        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+      }
     case 'ai_unavailable':
     case 'ai_output_invalid':
       return {

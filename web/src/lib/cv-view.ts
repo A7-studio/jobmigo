@@ -125,6 +125,13 @@ export function copyFor(code: string): Copy {
         body: 'Your CV is safe. We cannot read it until that is done, so please check back later.',
         ...UPLOAD_ANOTHER,
       }
+    case 'quota_reached':
+      return {
+        title: 'That is this month’s allowance',
+        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+        retry: false,
+        another: false,
+      }
     case 'ai_unavailable':
     case 'engine_unavailable':
       return {

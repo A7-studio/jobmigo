@@ -644,3 +644,22 @@ describe('the guest marker on engine calls', () => {
     expect(headersOf(2)['x-jobmigo-guest']).toBeUndefined()
   })
 })
+
+describe('the usage handler', () => {
+  it('needs a session, and asks the engine for that person only', async () => {
+    const { handleUsage } = await import('#/server/jobs/http')
+    getSession.mockResolvedValue(null)
+    const none = vi.fn()
+    expect(
+      (await handleUsage(request('GET'), { fetchFn: none, env })).status,
+    ).toBe(401)
+    expect(none).not.toHaveBeenCalled()
+    const fetchFn = vi.fn(async (..._args: unknown[]) =>
+      reply({ plan: 'free' }),
+    )
+    await handleUsage(request('GET'), { fetchFn, env, requireUser: signedIn })
+    expect(String(fetchFn.mock.calls[0]?.[0])).toBe(
+      'http://engine.test:8000/internal/usage',
+    )
+  })
+})

@@ -5,7 +5,8 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from engine.accounts import delete_account
+from engine import quota
+from engine.accounts import delete_account, export_account
 from engine.ai.usage_report import UsageReport, usage_report
 from engine.auth import CurrentUser, require_user
 from engine.cv import routes as cv_routes
@@ -62,3 +63,17 @@ async def delete_my_account(request: Request, user_id: CurrentUser) -> Response:
         store_factory=lambda: cv_routes._store(request),
     )
     return Response(status_code=204)
+
+
+@router.get("/usage")
+async def my_usage(request: Request, user_id: CurrentUser) -> quota.UsageOut:
+    """What the caller has used this month against their plan."""
+    return await quota.report(request.app.state.database, user_id)
+
+
+@router.get("/account/export")
+async def export_my_account(
+    request: Request, user_id: CurrentUser
+) -> dict[str, object]:
+    """Everything held for the caller, as one document."""
+    return await export_account(user_id=user_id, database=request.app.state.database)

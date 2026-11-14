@@ -325,6 +325,10 @@ export const handleJobPreparation = (
 export const handlePreparations = (request: Request, deps: JobsHttpDeps = {}) =>
   forward(request, deps, { method: 'GET', path: '/internal/jobs/preparations' })
 
+/** What the person has used this month against their plan. */
+export const handleUsage = (request: Request, deps: JobsHttpDeps = {}) =>
+  forward(request, deps, { method: 'GET', path: '/internal/usage' })
+
 /** The brief, the people and the messages of one job. */
 export const handleResearch = (
   request: Request,

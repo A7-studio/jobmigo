@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { UsageCard } from '#/components/UsageCard'
+import { YourData } from '#/components/YourData'
 import { useMe } from '#/lib/useMe'
 import { useSignOut } from '#/lib/use-sign-out'
 
@@ -13,10 +15,6 @@ const CARD = 'rounded-2xl border border-border bg-surface p-5'
 
 /** What is not part of this version. Nothing here is switched on, so nothing is a button. */
 const LATER = [
-  {
-    title: 'Your data',
-    body: 'Export your data, or delete your account.',
-  },
   { title: 'Plan and billing', body: 'Plans, payments and invoices.' },
   { title: 'Telegram', body: 'Daily digest and alerts in Telegram.' },
 ]
@@ -120,6 +118,10 @@ function Settings() {
           </Link>
         </section>
       ) : null}
+
+      <UsageCard />
+
+      <YourData />
 
       <section aria-labelledby="later" className={CARD}>
         <h2 id="later" className="font-display text-lg font-bold text-ink">

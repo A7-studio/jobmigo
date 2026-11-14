@@ -1,0 +1,136 @@
+# ruff: noqa: E501
+"""Monthly allowances: counted from the ledger, never charged for a cache hit or a failure."""
+
+import uuid
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime, timedelta
+
+import asyncpg
+import pytest
+
+from engine import quota
+from engine.ai.errors import QuotaReachedError
+from engine.ai.gateway import run_task
+from engine.db import Database
+from tests.db import upgrade
+from tests.test_ai_gateway import ENV, TASK, Fake, reply
+
+USER = uuid.UUID("3f2b8c1e-7d4a-4c19-9a55-0b6f1d2e3a44")
+OTHER = uuid.UUID("9a1c2d3e-4b5f-4a6b-8c7d-0e1f2a3b4c5d")
+GOOD = reply('{"name": "Sam"}')
+
+
+@pytest.fixture
+async def database(db_url: str) -> AsyncIterator[Database]:
+    await upgrade(db_url)
+    db = Database(db_url)
+    yield db
+    await db.dispose()
+
+
+async def put(
+    url: str,
+    user: uuid.UUID,
+    n: int,
+    *,
+    cache_hit: bool = False,
+    outcome: str = "ok",
+    when: datetime | None = None,
+) -> None:
+    connection = await asyncpg.connect(url)
+    try:
+        for _ in range(n):
+            await connection.execute(
+                "insert into engine.usage_event (user_id, workflow, provider, model, "
+                "prompt_version, tokens_in, tokens_out, cache_hit, outcome, created_at) "
+                "values ($1, 'parse', 'p', 'm', 'v', 1, 1, $2, $3, $4)",
+                user,
+                cache_hit,
+                outcome,
+                when or datetime.now(UTC),
+            )
+    finally:
+        await connection.close()
+
+
+async def ask(db: Database, text: str, fake: Fake, user: uuid.UUID = USER) -> object:
+    return await run_task(
+        TASK, {"text": text}, user_id=user, database=db, env=ENV, provider=fake
+    )
+
+
+async def test_a_fresh_call_is_refused_at_the_limit_and_nothing_reaches_the_model(
+    db_url: str, database: Database
+) -> None:
+    await put(db_url, USER, quota.PLANS["free"]["parse"])
+    fake = Fake(GOOD)
+    with pytest.raises(QuotaReachedError) as caught:
+        await ask(database, "Sam", fake)
+    assert caught.value.status == 429 and caught.value.code == "quota_reached"
+    assert fake.calls == []
+    # Someone else's allowance is their own.
+    assert await ask(database, "Sam", Fake(GOOD), OTHER)
+
+
+async def test_an_answer_already_paid_for_is_free_even_at_the_limit(
+    db_url: str, database: Database
+) -> None:
+    first = Fake(GOOD)
+    await ask(database, "Sam", first)  # paid for, and cached
+    await put(db_url, USER, quota.PLANS["free"]["parse"])
+    again = Fake()
+    result = await ask(database, "Sam", again)
+    assert result and again.calls == []
+
+
+async def test_failures_cache_hits_and_last_month_do_not_count(
+    db_url: str, database: Database
+) -> None:
+    limit = quota.PLANS["free"]["parse"]
+    last_month = quota.month_start() - timedelta(days=3)
+    await put(db_url, USER, limit, outcome="failed")
+    await put(db_url, USER, limit, outcome="rejected")
+    await put(db_url, USER, limit, cache_hit=True)
+    await put(db_url, USER, limit, when=last_month)
+    assert await ask(database, "Sam", Fake(GOOD))
+
+
+async def test_a_paid_plan_raises_the_limit_until_it_ends(
+    db_url: str, database: Database
+) -> None:
+    await put(db_url, USER, quota.PLANS["free"]["parse"])
+    connection = await asyncpg.connect(db_url)
+    try:
+        await connection.execute(
+            "insert into engine.entitlement (user_id, plan, until) values ($1, 'pro', $2)",
+            USER,
+            datetime.now(UTC) + timedelta(days=3),
+        )
+        assert await ask(database, "Sam", Fake(GOOD))
+        await connection.execute(
+            "update engine.entitlement set until = $2 where user_id = $1",
+            USER,
+            datetime.now(UTC) - timedelta(minutes=1),
+        )
+    finally:
+        await connection.close()
+    with pytest.raises(QuotaReachedError):  # an ended plan is the free plan again
+        await ask(database, "Someone Else", Fake(GOOD))
+
+
+async def test_the_report_says_used_against_the_limit_in_whole_things(
+    db_url: str, database: Database
+) -> None:
+    await put(db_url, USER, 3)
+    out = await quota.report(database, USER)
+    parse = next(i for i in out.items if i.workflow == "parse")
+    assert (out.plan, parse.used, parse.limit) == ("free", 3, 10)
+    evaluate = next(i for i in out.items if i.workflow == "evaluate")
+    assert (evaluate.limit, evaluate.limit_whole) == (120, 60)
+    assert out.month == quota.month_start().strftime("%Y-%m")
+
+
+def test_every_plan_limits_every_kind_of_work_and_pro_is_larger() -> None:
+    assert set(quota.PLANS["free"]) == set(quota.LABELS) == set(quota.PLANS["pro"])
+    for work, limit in quota.PLANS["free"].items():
+        assert quota.PLANS["pro"][work] > limit

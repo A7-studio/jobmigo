@@ -807,3 +807,20 @@ class GuestDay(Base):
 
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     calls: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+
+
+class Entitlement(Base):
+    """Which plan a person is on. No row means the free plan."""
+
+    __tablename__ = "entitlement"
+    __table_args__ = (
+        CheckConstraint("plan in ('free', 'pro')", name="ck_entitlement_plan"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    plan: Mapped[str] = mapped_column(Text, server_default=text("'free'"))
+    # A paid plan stops at this time; null means it does not stop.
+    until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

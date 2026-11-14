@@ -173,6 +173,12 @@ export function kitCopy(code: string): Copy {
         body: 'No model is set up on this machine yet. Nothing was saved.',
         action: 'none',
       }
+    case 'quota_reached':
+      return {
+        title: 'That is this month’s allowance',
+        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+        action: 'none',
+      }
     case 'ai_unavailable':
     case 'ai_output_invalid':
       return {

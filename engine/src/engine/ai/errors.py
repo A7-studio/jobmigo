@@ -30,3 +30,12 @@ class AiInputInvalidError(ApiError):
         self, message: str = "The input for this AI task is not valid."
     ) -> None:
         super().__init__(400, "ai_input_invalid", message)
+
+
+class QuotaReachedError(ApiError):
+    def __init__(
+        self,
+        message: str = "You have used this month's allowance for this. It starts "
+        "again on the 1st.",
+    ) -> None:
+        super().__init__(429, "quota_reached", message)

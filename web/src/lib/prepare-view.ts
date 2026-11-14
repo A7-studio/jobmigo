@@ -71,6 +71,12 @@ export function prepareCopy(code: string | null): Copy {
         body: 'Wait for the jobs you started to finish getting ready, then try this one.',
         action: 'retry',
       }
+    case 'quota_reached':
+      return {
+        title: 'That is this month’s allowance',
+        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+        action: 'none',
+      }
     case 'interrupted':
       return {
         title: 'That was interrupted',
