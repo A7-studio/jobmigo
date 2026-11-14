@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from engine import quota
 from engine.accounts import delete_account, export_account
+from engine.ai.plan_cost import PlanCostReport, plan_cost_report
 from engine.ai.usage_report import UsageReport, usage_report
 from engine.auth import CurrentUser, require_user
 from engine.cv import routes as cv_routes
@@ -52,6 +53,12 @@ async def whoami(user_id: CurrentUser) -> WhoAmI:
 async def ai_usage(request: Request, days: int = 30) -> UsageReport:
     """Aggregates over every user's ledger rows. The web server checks staff access."""
     return await usage_report(request.app.state.database, days=days)
+
+
+@router.get("/admin/plan-cost")
+async def plan_cost(request: Request, days: int = 30) -> PlanCostReport:
+    """What a full month on each plan costs, and what each person has cost."""
+    return await plan_cost_report(request.app.state.database, days=days)
 
 
 @router.delete("/account", status_code=204)

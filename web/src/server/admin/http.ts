@@ -58,3 +58,19 @@ export const handleTelegramSearch = (
       timeoutMs: 90_000,
     },
   )
+
+/** What a fully used month on each plan costs at a paid model's price. Staff only. */
+export const handlePlanCost = (request: Request, deps: AdminHttpDeps = {}) => {
+  const raw = new URL(request.url).searchParams.get('days')
+  const days = raw === null ? 30 : Number(raw)
+  return forward(
+    request,
+    { ...deps, requireUser: deps.requireStaff ?? staffOnly },
+    { method: 'GET', path: `/internal/admin/plan-cost?days=${days}` },
+    () => {
+      if (!Number.isInteger(days) || days < 1 || days > MAX_DAYS) {
+        throw new ValidationFailedError()
+      }
+    },
+  )
+}

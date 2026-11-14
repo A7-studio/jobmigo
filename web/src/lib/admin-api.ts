@@ -75,3 +75,61 @@ export async function getAiUsage(
     typeof raw === 'string' && SAFE_CODE.test(raw) ? raw : 'unexpected'
   return { ok: false, code, message: 'Request failed.' }
 }
+
+export type PlanCost = {
+  plan: string
+  workflows: {
+    workflow: string
+    allowance: number
+    avgTokensIn: number
+    avgTokensOut: number
+    sampled: boolean
+    costUsd: string | null
+  }[]
+  fullMonthUsd: string | null
+}
+
+export type PlanCostReport = {
+  days: number
+  label: string
+  configured: boolean
+  plans: PlanCost[]
+  people: {
+    person: string
+    calls: number
+    tokensIn: number
+    tokensOut: number
+    costUsd: string | null
+  }[]
+  activePeople: number
+  avgCallsPerPerson: string | null
+  avgCostPerPersonUsd: string | null
+}
+
+/** What a full month on each plan costs, for staff. A non-staff caller gets `forbidden`. */
+export async function getPlanCost(
+  days = 30,
+  deps: Deps = {},
+): Promise<Result<PlanCostReport>> {
+  const fetchFn = deps.fetchFn ?? fetch
+  let response: Response
+  try {
+    response = await fetchFn(
+      `/api/admin/plan-cost?days=${encodeURIComponent(String(days))}`,
+      { method: 'GET', credentials: 'same-origin' },
+    )
+  } catch {
+    return { ok: false, code: 'network', message: 'Network error.' }
+  }
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    return { ok: false, code: 'unexpected', message: 'Unexpected response.' }
+  }
+  if (response.ok) return { ok: true, data: body as PlanCostReport }
+  const raw = (body as { code?: unknown } | null)?.code
+  const code =
+    typeof raw === 'string' && SAFE_CODE.test(raw) ? raw : 'unexpected'
+  return { ok: false, code, message: 'Request failed.' }
+}

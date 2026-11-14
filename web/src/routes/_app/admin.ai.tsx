@@ -12,6 +12,7 @@ import {
   windowLabel,
   workflowName,
 } from '#/lib/admin-view'
+import { PlanCosts } from '#/components/PlanCosts'
 import { useMe } from '#/lib/useMe'
 
 export const Route = createFileRoute('/_app/admin/ai')({
@@ -109,6 +110,8 @@ function AiUsagePage() {
           </button>
         ))}
       </div>
+
+      <PlanCosts days={days} />
 
       {report.isPending ? (
         <div
