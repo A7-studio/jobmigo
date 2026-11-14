@@ -9,9 +9,10 @@ Limits are in model calls: one fit check is two, a CV and letter two or three.
 """
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -100,6 +101,58 @@ async def require_paid(
     async with AsyncSession(database.engine) as session:
         if await plan_of(session, user_id, now) == "free":
             raise PlanRequiredError
+
+
+class PassOut(BaseModel):
+    plan: str
+    until: datetime | None = None
+
+
+class GrantIn(BaseModel):
+    plan: Literal["free", "week", "pro"]
+    # How long the pass lasts from now, or from its end when it is still running.
+    days: int = Field(default=30, ge=1, le=400)
+
+
+async def current_pass(database: Database, user_id: uuid.UUID) -> PassOut:
+    """The plan a person is on now, and when it ends."""
+    async with AsyncSession(database.engine) as session:
+        plan = await plan_of(session, user_id)
+        row = await session.get(Entitlement, user_id)
+        until = row.until if row is not None and plan != "free" else None
+    return PassOut(plan=plan, until=until)
+
+
+async def grant_pass(
+    database: Database,
+    user_id: uuid.UUID,
+    grant: GrantIn,
+    now: datetime | None = None,
+) -> PassOut:
+    """Give a person a pass. Granting the plan they are already on adds to its end."""
+    moment = now or datetime.now(UTC)
+    async with AsyncSession(database.engine) as session, session.begin():
+        row = await session.get(Entitlement, user_id)
+        if grant.plan == "free":
+            if row is not None:
+                await session.delete(row)
+            return PassOut(plan="free", until=None)
+        start = moment
+        if (
+            row is not None
+            and row.plan == grant.plan
+            and row.until is not None
+            and row.until > moment
+        ):
+            start = row.until
+        until = start + timedelta(days=grant.days)
+        if row is None:
+            session.add(Entitlement(user_id=user_id, plan=grant.plan, until=until))
+        else:
+            row.plan = grant.plan
+            row.until = until
+            row.updated_at = moment
+    return PassOut(plan=grant.plan, until=until)
 
 
 class UsageItem(BaseModel):

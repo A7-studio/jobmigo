@@ -116,6 +116,11 @@ function Settings() {
           <Link to="/admin/ai" className={`${BTN} mt-3`}>
             AI cost and quality
           </Link>
+          {result.me.staff?.permissions.includes('users.write') ? (
+            <Link to="/admin/passes" className={`${BTN} mt-3 ml-2`}>
+              Give someone a pass
+            </Link>
+          ) : null}
         </section>
       ) : null}
 

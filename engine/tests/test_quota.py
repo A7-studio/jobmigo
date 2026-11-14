@@ -9,7 +9,7 @@ import asyncpg
 import pytest
 
 from engine import quota
-from engine.ai.errors import QuotaReachedError
+from engine.ai.errors import PlanRequiredError, QuotaReachedError
 from engine.ai.gateway import run_task
 from engine.db import Database
 from tests.db import upgrade
@@ -134,3 +134,25 @@ def test_every_plan_limits_every_kind_of_work_and_pro_is_larger() -> None:
     assert set(quota.PLANS["free"]) == set(quota.LABELS) == set(quota.PLANS["pro"])
     for work, limit in quota.PLANS["free"].items():
         assert quota.PLANS["pro"][work] > limit
+
+
+async def test_a_granted_pass_lifts_the_limits_and_extends_when_repeated(
+    database: Database,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    first = await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="week", days=7), now=now
+    )
+    assert first.plan == "week" and first.until == now + timedelta(days=7)
+    again = await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="week", days=7), now=now
+    )
+    assert again.until == now + timedelta(days=14)  # added to the end, not the start
+    await quota.require_paid(database, USER, now=now)  # a pass allows downloads
+    ended = await quota.grant_pass(database, USER, quota.GrantIn(plan="free"))
+    assert ended.plan == "free" and ended.until is None
+    assert (await quota.current_pass(database, USER)).plan == "free"
+    with pytest.raises(PlanRequiredError):
+        await quota.require_paid(database, USER)

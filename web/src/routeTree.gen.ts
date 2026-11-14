@@ -28,11 +28,13 @@ import { Route as ApiUsageRouteImport } from './routes/api/usage'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
+import { Route as AppAdminPassesRouteImport } from './routes/_app/admin.passes'
 import { Route as AppAdminTelegramRouteImport } from './routes/_app/admin.telegram'
 import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
 import { Route as ApiAccountIndexRouteImport } from './routes/api/account/index'
 import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
 import { Route as ApiAdminAiUsageRouteImport } from './routes/api/admin/ai-usage'
+import { Route as ApiAdminPassesRouteImport } from './routes/api/admin/passes'
 import { Route as ApiAdminPlanCostRouteImport } from './routes/api/admin/plan-cost'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -170,6 +172,11 @@ const AppAdminAiRoute = AppAdminAiRouteImport.update({
   path: '/admin/ai',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminPassesRoute = AppAdminPassesRouteImport.update({
+  id: '/admin/passes',
+  path: '/admin/passes',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminTelegramRoute = AppAdminTelegramRouteImport.update({
   id: '/admin/telegram',
   path: '/admin/telegram',
@@ -193,6 +200,11 @@ const ApiAccountExportRoute = ApiAccountExportRouteImport.update({
 const ApiAdminAiUsageRoute = ApiAdminAiUsageRouteImport.update({
   id: '/api/admin/ai-usage',
   path: '/api/admin/ai-usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminPassesRoute = ApiAdminPassesRouteImport.update({
+  id: '/api/admin/passes',
+  path: '/api/admin/passes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminPlanCostRoute = ApiAdminPlanCostRouteImport.update({
@@ -434,10 +446,12 @@ export interface FileRoutesByFullPath {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
+  '/admin/passes': typeof AppAdminPassesRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
+  '/api/admin/passes': typeof ApiAdminPassesRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -501,10 +515,12 @@ export interface FileRoutesByTo {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
+  '/admin/passes': typeof AppAdminPassesRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
+  '/api/admin/passes': typeof ApiAdminPassesRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -570,10 +586,12 @@ export interface FileRoutesById {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
+  '/_app/admin/passes': typeof AppAdminPassesRoute
   '/_app/admin/telegram': typeof AppAdminTelegramRoute
   '/_app/jobs_/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
+  '/api/admin/passes': typeof ApiAdminPassesRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -639,10 +657,12 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
+    | '/admin/passes'
     | '/admin/telegram'
     | '/jobs/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-usage'
+    | '/api/admin/passes'
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
@@ -706,10 +726,12 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
+    | '/admin/passes'
     | '/admin/telegram'
     | '/jobs/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-usage'
+    | '/api/admin/passes'
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
@@ -774,10 +796,12 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/_app/admin/ai'
+    | '/_app/admin/passes'
     | '/_app/admin/telegram'
     | '/_app/jobs_/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-usage'
+    | '/api/admin/passes'
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
@@ -838,6 +862,7 @@ export interface RootRouteChildren {
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
   ApiAccountExportRoute: typeof ApiAccountExportRoute
   ApiAdminAiUsageRoute: typeof ApiAdminAiUsageRoute
+  ApiAdminPassesRoute: typeof ApiAdminPassesRoute
   ApiAdminPlanCostRoute: typeof ApiAdminPlanCostRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -1018,6 +1043,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAiRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/passes': {
+      id: '/_app/admin/passes'
+      path: '/admin/passes'
+      fullPath: '/admin/passes'
+      preLoaderRoute: typeof AppAdminPassesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/telegram': {
       id: '/_app/admin/telegram'
       path: '/admin/telegram'
@@ -1051,6 +1083,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/ai-usage'
       fullPath: '/api/admin/ai-usage'
       preLoaderRoute: typeof ApiAdminAiUsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/passes': {
+      id: '/api/admin/passes'
+      path: '/api/admin/passes'
+      fullPath: '/api/admin/passes'
+      preLoaderRoute: typeof ApiAdminPassesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/plan-cost': {
@@ -1358,6 +1397,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppTodayRoute: typeof AppTodayRoute
   AppAdminAiRoute: typeof AppAdminAiRoute
+  AppAdminPassesRoute: typeof AppAdminPassesRoute
   AppAdminTelegramRoute: typeof AppAdminTelegramRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
 }
@@ -1370,6 +1410,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppTodayRoute: AppTodayRoute,
   AppAdminAiRoute: AppAdminAiRoute,
+  AppAdminPassesRoute: AppAdminPassesRoute,
   AppAdminTelegramRoute: AppAdminTelegramRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
 }
@@ -1391,6 +1432,7 @@ const rootRouteChildren: RootRouteChildren = {
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
   ApiAccountExportRoute: ApiAccountExportRoute,
   ApiAdminAiUsageRoute: ApiAdminAiUsageRoute,
+  ApiAdminPassesRoute: ApiAdminPassesRoute,
   ApiAdminPlanCostRoute: ApiAdminPlanCostRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

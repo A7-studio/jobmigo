@@ -61,6 +61,20 @@ async def plan_cost(request: Request, days: int = 30) -> PlanCostReport:
     return await plan_cost_report(request.app.state.database, days=days)
 
 
+@router.get("/admin/pass/{target}")
+async def get_pass(request: Request, target: UUID) -> quota.PassOut:
+    """The plan a person is on. The web server checks staff access."""
+    return await quota.current_pass(request.app.state.database, target)
+
+
+@router.put("/admin/pass/{target}")
+async def put_pass(
+    request: Request, target: UUID, grant: quota.GrantIn
+) -> quota.PassOut:
+    """Give a person a pass, or end theirs. The web server checks staff access."""
+    return await quota.grant_pass(request.app.state.database, target, grant)
+
+
 @router.delete("/account", status_code=204)
 async def delete_my_account(request: Request, user_id: CurrentUser) -> Response:
     """Remove everything held for the caller, files included."""
