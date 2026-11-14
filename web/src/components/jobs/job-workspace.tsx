@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { FitStep } from '#/components/jobs/fit-step'
 import { KitStep } from '#/components/jobs/kit-step'
+import { LeftThisMonth } from '#/components/LeftThisMonth'
 import { NeedsAccount } from '#/components/GuestBanner'
 import { JobPeople } from '#/components/jobs/job-people'
 import { PrepareBanner } from '#/components/jobs/prepare-banner'
@@ -321,6 +322,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
 
       {!running && !prepared.isPending && !prepared.isError ? (
         <Section n={1} title="How well you fit">
+          <LeftThisMonth workflow="evaluate" noun="fit checks" />
           <FitStep jobId={jobId} kind={job.kind} trackId={trackId} />
         </Section>
       ) : null}
@@ -331,6 +333,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
       !prepared.isError &&
       preparation?.status !== 'needs_decision' ? (
         <Section n={2} title={`Your ${documents}`}>
+          <LeftThisMonth workflow="tailor" noun="CVs and letters" />
           <KitStep jobId={jobId} kind={job.kind} trackId={trackId} />
         </Section>
       ) : null}

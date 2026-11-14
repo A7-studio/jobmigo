@@ -8,7 +8,12 @@ export type UsageItem = {
   usedWhole: number
   limitWhole: number
 }
-export type Usage = { plan: string; month: string; items: UsageItem[] }
+export type Usage = {
+  plan: string
+  until: string | null
+  month: string
+  items: UsageItem[]
+}
 
 export async function getUsage(
   deps: { fetchFn?: typeof fetch } = {},
@@ -36,4 +41,4 @@ export const fillPercent = (item: UsageItem): number =>
     : Math.min(100, Math.round((item.used / item.limit) * 100))
 
 export const planName = (plan: string): string =>
-  plan === 'pro' ? 'Pro plan' : 'Free plan'
+  plan === 'pro' ? 'Pro pass' : plan === 'week' ? '7-day pass' : 'Free plan'

@@ -32,6 +32,13 @@ class AiInputInvalidError(ApiError):
         super().__init__(400, "ai_input_invalid", message)
 
 
+class PlanRequiredError(ApiError):
+    def __init__(
+        self, message: str = "This is part of a paid pass. See the plans to unlock it."
+    ) -> None:
+        super().__init__(402, "plan_required", message)
+
+
 class QuotaReachedError(ApiError):
     def __init__(
         self,

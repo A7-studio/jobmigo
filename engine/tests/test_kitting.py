@@ -30,6 +30,16 @@ POSTING = "We need a Flutter engineer to build mobile apps."
 async def database(db_url: str) -> AsyncIterator[Database]:
     await upgrade(db_url)
     db = Database(db_url)
+    # Downloading is part of a paid pass, so the person in these tests has one.
+    connection = await asyncpg.connect(db_url)
+    try:
+        await connection.execute(
+            "insert into engine.entitlement (user_id, plan) values ($1, 'pro')"
+            " on conflict (user_id) do update set plan = 'pro'",
+            USER,
+        )
+    finally:
+        await connection.close()
     yield db
     await db.dispose()
 
@@ -836,6 +846,11 @@ async def test_another_users_or_a_hidden_or_made_up_kit_cannot_be_exported(
 ) -> None:
     await confirmed_profile(db_url)
     await confirmed_profile(db_url, OTHER)
+    await run(
+        db_url,
+        "insert into engine.entitlement (user_id, plan) values ($1, 'pro')",
+        OTHER,
+    )
     job, track = await add_job(db_url), await add_track(db_url)
     cv, _ = await kit(database, job, track, Kit())
     for user, job_id, kit_id in (
@@ -975,3 +990,15 @@ async def test_a_failure_in_one_document_is_raised_and_nothing_is_saved(
     with pytest.raises(AiOutputInvalidError):
         await kit(database, job, track, Kit(bad_letter=True))
     assert await fetch(db_url, "select 1 from engine.kit_version") == []
+
+
+async def test_a_free_account_can_see_its_documents_but_not_download_them(
+    db_url: str, database: Database
+) -> None:
+    await confirmed_profile(db_url)
+    job, track = await add_job(db_url), await add_track(db_url)
+    cv, _ = await kit(database, job, track, Kit())
+    await run(db_url, "delete from engine.entitlement where user_id = $1", USER)
+    with pytest.raises(ApiError) as caught:
+        await export(database, job, str(cv["id"]), format="pdf", name="Sam")
+    assert (caught.value.status, caught.value.code) == (402, "plan_required")

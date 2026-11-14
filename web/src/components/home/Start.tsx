@@ -14,43 +14,110 @@ export function TryButton({ children = 'Try it free' }: { children?: string }) {
   )
 }
 
-const FREE = [
+const TIERS = [
   {
-    title: 'Without an account',
-    body: 'Add your CV and check your fit for up to three jobs. Nothing to pay and no card.',
+    name: 'Free',
+    price: 'KES 0',
+    note: 'No card, no account to start',
+    points: [
+      'A daily list of jobs that match you',
+      '5 fit checks a month',
+      'One CV and cover letter, on screen',
+      'Track every application',
+    ],
   },
   {
-    title: 'With a free account',
-    body: 'A daily list of jobs that match you, plus a monthly allowance of fit checks, tailored CVs, cover letters and messages.',
+    name: '7 days',
+    price: 'KES 249',
+    note: 'About KES 36 a day',
+    points: [
+      'A daily list of jobs that match you',
+      '20 fit checks',
+      '10 CVs and cover letters, to download',
+      '6 messages to people at the company',
+    ],
   },
   {
-    title: 'When you need more',
-    body: 'Paid passes with a bigger allowance and document downloads are being added, payable by M-Pesa or card.',
+    name: '30 days',
+    price: 'KES 699',
+    note: 'About KES 23 a day',
+    badge: 'Most popular',
+    points: [
+      'A daily list of jobs that match you',
+      '60 fit checks',
+      '30 CVs and cover letters',
+      '20 messages to people at the company',
+    ],
   },
-]
+  {
+    name: '90 days',
+    price: 'KES 1,699',
+    note: 'About KES 19 a day. Saves about KES 400',
+    points: [
+      'The same allowance as 30 days',
+      'It renews each month for 3 months',
+      '60 fit checks and 30 CVs a month',
+      '20 messages a month to people at the company',
+    ],
+  },
+] as const
 
-export function FreeToStart() {
+export function Pricing() {
   return (
     <Reveal>
       <section
-        id="free"
-        aria-labelledby="free-h"
+        id="pricing"
+        aria-labelledby="pricing-h"
         className="flex flex-col gap-6 pb-20 md:pb-24"
       >
-        <h2
-          id="free-h"
-          className="text-3xl leading-tight font-bold md:text-4xl"
-        >
-          Free to start.
-        </h2>
-        <ul className="grid gap-4 md:grid-cols-3">
-          {FREE.map((item) => (
+        <div className="flex flex-col gap-2">
+          <h2
+            id="pricing-h"
+            className="text-3xl leading-tight font-bold md:text-4xl"
+          >
+            Pay for the weeks you are searching.
+          </h2>
+          <p className="max-w-2xl text-base leading-relaxed text-body">
+            Passes, not subscriptions: nothing renews on its own, and nothing
+            you made is deleted when a pass ends. Prices include taxes. Paid
+            passes open soon, payable by M-Pesa or card.
+          </p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {TIERS.map((tier) => (
             <li
-              key={item.title}
-              className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-5"
+              key={tier.name}
+              className={`flex flex-col gap-3 rounded-xl border bg-surface p-5 ${
+                'badge' in tier
+                  ? 'border-accent-strong shadow-md'
+                  : 'border-border'
+              }`}
             >
-              <h3 className="text-lg font-semibold">{item.title}</h3>
-              <p className="text-sm leading-relaxed text-body">{item.body}</p>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-lg font-semibold">{tier.name}</h3>
+                {'badge' in tier ? (
+                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-soft-ink">
+                    {tier.badge}
+                  </span>
+                ) : null}
+              </div>
+              <p className="font-display text-3xl font-bold text-ink">
+                {tier.price}
+              </p>
+              <p className="text-sm text-muted">{tier.note}</p>
+              <ul className="flex flex-col gap-1.5 text-sm text-body">
+                {tier.points.map((point) => (
+                  <li key={point} className="flex gap-2">
+                    <span
+                      aria-hidden="true"
+                      className="font-bold text-accent-strong"
+                    >
+                      ✓
+                    </span>
+                    {point}
+                  </li>
+                ))}
+              </ul>
             </li>
           ))}
         </ul>

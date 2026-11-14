@@ -52,8 +52,8 @@ export function Nav() {
         <a className={LINK} href="#features">
           What you get
         </a>
-        <a className={LINK} href="#free">
-          Free to start
+        <a className={LINK} href="#pricing">
+          Pricing
         </a>
         <Link className={LINK} to="/sign-in">
           Sign in

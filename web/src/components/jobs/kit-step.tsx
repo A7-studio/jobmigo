@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import { editKit, exportKit, getKits, writeKit } from '#/lib/jobs-api'
+import { getUsage } from '#/lib/usage-api'
 import type { KitEdit, KitVersion } from '#/lib/jobs-api'
 import {
   blockLimit,
@@ -901,6 +902,17 @@ function ExportSection({
   const [name, setName] = useState<string | null>(null)
   const [contact, setContact] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
+  const usage = useQuery({
+    queryKey: ['usage'],
+    queryFn: async () => {
+      const result = await getUsage()
+      if (!result.ok) throw new Error(result.code)
+      return result.data
+    },
+    retry: false,
+    staleTime: 15_000,
+  })
+  const free = usage.data?.plan === 'free'
   const nameValue = name ?? account?.displayName ?? ''
   const contactValue = contact ?? account?.email ?? ''
 
@@ -957,6 +969,9 @@ function ExportSection({
           Download
         </h3>
         <p className="mt-1 text-xs text-muted">
+          {free
+            ? 'Reading and editing are free. Downloading is part of a paid pass. '
+            : ''}
           The file is made when you ask and is not stored. The name and contact
           line are yours: they are not checked. It is checked against your
           confirmed facts again first.

@@ -5,7 +5,7 @@ import { Hero } from '#/components/home/Hero'
 import { HowItWorks } from '#/components/home/HowItWorks'
 import { Nav } from '#/components/home/Nav'
 import { Discover, Evaluate, Prepare } from '#/components/home/Sections'
-import { FinalCall, FreeToStart } from '#/components/home/Start'
+import { FinalCall, Pricing } from '#/components/home/Start'
 import { getSiteConfig } from '#/lib/site.functions'
 
 const TITLE = 'Jobmigo: find jobs you fit and apply with a CV for each one'
@@ -54,7 +54,7 @@ function Home() {
         <Discover />
         <Evaluate />
         <Prepare />
-        <FreeToStart />
+        <Pricing />
         <Honest />
         <FinalCall />
       </main>

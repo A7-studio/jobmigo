@@ -25,6 +25,14 @@ from tests.test_jobs_routes import add
 @pytest.fixture
 async def app(db_url: str) -> AsyncIterator[FastAPI]:
     await upgrade(db_url)
+    # Downloading is part of a paid pass, so these people have one.
+    for person in (USER_A, USER_B):
+        await run(
+            db_url,
+            "insert into engine.entitlement (user_id, plan) values ($1, 'pro')"
+            " on conflict (user_id) do nothing",
+            person,
+        )
     application = create_app(Settings(engine_token=TOKEN, database_url=db_url))
     yield application
     await application.state.database.dispose()

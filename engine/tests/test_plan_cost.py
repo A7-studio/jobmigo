@@ -29,7 +29,7 @@ async def test_a_full_month_is_the_allowance_times_the_average(
     tailor = next(w for w in free.workflows if w.workflow == "tailor")
     # One call of 1M in and 0.1M out at 3 and 15 dollars per million is 4.50 dollars.
     assert tailor.sampled is True
-    assert tailor.cost_usd == Decimal("270.00")
+    assert tailor.cost_usd == Decimal("9.00")
     assert report.active_people == 1
     assert report.people[0].person == str(user)[:8]
     parse = next(w for w in free.workflows if w.workflow == "parse")

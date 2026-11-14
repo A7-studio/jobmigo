@@ -173,6 +173,12 @@ export function kitCopy(code: string): Copy {
         body: 'No model is set up on this machine yet. Nothing was saved.',
         action: 'none',
       }
+    case 'plan_required':
+      return {
+        title: 'Downloads are part of a paid pass',
+        body: 'You can read and edit your CV and letter here for free. A pass lets you download them as PDF or Word.',
+        action: 'none',
+      }
     case 'quota_reached':
       return {
         title: 'That is this month’s allowance',

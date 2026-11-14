@@ -22,6 +22,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine import quota
 from engine.ai.config import Env
 from engine.ai.provider import AiProvider
 from engine.cv.parse import _clean
@@ -559,6 +560,7 @@ async def export_kit(
     now, so an export is never built from a stale check: a statement still flagged
     refuses the export (`needs_fixing`) until it is removed or edited, or its fact is.
     """
+    await quota.require_paid(database, user_id)
     jid = _id(job_id)
     kid = _id(kit_id)
     wanted: ExportIn = _validated(ExportIn, body)
