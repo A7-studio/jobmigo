@@ -27,8 +27,10 @@ import { Route as ApiPreparationsRouteImport } from './routes/api/preparations'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
+import { Route as AppAdminTelegramRouteImport } from './routes/_app/admin.telegram'
 import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
 import { Route as ApiAdminAiUsageRouteImport } from './routes/api/admin/ai-usage'
+import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
@@ -159,6 +161,11 @@ const AppAdminAiRoute = AppAdminAiRouteImport.update({
   path: '/admin/ai',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminTelegramRoute = AppAdminTelegramRouteImport.update({
+  id: '/admin/telegram',
+  path: '/admin/telegram',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppJobsJobIdRoute = AppJobsJobIdRouteImport.update({
   id: '/jobs_/$jobId',
   path: '/jobs/$jobId',
@@ -167,6 +174,11 @@ const AppJobsJobIdRoute = AppJobsJobIdRouteImport.update({
 const ApiAdminAiUsageRoute = ApiAdminAiUsageRouteImport.update({
   id: '/api/admin/ai-usage',
   path: '/api/admin/ai-usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminTelegramSearchRoute = ApiAdminTelegramSearchRouteImport.update({
+  id: '/api/admin/telegram-search',
+  path: '/api/admin/telegram-search',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -397,8 +409,10 @@ export interface FileRoutesByFullPath {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
+  '/admin/telegram': typeof AppAdminTelegramRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
+  '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -458,8 +472,10 @@ export interface FileRoutesByTo {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
+  '/admin/telegram': typeof AppAdminTelegramRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
+  '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -521,8 +537,10 @@ export interface FileRoutesById {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
+  '/_app/admin/telegram': typeof AppAdminTelegramRoute
   '/_app/jobs_/$jobId': typeof AppJobsJobIdRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
+  '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -584,8 +602,10 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
+    | '/admin/telegram'
     | '/jobs/$jobId'
     | '/api/admin/ai-usage'
+    | '/api/admin/telegram-search'
     | '/api/auth/$'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -645,8 +665,10 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
+    | '/admin/telegram'
     | '/jobs/$jobId'
     | '/api/admin/ai-usage'
+    | '/api/admin/telegram-search'
     | '/api/auth/$'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -707,8 +729,10 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/_app/admin/ai'
+    | '/_app/admin/telegram'
     | '/_app/jobs_/$jobId'
     | '/api/admin/ai-usage'
+    | '/api/admin/telegram-search'
     | '/api/auth/$'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -764,6 +788,7 @@ export interface RootRouteChildren {
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
   ApiAdminAiUsageRoute: typeof ApiAdminAiUsageRoute
+  ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
@@ -934,6 +959,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAiRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/telegram': {
+      id: '/_app/admin/telegram'
+      path: '/admin/telegram'
+      fullPath: '/admin/telegram'
+      preLoaderRoute: typeof AppAdminTelegramRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/jobs_/$jobId': {
       id: '/_app/jobs_/$jobId'
       path: '/jobs/$jobId'
@@ -946,6 +978,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/ai-usage'
       fullPath: '/api/admin/ai-usage'
       preLoaderRoute: typeof ApiAdminAiUsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/telegram-search': {
+      id: '/api/admin/telegram-search'
+      path: '/api/admin/telegram-search'
+      fullPath: '/api/admin/telegram-search'
+      preLoaderRoute: typeof ApiAdminTelegramSearchRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -1239,6 +1278,7 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppTodayRoute: typeof AppTodayRoute
   AppAdminAiRoute: typeof AppAdminAiRoute
+  AppAdminTelegramRoute: typeof AppAdminTelegramRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
 }
 
@@ -1250,6 +1290,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppTodayRoute: AppTodayRoute,
   AppAdminAiRoute: AppAdminAiRoute,
+  AppAdminTelegramRoute: AppAdminTelegramRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
 }
 
@@ -1268,6 +1309,7 @@ const rootRouteChildren: RootRouteChildren = {
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
   ApiAdminAiUsageRoute: ApiAdminAiUsageRoute,
+  ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,

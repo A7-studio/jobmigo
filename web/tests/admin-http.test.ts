@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PermissionDeniedError, UnauthorizedError } from '#/server/errors'
-import { handleAiUsage } from '#/server/admin/http'
+import { handleAiUsage, handleTelegramSearch } from '#/server/admin/http'
 
 const getSession = vi.fn()
 vi.mock('#/lib/auth', () => ({ auth: { api: { getSession } } }))
@@ -87,5 +87,62 @@ describe('the AI usage handler', () => {
       expect(response.status).toBe(422)
       expect(fetchFn).not.toHaveBeenCalled()
     }
+  })
+})
+
+describe('the Telegram search handler', () => {
+  const post = (body: unknown) =>
+    new Request('http://app.test/api/admin/telegram-search', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: { 'content-type': 'application/json' },
+    })
+  const query = { channels: ['web3_jobs'], keywords: ['web3'], days: 7 }
+
+  it('refuses a signed-out caller and a non-staff caller, never reaching the engine', async () => {
+    getSession.mockResolvedValue(null)
+    const fetchFn = vi.fn()
+    expect(
+      (await handleTelegramSearch(post(query), { fetchFn, env })).status,
+    ).toBe(401)
+    const denied = await handleTelegramSearch(post(query), {
+      fetchFn,
+      env,
+      requireStaff: async () => {
+        throw new PermissionDeniedError()
+      },
+    })
+    expect(denied.status).toBe(403)
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('forwards a staff search to the engine with the staff member as the caller', async () => {
+    const fetchFn = vi.fn(async (..._args: unknown[]) =>
+      reply({ posts: [], problems: [] }),
+    )
+    const response = await handleTelegramSearch(post(query), {
+      fetchFn,
+      env,
+      requireStaff: async () => ({ id: USER }),
+    })
+    expect(response.status).toBe(200)
+    expect(String(fetchFn.mock.calls[0]?.[0])).toBe(
+      'http://engine.test:8000/internal/telegram/search',
+    )
+    const init = fetchFn.mock.calls[0]?.[1] as { method: string; body: string }
+    expect(init.method).toBe('POST')
+    expect(JSON.parse(init.body)).toEqual(query)
+  })
+
+  it('refuses a body that is too large before it reaches the engine', async () => {
+    const fetchFn = vi.fn()
+    const big = post({ channels: ['x'.repeat(20_000)], keywords: ['a'] })
+    const response = await handleTelegramSearch(big, {
+      fetchFn,
+      env,
+      requireStaff: async () => ({ id: USER }),
+    })
+    expect(response.status).toBeGreaterThanOrEqual(400)
+    expect(fetchFn).not.toHaveBeenCalled()
   })
 })

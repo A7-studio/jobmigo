@@ -14,6 +14,7 @@ from engine.guest import forbid_guest
 from engine.jobs import routes as job_routes
 from engine.profile import routes as profile_routes
 from engine.research import routes as research_routes
+from engine.telegram import routes as telegram_routes
 from engine.tracks import routes as track_routes
 
 # Auth is required by the router itself, so a route added here later cannot forget it.
@@ -23,6 +24,9 @@ router.include_router(cv_routes.router, prefix="/cv")
 router.include_router(profile_routes.router, prefix="/profile")
 router.include_router(track_routes.router, prefix="/tracks")
 router.include_router(job_routes.router, prefix="/jobs")
+router.include_router(
+    telegram_routes.router, prefix="/telegram", dependencies=[Depends(forbid_guest)]
+)
 router.include_router(
     research_routes.router, prefix="/jobs", dependencies=[Depends(forbid_guest)]
 )

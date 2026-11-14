@@ -16,6 +16,14 @@ async function staffOnly(headers: Headers): Promise<{ id: string }> {
   return { id: staff.userId }
 }
 
+/** The caller, only if their session is active staff who may manage job sources. */
+async function jobSourcesOnly(headers: Headers): Promise<{ id: string }> {
+  const { auth } = await import('#/lib/auth')
+  const session = await auth.api.getSession({ headers })
+  const staff = await assertPermission(session, 'jobs.write')
+  return { id: staff.userId }
+}
+
 const MAX_DAYS = 365
 
 /** Aggregates over the AI usage ledger for the last `days` days. Staff only; never any text. */
@@ -33,3 +41,20 @@ export const handleAiUsage = (request: Request, deps: AdminHttpDeps = {}) => {
     },
   )
 }
+
+/** Search public Telegram job channels. Staff with `jobs.write` only; nothing is stored. */
+export const handleTelegramSearch = (
+  request: Request,
+  deps: AdminHttpDeps = {},
+) =>
+  forward(
+    request,
+    { ...deps, requireUser: deps.requireStaff ?? jobSourcesOnly },
+    {
+      method: 'POST',
+      path: '/internal/telegram/search',
+      withBody: true,
+      maxBytes: 16 * 1024,
+      timeoutMs: 90_000,
+    },
+  )
