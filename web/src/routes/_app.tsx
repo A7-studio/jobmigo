@@ -2,6 +2,7 @@ import { Link, Outlet, createFileRoute, redirect } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Celebration } from '#/components/Celebration'
 import { GuestBanner } from '#/components/GuestBanner'
+import { NextStepsBell } from '#/components/NextSteps'
 import { Notifications } from '#/components/Notifications'
 import { PreparationWatcher } from '#/components/PreparationWatcher'
 import { getSession } from '#/lib/auth.functions'
@@ -111,6 +112,9 @@ function AppShell() {
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 max-md:pb-24 md:p-8">
+        <div className="mb-2 flex justify-end">
+          <NextStepsBell />
+        </div>
         <GuestBanner />
         <Outlet />
       </main>

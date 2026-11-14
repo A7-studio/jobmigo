@@ -127,6 +127,10 @@ export function googleJobsNote(serpapi: {
 
 export type FitBand = 'strong' | 'good' | 'possible'
 
+/** The match score as a whole percent from 0 to 100. */
+export const strength = (score: number) =>
+  Math.max(0, Math.min(100, Math.round(score)))
+
 /** The fit in the same three bands the cards use. */
 export function fitBand(score: number): FitBand {
   return score >= 70 ? 'strong' : score >= 50 ? 'good' : 'possible'

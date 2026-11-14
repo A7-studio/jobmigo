@@ -106,4 +106,4 @@ export function buildQueue(
 
 /** The line under the heading when the queue is empty. */
 export const EMPTY_QUEUE =
-  'You are all caught up. Paste a job you found above, or look at the jobs we found for you below.'
+  'You are all caught up. Nothing is waiting on you right now.'

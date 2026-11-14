@@ -207,7 +207,7 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
             placeholder={
               suggestions.length > 0
                 ? 'Another role, for example Product Designer'
-                : 'For example Flutter Developer'
+                : 'For example Accountant'
             }
             maxLength={80}
             disabled={form.roles.length >= MAX_ROLES}

@@ -6,8 +6,20 @@ import {
   iconButtonClass,
 } from '#/components/ui/icon-button'
 import type { Match } from '#/lib/discovery-api'
-import { fitWords, postedNote, sourceLabel } from '#/lib/discovery-view'
+import {
+  fitBand,
+  fitWords,
+  postedNote,
+  sourceLabel,
+  strength,
+} from '#/lib/discovery-view'
 import { safeHref } from '#/lib/jobs-view'
+
+const FIT_TONE = {
+  strong: 'bg-good-bg text-good-ink',
+  good: 'bg-info-bg text-info-ink',
+  possible: 'bg-neutral-bg text-neutral-ink',
+} as const
 
 export type Decide = (
   match: Match,
@@ -47,8 +59,11 @@ export function MatchCard({
           <p className="text-sm text-muted">{match.company}</p>
         </div>
         {match.state !== 'filtered' && (
-          <span className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent-soft-ink">
-            {fitWords(match.score)}
+          <span
+            title="How closely this job matches your roles and what you want"
+            className={`rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap ${FIT_TONE[fitBand(match.score)]}`}
+          >
+            {fitWords(match.score)} · {strength(match.score)}%
           </span>
         )}
       </div>
