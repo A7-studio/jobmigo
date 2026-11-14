@@ -1,24 +1,16 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { AiSteps } from '#/components/home/AiSteps'
 import { Footer } from '#/components/home/Footer'
 import { Honest } from '#/components/home/Honest'
 import { Hero } from '#/components/home/Hero'
 import { HowItWorks } from '#/components/home/HowItWorks'
-import { Journey } from '#/components/home/Journey'
 import { Nav } from '#/components/home/Nav'
-import { Waitlist } from '#/components/home/Waitlist'
-import {
-  Discover,
-  Evaluate,
-  GetSeen,
-  Prepare,
-  StayInMotion,
-} from '#/components/home/Sections'
+import { Discover, Evaluate, Prepare } from '#/components/home/Sections'
+import { FinalCall, FreeToStart } from '#/components/home/Start'
 import { getSiteConfig } from '#/lib/site.functions'
 
-const TITLE = 'Jobmigo: apply to the right jobs with a CV that fits'
+const TITLE = 'Jobmigo: find jobs you fit and apply with a CV for each one'
 const DESCRIPTION =
-  'Jobmigo is an AI job-application assistant being built to help you check whether jobs are really open, fit your CV to them honestly, and apply with confidence. It does not guarantee interviews or jobs. Join the early-access waitlist.'
+  'Jobmigo finds jobs that match your experience in Kenya, across Africa and remote, shows honestly how well you fit, and writes a CV and cover letter for each one from facts you confirmed. Free to try, no account needed. It does not guarantee interviews or jobs.'
 
 export const Route = createFileRoute('/')({
   loader: () => getSiteConfig(),
@@ -58,16 +50,13 @@ function Home() {
       <Nav />
       <main>
         <Hero />
-        <Journey />
-        <AiSteps />
+        <HowItWorks />
         <Discover />
         <Evaluate />
         <Prepare />
-        <GetSeen />
-        <StayInMotion />
-        <HowItWorks />
+        <FreeToStart />
         <Honest />
-        <Waitlist />
+        <FinalCall />
       </main>
       <Footer contactEmail={contactEmail} />
     </div>

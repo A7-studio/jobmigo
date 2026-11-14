@@ -1,21 +1,18 @@
 import { Reveal } from './Reveal'
+import { TryButton } from './Start'
 
 const STEPS = [
   {
-    title: 'Upload your CV',
-    body: 'PDF or DOCX. Migo will read it in about a minute.',
+    title: 'Add your CV',
+    body: 'PDF or Word. Migo reads it in about a minute, and you confirm the facts.',
   },
   {
-    title: 'Review your profile',
-    body: 'Confirm each fact. Make a profile for every track you want.',
+    title: 'See jobs that fit',
+    body: 'Get a daily list matched to you, or paste a link to any job you have found.',
   },
   {
-    title: 'Set what matters',
-    body: 'Salary floor, location, dealbreakers and must-haves.',
-  },
-  {
-    title: 'See your fit',
-    body: 'Paste a job link and get an honest, evidence-based evaluation. Automatic daily shortlists come later.',
+    title: 'Apply with a CV for that job',
+    body: 'Check your fit, get a CV and cover letter written for the job, and send them yourself.',
   },
 ]
 
@@ -28,9 +25,9 @@ export function HowItWorks() {
         className="flex flex-col gap-6 pb-20 md:pb-24"
       >
         <h2 id="how-h" className="text-3xl leading-tight font-bold md:text-4xl">
-          How it will work: four steps to your first honest evaluation.
+          How it works: three steps.
         </h2>
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="grid gap-4 md:grid-cols-3">
           {STEPS.map((step, index) => (
             <li
               key={step.title}
@@ -44,6 +41,9 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+        <div>
+          <TryButton />
+        </div>
       </section>
     </Reveal>
   )

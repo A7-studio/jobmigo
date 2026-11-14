@@ -50,24 +50,24 @@ export function Nav() {
           How it works
         </a>
         <a className={LINK} href="#features">
-          Features
+          What you get
         </a>
-        <a className={LINK} href="#honest">
-          Honest by design
+        <a className={LINK} href="#free">
+          Free to start
         </a>
         <Link className={LINK} to="/sign-in">
           Sign in
         </Link>
       </nav>
-      <a
-        href="#waitlist"
+      <Link
+        to="/try"
         className="inline-flex min-h-11 items-center rounded-full bg-accent-strong px-3 text-sm font-bold text-white sm:px-4 transition-colors hover:bg-accent-strong-hover"
       >
-        {/* One flex item, so the space before "the waitlist" is not trimmed. */}
+        {/* One flex item, so the space before "free" is not trimmed. */}
         <span>
-          Join<span className="max-[430px]:sr-only"> the waitlist</span>
+          Try it<span className="max-[430px]:sr-only"> free</span>
         </span>
-      </a>
+      </Link>
       {ready && (
         <button
           ref={buttonRef}

@@ -2,20 +2,20 @@ import { Reveal } from './Reveal'
 
 const PRINCIPLES = [
   {
-    title: 'We will never invent experience',
-    body: 'Every sentence in a CV or letter will come from facts you confirmed. New claims will wait for your yes.',
+    title: 'We never invent experience',
+    body: 'Every sentence in a CV or letter comes from facts you confirmed. New claims wait for your yes.',
   },
   {
-    title: 'We will never auto-apply',
-    body: 'You will review and send everything yourself. No spam to employers, no surprises.',
+    title: 'We never apply for you',
+    body: 'You review and send everything yourself. No spam to employers, no surprises.',
   },
   {
     title: 'Your data is yours',
-    body: 'Your CV will be private, and you will be able to export or delete it whenever you like.',
+    body: 'Your CV is private, and you can download or delete everything whenever you like.',
   },
   {
     title: 'AI proposes, you decide',
-    body: 'AI output will be labelled and show its evidence. You approve before anything leaves Jobmigo.',
+    body: 'AI output is labelled and shows its evidence. You approve before anything leaves Jobmigo.',
   },
 ]
 

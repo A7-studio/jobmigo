@@ -2,28 +2,17 @@ import { useEffect, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { Migo } from '#/components/Migo'
 import { Pill } from './Feature'
-
-const MET = 6
-const TOTAL = 7
-
-const CHECKS = [
-  { text: 'Posting is live', note: 'Posted 2 days ago', label: 'Live' },
-  { text: 'Salary range listed', note: 'Before you apply', label: 'Listed' },
-  { text: 'Not a repost', note: 'First time seen', label: 'Clear' },
-]
-
-const CLAIMS = [
-  { text: 'Led a team of four', tone: 'good', label: 'Verified' },
-  { text: 'Offline-first sync', tone: 'info', label: 'Reworded' },
-  { text: 'Regulated-industry controls', tone: 'warn', label: 'Confirm it' },
-] as const
+import { SAMPLES } from './samples'
+import type { Sample } from './samples'
 
 /** Staggers one block of the sequence. Reduced motion turns the animation off globally. */
 function at(seconds: number): CSSProperties {
   return { animationDelay: `${seconds}s` }
 }
 
-function Run({ onReplay }: { onReplay: () => void }) {
+function Run({ sample, onReplay }: { sample: Sample; onReplay: () => void }) {
+  const MET = sample.met
+  const TOTAL = sample.total
   // The server renders the final value; motion-friendly visitors see it count up.
   const [met, setMet] = useState(MET)
 
@@ -47,7 +36,7 @@ function Run({ onReplay }: { onReplay: () => void }) {
       window.clearTimeout(start)
       window.clearInterval(interval)
     }
-  }, [])
+  }, [MET])
 
   return (
     <div
@@ -69,29 +58,27 @@ function Run({ onReplay }: { onReplay: () => void }) {
         <button
           type="button"
           onClick={onReplay}
-          aria-label="Replay the sample evaluation"
+          aria-label="Show another sample job"
           className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-bold text-accent-strong hover:bg-accent-wash"
         >
-          Replay
+          Another job
         </button>
       </div>
 
       <div className="rise flex items-center gap-3 py-2" style={at(0.2)}>
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft font-extrabold text-accent-soft-ink">
-          L
+          {sample.initial}
         </span>
         <span className="min-w-0">
           <span className="block text-sm font-bold text-ink">
-            Senior Flutter Engineer
+            {sample.title}
           </span>
-          <span className="block text-xs text-muted">
-            Lumen Health · Remote
-          </span>
+          <span className="block text-xs text-muted">{sample.place}</span>
         </span>
       </div>
 
       <ul className="flex flex-col divide-y divide-border border-t border-border">
-        {CHECKS.map((check, index) => (
+        {sample.checks.map((check, index) => (
           <li
             key={check.text}
             className="rise flex items-center justify-between gap-3 py-2"
@@ -133,16 +120,14 @@ function Run({ onReplay }: { onReplay: () => void }) {
         <Pill tone="bad">✕ Gap</Pill>
         <span className="min-w-0">
           <span className="block text-sm font-bold text-ink">
-            Native iOS (Swift)
+            {sample.gap.text}
           </span>
-          <span className="block text-xs text-muted">
-            Nothing in your profile yet
-          </span>
+          <span className="block text-xs text-muted">{sample.gap.note}</span>
         </span>
       </div>
 
       <ul className="mt-2 flex flex-col divide-y divide-border border-t border-border">
-        {CLAIMS.map((claim, index) => (
+        {sample.claims.map((claim, index) => (
           <li
             key={claim.text}
             className="rise flex items-center justify-between gap-3 py-2"
@@ -155,7 +140,7 @@ function Run({ onReplay }: { onReplay: () => void }) {
       </ul>
 
       <p className="pt-1 text-xs text-faint">
-        Sample only. Jobmigo is in early access.
+        A made-up example. Yours uses your own CV.
       </p>
     </div>
   )
@@ -163,5 +148,12 @@ function Run({ onReplay }: { onReplay: () => void }) {
 
 export function HeroDemo() {
   const [run, setRun] = useState(0)
-  return <Run key={run} onReplay={() => setRun((value) => value + 1)} />
+  const sample = SAMPLES[run % SAMPLES.length]
+  return (
+    <Run
+      key={run}
+      sample={sample}
+      onReplay={() => setRun((value) => value + 1)}
+    />
+  )
 }

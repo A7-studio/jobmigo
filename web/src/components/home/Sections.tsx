@@ -2,48 +2,49 @@ import { FeatureSection, Pill, PreviewCard } from './Feature'
 
 const JOBS = [
   {
-    initial: 'L',
-    title: 'Senior Flutter Engineer',
-    meta: 'Lumen Health · Verified live 2h ago',
+    initial: 'B',
+    title: 'Accountant',
+    meta: 'Baraka Foods · Nairobi · KES 150,000 a month',
     tone: 'good',
-    label: 'Live',
+    label: 'Strong match',
   },
   {
-    initial: 'T',
-    title: 'AI Code Evaluator',
-    meta: 'Tidewater Labs · 2 listings merged into 1',
+    initial: 'U',
+    title: 'Registered Nurse',
+    meta: 'Uzima Hospital · Mombasa',
+    tone: 'good',
+    label: 'Strong match',
+  },
+  {
+    initial: 'K',
+    title: 'Customer Support Agent',
+    meta: 'Kite Travel · Remote, Africa · found on 2 sites',
     tone: 'info',
-    label: 'Merged',
+    label: 'Good match',
   },
   {
-    initial: 'N',
-    title: 'Product Engineer, LLM Tools',
-    meta: 'Northwind · Reposted 3 times in 60 days',
-    tone: 'warn',
-    label: 'Check first',
-  },
-  {
-    initial: 'H',
-    title: 'Senior Mobile Engineer',
-    meta: 'Harbor · Posting removed 4 Nov',
+    initial: 'S',
+    title: 'Sales Representative',
+    meta: 'Savanna Solar · Kisumu',
     tone: 'neutral',
-    label: 'Closed',
+    label: 'Worth a look',
   },
 ] as const
 
 export function Discover() {
   return (
     <FeatureSection
-      eyebrow="Discover and verify"
-      title="Only jobs that are really open."
-      body="Jobmigo will read public career pages and job feeds, check each posting is still live, and merge duplicates so you see every role once."
+      id="features"
+      eyebrow="Find"
+      title="Jobs that match you, every day."
+      body="Jobmigo searches job sites for roles that match your experience and what you want, in Kenya, across Africa and remote. You get one short list each day."
       points={[
-        'Live checks on every posting',
-        'Duplicates merged, closed roles removed',
-        'Ghost-job and repost warnings',
+        'A daily search you can also run yourself',
+        'The same job from two sites shown once',
+        'Found a job elsewhere? Paste the link',
       ]}
     >
-      <PreviewCard title="Jobs, checked">
+      <PreviewCard title="Jobs for you today">
         <ul className="flex flex-col divide-y divide-border">
           {JOBS.map((job) => (
             <li key={job.title} className="flex items-center gap-3 py-3">
@@ -68,37 +69,37 @@ export function Evaluate() {
     {
       mark: '✓ Met',
       tone: 'good',
-      req: 'Offline-first sync',
-      evidence: 'Local-first sync layer at Meridian (your CV)',
+      req: 'Three years in accounts',
+      evidence: 'Accounts Assistant, 2021 to 2024 (your CV)',
     },
     {
       mark: '✓ Met',
       tone: 'good',
-      req: 'Riverpod or Bloc',
-      evidence: 'Provider to Riverpod migration (your CV)',
+      req: 'Monthly management accounts',
+      evidence: 'Prepared monthly accounts for two branches (your CV)',
     },
     {
       mark: '✕ Gap',
       tone: 'bad',
-      req: 'Native iOS (Swift)',
+      req: 'SAP experience',
       evidence: 'Nothing in your profile yet',
     },
   ] as const
   return (
     <FeatureSection
       flip
-      eyebrow="Evaluate"
-      title="Honest fit, with receipts."
-      body="See exactly why a job suits you or not. Each requirement is matched to evidence from your own CV, and gaps are named plainly."
+      eyebrow="Check"
+      title="An honest look at how you fit."
+      body="See why a job suits you or not. Each requirement is matched to a line in your own CV, and the gaps are named plainly."
       points={[
-        'Fit bands, never a made-up percentage',
-        'Salary, location and eligibility checked',
-        'Your dealbreakers applied before anything else',
+        'A clear verdict, never a made-up percentage',
+        'Every point shows where it came from',
+        'Weak fit? We say so before you spend time',
       ]}
     >
       <PreviewCard
-        title="Senior Flutter Engineer"
-        note="No magic percentage. Every verdict points to a line in your CV or the posting."
+        title="Accountant"
+        note="Every verdict points to a line in your CV or the posting."
       >
         <div className="flex items-center gap-2">
           <Pill tone="good">Strong fit</Pill>
@@ -127,24 +128,24 @@ export function Evaluate() {
 
 export function Prepare() {
   const claims = [
-    { text: 'Led a team of four', tone: 'good', label: 'Verified' },
-    { text: 'Offline-first sync', tone: 'info', label: 'Reworded' },
-    { text: 'Regulated-industry controls', tone: 'warn', label: 'Confirm it' },
+    { text: 'Prepared monthly accounts', tone: 'good', label: 'Verified' },
+    { text: 'Cut month-end close time', tone: 'info', label: 'Reworded' },
+    { text: 'Led a statutory audit', tone: 'warn', label: 'Confirm it' },
   ] as const
   return (
     <FeatureSection
-      eyebrow="Prepare"
-      title="Applications that stay true."
-      body="Tailored CVs and cover letters are built only from facts you have confirmed. Anything new is flagged for you to approve."
+      eyebrow="Apply"
+      title="A CV and cover letter for each job."
+      body="Both are written for the job from facts you have confirmed, and every line is checked. Then find someone at the company to write to, and keep track of where each application stands."
       points={[
-        'Separate profiles for each career track',
-        'Fact check on every claim',
-        'Export to PDF or DOCX',
+        'Nothing invented: new claims wait for your yes',
+        'Download as PDF or Word',
+        'A drafted message to a real person at the company',
       ]}
     >
       <PreviewCard
-        title="Tailored CV · fact check"
-        note="Anything not in your profile is flagged for you. Nothing is invented."
+        title="Your CV for this job · fact check"
+        note="Anything not in your profile is flagged for you."
       >
         <ul className="flex flex-col divide-y divide-border">
           {claims.map((claim) => (
@@ -154,106 +155,6 @@ export function Prepare() {
             >
               <span className="text-sm font-bold">{claim.text}</span>
               <Pill tone={claim.tone}>{claim.label}</Pill>
-            </li>
-          ))}
-        </ul>
-      </PreviewCard>
-    </FeatureSection>
-  )
-}
-
-export function GetSeen() {
-  const checks = [
-    {
-      mark: '✓ Pass',
-      tone: 'good',
-      title: 'Reads cleanly as plain text',
-      note: 'No tables or columns to trip filters',
-    },
-    {
-      mark: '✓ Pass',
-      tone: 'good',
-      title: 'Job title matches the posting',
-      note: 'Senior Flutter Engineer',
-    },
-    {
-      mark: '◐ Fix',
-      tone: 'warn',
-      title: 'Keywords: 9 of 11 present',
-      note: 'Add Swift or HIPAA only if true',
-    },
-    {
-      mark: '✓ Pass',
-      tone: 'good',
-      title: 'Hiring team contact found',
-      note: 'Public team page',
-    },
-  ] as const
-  return (
-    <FeatureSection
-      flip
-      eyebrow="Get seen"
-      title="Get past the filter and in front of a person."
-      body="Many applications are rejected by software before a human reads them. Jobmigo will check how your CV reads to those systems, show what to fix, and help you reach the hiring team directly."
-      points={[
-        'Hiring-system readability check',
-        'Keyword coverage, with truthful additions only',
-        'Public hiring-team contacts and a drafted note',
-      ]}
-    >
-      <PreviewCard
-        title="Reachability check"
-        note="A checklist, not a score. Every fix removes a reason to be filtered out."
-      >
-        <ul className="flex flex-col divide-y divide-border">
-          {checks.map((check) => (
-            <li
-              key={check.title}
-              className="flex flex-wrap items-start gap-x-3 gap-y-1 py-3"
-            >
-              <Pill tone={check.tone}>{check.mark}</Pill>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold">{check.title}</span>
-                <span className="block text-xs text-muted">{check.note}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </PreviewCard>
-    </FeatureSection>
-  )
-}
-
-export function StayInMotion() {
-  const quests = [
-    { text: 'Check your strong fits', xp: '+10 XP' },
-    { text: 'Review a tailored CV', xp: '+20 XP' },
-    { text: 'Send one follow-up', xp: '+15 XP' },
-  ]
-  return (
-    <FeatureSection
-      eyebrow="Stay in motion"
-      title="Make progress feel like progress."
-      body="Job searches are long and quiet. Migo will turn the small, useful steps into daily quests, streaks and badges, so you can see how far you have come."
-      points={[
-        'Rewards go to careful applications and follow-ups, never to volume.',
-      ]}
-    >
-      <PreviewCard title="Today with Migo">
-        <div className="flex flex-wrap gap-2">
-          <Pill tone="warn">Day 6 streak</Pill>
-          <Pill tone="info">Level 3 · Shortlister</Pill>
-        </div>
-        <ul className="flex flex-col divide-y divide-border">
-          {quests.map((quest) => (
-            <li
-              key={quest.text}
-              className="flex items-center justify-between gap-3 py-3"
-            >
-              <span className="text-sm font-bold">{quest.text}</span>
-              <span className="text-sm font-extrabold text-accent-strong">
-                {quest.xp}
-              </span>
             </li>
           ))}
         </ul>
