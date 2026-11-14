@@ -564,3 +564,54 @@ describe('preparation handlers', () => {
     expect(fetchFn).toHaveBeenCalledTimes(3)
   })
 })
+
+describe('research handlers', () => {
+  it('answer 401 without a session and never call the engine', async () => {
+    const h = await import('#/server/jobs/http')
+    getSession.mockResolvedValue(null)
+    const fetchFn = vi.fn()
+    const deps = { fetchFn, env }
+    const results = await Promise.all([
+      h.handleResearch(request('GET'), ID, deps),
+      h.handleResearchBrief(request('POST'), ID, deps),
+      h.handleResearchFind(request('POST'), ID, deps),
+      h.handleContactAdd(request('POST', { name: 'A' }), ID, deps),
+      h.handleContact(request('PATCH', { note: 'x' }), ID, ID, deps),
+      h.handleContact(request('DELETE'), ID, ID, deps),
+      h.handleContactDraft(request('POST', { kind: 'intro' }), ID, ID, deps),
+      h.handleOutreach(request('PATCH', { status: 'sent' }), ID, ID, deps),
+      h.handleOutreach(request('DELETE'), ID, ID, deps),
+    ])
+    expect(results.every((r) => r.status === 401)).toBe(true)
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('forward the right method and path, and refuse ids that are not ids', async () => {
+    const h = await import('#/server/jobs/http')
+    const fetchFn = vi.fn(async (..._args: unknown[]) => reply({ ok: 1 }))
+    const deps = { fetchFn, env, requireUser: signedIn }
+    await h.handleResearch(request('GET'), ID, deps)
+    await h.handleContact(request('DELETE'), ID, ID, deps)
+    await h.handleContact(request('PATCH', { confirmed: true }), ID, ID, deps)
+    await h.handleContactDraft(request('POST', { kind: 'intro' }), ID, ID, deps)
+    await h.handleOutreach(request('PATCH', { status: 'sent' }), ID, ID, deps)
+    const calls = fetchFn.mock.calls.map((c) => [
+      (c[1] as { method?: string } | undefined)?.method,
+      String(c[0]).replace('http://engine.test:8000/internal/jobs/', ''),
+    ])
+    expect(calls).toEqual([
+      ['GET', `${ID}/research`],
+      ['DELETE', `${ID}/research/contacts/${ID}`],
+      ['PATCH', `${ID}/research/contacts/${ID}`],
+      ['POST', `${ID}/research/contacts/${ID}/draft`],
+      ['PATCH', `${ID}/outreach/${ID}`],
+    ])
+    for (const bad of ['../x', 'not-an-id']) {
+      const r = await h.handleContact(request('PATCH', {}), ID, bad, deps)
+      expect(r.status).toBeGreaterThanOrEqual(400)
+      const o = await h.handleOutreach(request('DELETE'), bad, ID, deps)
+      expect(o.status).toBeGreaterThanOrEqual(400)
+    }
+    expect(fetchFn).toHaveBeenCalledTimes(5)
+  })
+})

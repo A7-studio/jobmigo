@@ -30,6 +30,8 @@ class Settings(BaseModel):
     discovery_scheduler: bool = True
     # Optional. Without it the SerpApi source is unavailable; it is never logged.
     serpapi_api_key: str | None = Field(default=None, repr=False)
+    # Optional. Without it, contacts are added by hand; it is never logged.
+    hunter_api_key: str | None = Field(default=None, repr=False)
 
     @field_validator("log_level", mode="before")
     @classmethod

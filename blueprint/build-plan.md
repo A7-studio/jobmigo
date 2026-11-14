@@ -73,8 +73,8 @@ Scaffolding the app and applying `prototypes/theme.css` are pre-build steps, not
 - [ ] 10b. Discovery fit check - run the model fit check on the best new matches each day within a budget, and add a salary-floor filter
 - [ ] 7. Jobs list - search and filters by track, stage, fit, location and source, saved and dismissed jobs, keep or skip on each new match
 - [ ] 9. Today - the home page as one queue of next actions in order: new matches to keep or skip, applications ready to review, follow-ups due and interviews coming up, each with one main button; empty and loading states; no widgets or charts
-- [ ] 14. Company and recruiter research - public hiring-team information and company summaries with a source link on every entry, confirmed by the user before drafting; no email guessing
-- [ ] 15. Outreach drafts and log - personalised referral and follow-up messages the user copies and sends, outreach tracking; shown as the Outreach step of the job workspace
+- [x] 14. Company and recruiter research - public hiring-team information and company summaries with a source link on every entry, confirmed by the user before drafting; no email guessing
+- [x] 15. Outreach drafts and log - personalised referral and follow-up messages the user copies and sends, outreach tracking; shown as the Outreach step of the job workspace
 - [ ] 13. Follow-ups and ghost watch - due follow-ups in Today, flag applications silent for 10+ days and draft a nudge
 - [ ] 37. Interview prep - likely questions, a story bank from confirmed history and a company brief, opened from an application in the interviewing stage (the user owns the interview; our job is to get them one)
 - [ ] 21. Reachability check - AI checklist of how a tailored CV reads to hiring systems (plain-text readability, headings, title match, posting keyword coverage with truthful additions only, file type), plus a hiring-team route and apply-early prompt

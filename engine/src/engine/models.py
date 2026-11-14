@@ -686,3 +686,99 @@ class Preparation(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class Contact(Base):
+    """A person worth writing to about one job. Nothing here is guessed."""
+
+    __tablename__ = "contact"
+    __table_args__ = (
+        CheckConstraint("source in ('manual', 'hunter')", name="ck_contact_source"),
+        CheckConstraint(
+            "email_confidence is null or email_confidence between 0 and 100",
+            name="ck_contact_confidence",
+        ),
+        Index("contact_user_job_idx", "user_id", "job_id"),
+        Index("contact_job_name_uniq", "job_id", text("lower(name)"), unique=True),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.job.id", ondelete="CASCADE")
+    )
+    name: Mapped[str] = mapped_column(Text)
+    role: Mapped[str | None] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(Text)
+    email_confidence: Mapped[int | None] = mapped_column(Integer)
+    link: Mapped[str | None] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    confirmed: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    note: Mapped[str] = mapped_column(Text, server_default=text("''"))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class CompanyBrief(Base):
+    """What the posting says about the company, in a few checked lines."""
+
+    __tablename__ = "company_brief"
+    __table_args__ = (Index("company_brief_job_uniq", "job_id", unique=True),)
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.job.id", ondelete="CASCADE")
+    )
+    brief: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    prompt_version: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Outreach(Base):
+    """A message to one person about one job: drafted here, sent by the person."""
+
+    __tablename__ = "outreach"
+    __table_args__ = (
+        CheckConstraint(
+            "kind in ('intro', 'referral', 'follow_up')", name="ck_outreach_kind"
+        ),
+        CheckConstraint(
+            "channel in ('email', 'linkedin', 'other')", name="ck_outreach_channel"
+        ),
+        CheckConstraint("status in ('draft', 'sent')", name="ck_outreach_status"),
+        Index("outreach_user_job_idx", "user_id", "job_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.job.id", ondelete="CASCADE")
+    )
+    contact_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.contact.id", ondelete="SET NULL")
+    )
+    kind: Mapped[str] = mapped_column(Text)
+    channel: Mapped[str] = mapped_column(Text)
+    subject: Mapped[str | None] = mapped_column(Text)
+    body: Mapped[str] = mapped_column(Text)
+    # What the fact check found: the facts cited, flags and numbers it could not trace.
+    check: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
+    edited: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    status: Mapped[str] = mapped_column(Text, server_default=text("'draft'"))
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

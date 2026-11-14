@@ -56,11 +56,18 @@ import { Route as ApiJobsIdScreensRouteImport } from './routes/api/jobs/$id/scre
 import { Route as ApiTracksIdIndexRouteImport } from './routes/api/tracks/$id/index'
 import { Route as ApiTracksIdPreferencesRouteImport } from './routes/api/tracks/$id/preferences'
 import { Route as ApiJobsIdKitsKitIdRouteImport } from './routes/api/jobs/$id/kits_.$kitId'
+import { Route as ApiJobsIdOutreachOidRouteImport } from './routes/api/jobs/$id/outreach/$oid'
+import { Route as ApiJobsIdResearchIndexRouteImport } from './routes/api/jobs/$id/research/index'
+import { Route as ApiJobsIdResearchBriefRouteImport } from './routes/api/jobs/$id/research/brief'
+import { Route as ApiJobsIdResearchFindRouteImport } from './routes/api/jobs/$id/research/find'
 import { Route as ApiProfileItemsKindIndexRouteImport } from './routes/api/profile/items/$kind/index'
 import { Route as ApiJobsIdKitsKitIdExportRouteImport } from './routes/api/jobs/$id/kits_.$kitId_.export'
+import { Route as ApiJobsIdResearchContactsIndexRouteImport } from './routes/api/jobs/$id/research/contacts/index'
 import { Route as ApiProfileItemsKindIdIndexRouteImport } from './routes/api/profile/items/$kind/$id/index'
 import { Route as ApiProfileItemsKindIdConfirmRouteImport } from './routes/api/profile/items/$kind/$id/confirm'
 import { Route as ApiTracksIdItemsKindItemIdRouteImport } from './routes/api/tracks/$id/items/$kind/$itemId'
+import { Route as ApiJobsIdResearchContactsCidIndexRouteImport } from './routes/api/jobs/$id/research/contacts/$cid/index'
+import { Route as ApiJobsIdResearchContactsCidDraftRouteImport } from './routes/api/jobs/$id/research/contacts/$cid/draft'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -297,6 +304,26 @@ const ApiJobsIdKitsKitIdRoute = ApiJobsIdKitsKitIdRouteImport.update({
   path: '/api/jobs/$id/kits/$kitId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJobsIdOutreachOidRoute = ApiJobsIdOutreachOidRouteImport.update({
+  id: '/api/jobs/$id/outreach/$oid',
+  path: '/api/jobs/$id/outreach/$oid',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiJobsIdResearchIndexRoute = ApiJobsIdResearchIndexRouteImport.update({
+  id: '/api/jobs/$id/research/',
+  path: '/api/jobs/$id/research/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiJobsIdResearchBriefRoute = ApiJobsIdResearchBriefRouteImport.update({
+  id: '/api/jobs/$id/research/brief',
+  path: '/api/jobs/$id/research/brief',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiJobsIdResearchFindRoute = ApiJobsIdResearchFindRouteImport.update({
+  id: '/api/jobs/$id/research/find',
+  path: '/api/jobs/$id/research/find',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiProfileItemsKindIndexRoute =
   ApiProfileItemsKindIndexRouteImport.update({
     id: '/api/profile/items/$kind/',
@@ -307,6 +334,12 @@ const ApiJobsIdKitsKitIdExportRoute =
   ApiJobsIdKitsKitIdExportRouteImport.update({
     id: '/api/jobs/$id/kits_/$kitId_/export',
     path: '/api/jobs/$id/kits/$kitId/export',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiJobsIdResearchContactsIndexRoute =
+  ApiJobsIdResearchContactsIndexRouteImport.update({
+    id: '/api/jobs/$id/research/contacts/',
+    path: '/api/jobs/$id/research/contacts/',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiProfileItemsKindIdIndexRoute =
@@ -325,6 +358,18 @@ const ApiTracksIdItemsKindItemIdRoute =
   ApiTracksIdItemsKindItemIdRouteImport.update({
     id: '/api/tracks/$id/items/$kind/$itemId',
     path: '/api/tracks/$id/items/$kind/$itemId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiJobsIdResearchContactsCidIndexRoute =
+  ApiJobsIdResearchContactsCidIndexRouteImport.update({
+    id: '/api/jobs/$id/research/contacts/$cid/',
+    path: '/api/jobs/$id/research/contacts/$cid/',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiJobsIdResearchContactsCidDraftRoute =
+  ApiJobsIdResearchContactsCidDraftRouteImport.update({
+    id: '/api/jobs/$id/research/contacts/$cid/draft',
+    path: '/api/jobs/$id/research/contacts/$cid/draft',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -375,11 +420,18 @@ export interface FileRoutesByFullPath {
   '/api/jobs/$id/': typeof ApiJobsIdIndexRoute
   '/api/tracks/$id/': typeof ApiTracksIdIndexRoute
   '/api/jobs/$id/kits/$kitId': typeof ApiJobsIdKitsKitIdRoute
+  '/api/jobs/$id/outreach/$oid': typeof ApiJobsIdOutreachOidRoute
+  '/api/jobs/$id/research/brief': typeof ApiJobsIdResearchBriefRoute
+  '/api/jobs/$id/research/find': typeof ApiJobsIdResearchFindRoute
+  '/api/jobs/$id/research/': typeof ApiJobsIdResearchIndexRoute
   '/api/profile/items/$kind/': typeof ApiProfileItemsKindIndexRoute
   '/api/jobs/$id/kits/$kitId/export': typeof ApiJobsIdKitsKitIdExportRoute
   '/api/profile/items/$kind/$id/confirm': typeof ApiProfileItemsKindIdConfirmRoute
   '/api/tracks/$id/items/$kind/$itemId': typeof ApiTracksIdItemsKindItemIdRoute
+  '/api/jobs/$id/research/contacts/': typeof ApiJobsIdResearchContactsIndexRoute
   '/api/profile/items/$kind/$id/': typeof ApiProfileItemsKindIdIndexRoute
+  '/api/jobs/$id/research/contacts/$cid/draft': typeof ApiJobsIdResearchContactsCidDraftRoute
+  '/api/jobs/$id/research/contacts/$cid/': typeof ApiJobsIdResearchContactsCidIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -428,11 +480,18 @@ export interface FileRoutesByTo {
   '/api/jobs/$id': typeof ApiJobsIdIndexRoute
   '/api/tracks/$id': typeof ApiTracksIdIndexRoute
   '/api/jobs/$id/kits/$kitId': typeof ApiJobsIdKitsKitIdRoute
+  '/api/jobs/$id/outreach/$oid': typeof ApiJobsIdOutreachOidRoute
+  '/api/jobs/$id/research/brief': typeof ApiJobsIdResearchBriefRoute
+  '/api/jobs/$id/research/find': typeof ApiJobsIdResearchFindRoute
+  '/api/jobs/$id/research': typeof ApiJobsIdResearchIndexRoute
   '/api/profile/items/$kind': typeof ApiProfileItemsKindIndexRoute
   '/api/jobs/$id/kits/$kitId/export': typeof ApiJobsIdKitsKitIdExportRoute
   '/api/profile/items/$kind/$id/confirm': typeof ApiProfileItemsKindIdConfirmRoute
   '/api/tracks/$id/items/$kind/$itemId': typeof ApiTracksIdItemsKindItemIdRoute
+  '/api/jobs/$id/research/contacts': typeof ApiJobsIdResearchContactsIndexRoute
   '/api/profile/items/$kind/$id': typeof ApiProfileItemsKindIdIndexRoute
+  '/api/jobs/$id/research/contacts/$cid/draft': typeof ApiJobsIdResearchContactsCidDraftRoute
+  '/api/jobs/$id/research/contacts/$cid': typeof ApiJobsIdResearchContactsCidIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -483,11 +542,18 @@ export interface FileRoutesById {
   '/api/jobs/$id/': typeof ApiJobsIdIndexRoute
   '/api/tracks/$id/': typeof ApiTracksIdIndexRoute
   '/api/jobs/$id/kits_/$kitId': typeof ApiJobsIdKitsKitIdRoute
+  '/api/jobs/$id/outreach/$oid': typeof ApiJobsIdOutreachOidRoute
+  '/api/jobs/$id/research/brief': typeof ApiJobsIdResearchBriefRoute
+  '/api/jobs/$id/research/find': typeof ApiJobsIdResearchFindRoute
+  '/api/jobs/$id/research/': typeof ApiJobsIdResearchIndexRoute
   '/api/profile/items/$kind/': typeof ApiProfileItemsKindIndexRoute
   '/api/jobs/$id/kits_/$kitId_/export': typeof ApiJobsIdKitsKitIdExportRoute
   '/api/profile/items/$kind/$id/confirm': typeof ApiProfileItemsKindIdConfirmRoute
   '/api/tracks/$id/items/$kind/$itemId': typeof ApiTracksIdItemsKindItemIdRoute
+  '/api/jobs/$id/research/contacts/': typeof ApiJobsIdResearchContactsIndexRoute
   '/api/profile/items/$kind/$id/': typeof ApiProfileItemsKindIdIndexRoute
+  '/api/jobs/$id/research/contacts/$cid/draft': typeof ApiJobsIdResearchContactsCidDraftRoute
+  '/api/jobs/$id/research/contacts/$cid/': typeof ApiJobsIdResearchContactsCidIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -538,11 +604,18 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/'
     | '/api/tracks/$id/'
     | '/api/jobs/$id/kits/$kitId'
+    | '/api/jobs/$id/outreach/$oid'
+    | '/api/jobs/$id/research/brief'
+    | '/api/jobs/$id/research/find'
+    | '/api/jobs/$id/research/'
     | '/api/profile/items/$kind/'
     | '/api/jobs/$id/kits/$kitId/export'
     | '/api/profile/items/$kind/$id/confirm'
     | '/api/tracks/$id/items/$kind/$itemId'
+    | '/api/jobs/$id/research/contacts/'
     | '/api/profile/items/$kind/$id/'
+    | '/api/jobs/$id/research/contacts/$cid/draft'
+    | '/api/jobs/$id/research/contacts/$cid/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -591,11 +664,18 @@ export interface FileRouteTypes {
     | '/api/jobs/$id'
     | '/api/tracks/$id'
     | '/api/jobs/$id/kits/$kitId'
+    | '/api/jobs/$id/outreach/$oid'
+    | '/api/jobs/$id/research/brief'
+    | '/api/jobs/$id/research/find'
+    | '/api/jobs/$id/research'
     | '/api/profile/items/$kind'
     | '/api/jobs/$id/kits/$kitId/export'
     | '/api/profile/items/$kind/$id/confirm'
     | '/api/tracks/$id/items/$kind/$itemId'
+    | '/api/jobs/$id/research/contacts'
     | '/api/profile/items/$kind/$id'
+    | '/api/jobs/$id/research/contacts/$cid/draft'
+    | '/api/jobs/$id/research/contacts/$cid'
   id:
     | '__root__'
     | '/'
@@ -645,11 +725,18 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/'
     | '/api/tracks/$id/'
     | '/api/jobs/$id/kits_/$kitId'
+    | '/api/jobs/$id/outreach/$oid'
+    | '/api/jobs/$id/research/brief'
+    | '/api/jobs/$id/research/find'
+    | '/api/jobs/$id/research/'
     | '/api/profile/items/$kind/'
     | '/api/jobs/$id/kits_/$kitId_/export'
     | '/api/profile/items/$kind/$id/confirm'
     | '/api/tracks/$id/items/$kind/$itemId'
+    | '/api/jobs/$id/research/contacts/'
     | '/api/profile/items/$kind/$id/'
+    | '/api/jobs/$id/research/contacts/$cid/draft'
+    | '/api/jobs/$id/research/contacts/$cid/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -692,11 +779,18 @@ export interface RootRouteChildren {
   ApiJobsIdIndexRoute: typeof ApiJobsIdIndexRoute
   ApiTracksIdIndexRoute: typeof ApiTracksIdIndexRoute
   ApiJobsIdKitsKitIdRoute: typeof ApiJobsIdKitsKitIdRoute
+  ApiJobsIdOutreachOidRoute: typeof ApiJobsIdOutreachOidRoute
+  ApiJobsIdResearchBriefRoute: typeof ApiJobsIdResearchBriefRoute
+  ApiJobsIdResearchFindRoute: typeof ApiJobsIdResearchFindRoute
+  ApiJobsIdResearchIndexRoute: typeof ApiJobsIdResearchIndexRoute
   ApiProfileItemsKindIndexRoute: typeof ApiProfileItemsKindIndexRoute
   ApiJobsIdKitsKitIdExportRoute: typeof ApiJobsIdKitsKitIdExportRoute
   ApiProfileItemsKindIdConfirmRoute: typeof ApiProfileItemsKindIdConfirmRoute
   ApiTracksIdItemsKindItemIdRoute: typeof ApiTracksIdItemsKindItemIdRoute
+  ApiJobsIdResearchContactsIndexRoute: typeof ApiJobsIdResearchContactsIndexRoute
   ApiProfileItemsKindIdIndexRoute: typeof ApiProfileItemsKindIdIndexRoute
+  ApiJobsIdResearchContactsCidDraftRoute: typeof ApiJobsIdResearchContactsCidDraftRoute
+  ApiJobsIdResearchContactsCidIndexRoute: typeof ApiJobsIdResearchContactsCidIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1030,6 +1124,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiJobsIdKitsKitIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/jobs/$id/outreach/$oid': {
+      id: '/api/jobs/$id/outreach/$oid'
+      path: '/api/jobs/$id/outreach/$oid'
+      fullPath: '/api/jobs/$id/outreach/$oid'
+      preLoaderRoute: typeof ApiJobsIdOutreachOidRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs/$id/research/': {
+      id: '/api/jobs/$id/research/'
+      path: '/api/jobs/$id/research'
+      fullPath: '/api/jobs/$id/research/'
+      preLoaderRoute: typeof ApiJobsIdResearchIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs/$id/research/brief': {
+      id: '/api/jobs/$id/research/brief'
+      path: '/api/jobs/$id/research/brief'
+      fullPath: '/api/jobs/$id/research/brief'
+      preLoaderRoute: typeof ApiJobsIdResearchBriefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs/$id/research/find': {
+      id: '/api/jobs/$id/research/find'
+      path: '/api/jobs/$id/research/find'
+      fullPath: '/api/jobs/$id/research/find'
+      preLoaderRoute: typeof ApiJobsIdResearchFindRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/profile/items/$kind/': {
       id: '/api/profile/items/$kind/'
       path: '/api/profile/items/$kind'
@@ -1042,6 +1164,13 @@ declare module '@tanstack/react-router' {
       path: '/api/jobs/$id/kits/$kitId/export'
       fullPath: '/api/jobs/$id/kits/$kitId/export'
       preLoaderRoute: typeof ApiJobsIdKitsKitIdExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs/$id/research/contacts/': {
+      id: '/api/jobs/$id/research/contacts/'
+      path: '/api/jobs/$id/research/contacts'
+      fullPath: '/api/jobs/$id/research/contacts/'
+      preLoaderRoute: typeof ApiJobsIdResearchContactsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/profile/items/$kind/$id/': {
@@ -1063,6 +1192,20 @@ declare module '@tanstack/react-router' {
       path: '/api/tracks/$id/items/$kind/$itemId'
       fullPath: '/api/tracks/$id/items/$kind/$itemId'
       preLoaderRoute: typeof ApiTracksIdItemsKindItemIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs/$id/research/contacts/$cid/': {
+      id: '/api/jobs/$id/research/contacts/$cid/'
+      path: '/api/jobs/$id/research/contacts/$cid'
+      fullPath: '/api/jobs/$id/research/contacts/$cid/'
+      preLoaderRoute: typeof ApiJobsIdResearchContactsCidIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/jobs/$id/research/contacts/$cid/draft': {
+      id: '/api/jobs/$id/research/contacts/$cid/draft'
+      path: '/api/jobs/$id/research/contacts/$cid/draft'
+      fullPath: '/api/jobs/$id/research/contacts/$cid/draft'
+      preLoaderRoute: typeof ApiJobsIdResearchContactsCidDraftRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -1132,11 +1275,20 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJobsIdIndexRoute: ApiJobsIdIndexRoute,
   ApiTracksIdIndexRoute: ApiTracksIdIndexRoute,
   ApiJobsIdKitsKitIdRoute: ApiJobsIdKitsKitIdRoute,
+  ApiJobsIdOutreachOidRoute: ApiJobsIdOutreachOidRoute,
+  ApiJobsIdResearchBriefRoute: ApiJobsIdResearchBriefRoute,
+  ApiJobsIdResearchFindRoute: ApiJobsIdResearchFindRoute,
+  ApiJobsIdResearchIndexRoute: ApiJobsIdResearchIndexRoute,
   ApiProfileItemsKindIndexRoute: ApiProfileItemsKindIndexRoute,
   ApiJobsIdKitsKitIdExportRoute: ApiJobsIdKitsKitIdExportRoute,
   ApiProfileItemsKindIdConfirmRoute: ApiProfileItemsKindIdConfirmRoute,
   ApiTracksIdItemsKindItemIdRoute: ApiTracksIdItemsKindItemIdRoute,
+  ApiJobsIdResearchContactsIndexRoute: ApiJobsIdResearchContactsIndexRoute,
   ApiProfileItemsKindIdIndexRoute: ApiProfileItemsKindIdIndexRoute,
+  ApiJobsIdResearchContactsCidDraftRoute:
+    ApiJobsIdResearchContactsCidDraftRoute,
+  ApiJobsIdResearchContactsCidIndexRoute:
+    ApiJobsIdResearchContactsCidIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

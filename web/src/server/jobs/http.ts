@@ -324,3 +324,128 @@ export const handleJobPreparation = (
 /** The latest preparations, for the notifications. */
 export const handlePreparations = (request: Request, deps: JobsHttpDeps = {}) =>
   forward(request, deps, { method: 'GET', path: '/internal/jobs/preparations' })
+
+/** The brief, the people and the messages of one job. */
+export const handleResearch = (
+  request: Request,
+  id: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    { method: 'GET', path: `/internal/jobs/${id}/research` },
+    () => checkId(id),
+  )
+
+/** Writing a brief or a message calls the model, so these wait like a fit check. */
+export const handleResearchBrief = (
+  request: Request,
+  id: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: 'POST',
+      path: `/internal/jobs/${id}/research/brief`,
+      timeoutMs: AI_TIMEOUT_MS,
+    },
+    () => checkId(id),
+  )
+
+export const handleResearchFind = (
+  request: Request,
+  id: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: 'POST',
+      path: `/internal/jobs/${id}/research/find`,
+      timeoutMs: 60_000,
+    },
+    () => checkId(id),
+  )
+
+export const handleContactAdd = (
+  request: Request,
+  id: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: 'POST',
+      path: `/internal/jobs/${id}/research/contacts`,
+      withBody: true,
+      status: 201,
+    },
+    () => checkId(id),
+  )
+
+export const handleContact = (
+  request: Request,
+  id: string,
+  contactId: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: request.method === 'DELETE' ? 'DELETE' : 'PATCH',
+      path: `/internal/jobs/${id}/research/contacts/${contactId}`,
+      withBody: request.method !== 'DELETE',
+    },
+    () => {
+      checkId(id)
+      checkId(contactId)
+    },
+  )
+
+export const handleContactDraft = (
+  request: Request,
+  id: string,
+  contactId: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: 'POST',
+      path: `/internal/jobs/${id}/research/contacts/${contactId}/draft`,
+      withBody: true,
+      status: 201,
+      timeoutMs: AI_TIMEOUT_MS,
+    },
+    () => {
+      checkId(id)
+      checkId(contactId)
+    },
+  )
+
+export const handleOutreach = (
+  request: Request,
+  id: string,
+  outreachId: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: request.method === 'DELETE' ? 'DELETE' : 'PATCH',
+      path: `/internal/jobs/${id}/outreach/${outreachId}`,
+      withBody: request.method !== 'DELETE',
+    },
+    () => {
+      checkId(id)
+      checkId(outreachId)
+    },
+  )

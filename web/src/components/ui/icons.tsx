@@ -16,6 +16,9 @@ export type IconName =
   | 'search'
   | 'trophy'
   | 'file'
+  | 'copy'
+  | 'mail'
+  | 'user-plus'
   | 'chevron-left'
   | 'chevron-right'
 
@@ -56,6 +59,14 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <circle cx="11" cy="11" r="6" />
       <path d="M20 20l-4-4" />
+    </>
+  ),
+  copy: <path d="M9 9h11v11H9zM5 15V4h11" />,
+  mail: <path d="M4 6h16v12H4zM4 7l8 6 8-6" />,
+  'user-plus': (
+    <>
+      <circle cx="9" cy="8" r="3" />
+      <path d="M3 20a6 6 0 0 1 12 0M18 8v6M15 11h6" />
     </>
   ),
   file: <path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 15h5" />,

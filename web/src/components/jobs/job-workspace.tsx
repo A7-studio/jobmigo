@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { FitStep } from '#/components/jobs/fit-step'
 import { KitStep } from '#/components/jobs/kit-step'
+import { JobPeople } from '#/components/jobs/job-people'
 import { PrepareBanner } from '#/components/jobs/prepare-banner'
 import { TrackStep } from '#/components/jobs/track-step'
 import { getJob, setJobKind, setJobStatus } from '#/lib/jobs-api'
@@ -330,6 +331,10 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
 
       <Section n={3} title="Apply and keep track">
         <TrackStep job={job} />
+      </Section>
+
+      <Section n={4} title="People to contact">
+        <JobPeople jobId={jobId} />
       </Section>
     </div>
   )
