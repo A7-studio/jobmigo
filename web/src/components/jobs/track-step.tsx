@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import { useCelebrations } from '#/lib/celebrations'
-import { listJobs, trackJob } from '#/lib/jobs-api'
+import { appliedCount, trackJob } from '#/lib/jobs-api'
 import { momentFor } from '#/lib/moments'
 import type { JobFull, Outcome, Stage, TrackingChange } from '#/lib/jobs-api'
 import { safeHref } from '#/lib/jobs-view'
@@ -43,12 +43,11 @@ export function TrackStep({ job }: { job: JobFull }) {
     mutationFn: async (change: TrackingChange) => {
       // How many applications there were before this one, so the first is marked once.
       const moves = change.stage !== undefined || change.outcome !== undefined
-      const before = moves ? await listJobs('saved') : null
+      const before = moves ? await appliedCount() : null
       const result = await trackJob(job.id, change)
       if (!result.ok) throw new StepError(result.code)
-      const appliedBefore = before?.ok
-        ? before.data.filter((j) => j.appliedAt !== null).length
-        : 1
+      // If the count could not be read, do not claim a first application.
+      const appliedBefore = before ?? 1
       return {
         data: result.data,
         moment: moves ? momentFor(job, result.data, appliedBefore) : null,
@@ -155,10 +154,12 @@ export function TrackStep({ job }: { job: JobFull }) {
             type="date"
             className={`${FIELD} font-normal`}
             value={job.followUpOn ?? ''}
-            disabled={save.isPending}
-            onChange={(event) =>
-              save.mutate({ followUpOn: event.target.value || null })
-            }
+            onChange={(event) => {
+              const day = event.target.value
+              // While a year is still being typed the field holds a year like 0002.
+              if (day !== '' && !/^(20\d\d|2[1-9]\d\d)-/.test(day)) return
+              save.mutate({ followUpOn: day || null })
+            }}
           />
         </label>
         {job.followUpOn ? (

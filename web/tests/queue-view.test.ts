@@ -93,6 +93,21 @@ describe('queue view', () => {
     expect(EMPTY_QUEUE).toMatch(/caught up/)
   })
 
+  it('does not chase a job that was already rejected or won', () => {
+    const due = {
+      stage: 'applied' as const,
+      appliedAt: '2026-11-01T00:00:00Z',
+      followUpOn: '2026-11-10',
+    }
+    expect(buildQueue([job({ ...due, outcome: 'rejected' })], [], NOW)).toEqual(
+      [],
+    )
+    expect(buildQueue([job({ ...due, outcome: 'offer' })], [], NOW)).toEqual([])
+    expect(
+      buildQueue([job({ ...due, outcome: 'no_response' })], [], NOW),
+    ).toHaveLength(1)
+  })
+
   it('asks "any news?" a week after applying when no follow-up date was set', () => {
     const item = buildQueue(
       [job({ stage: 'applied', appliedAt: '2026-11-04T00:00:00Z' })],

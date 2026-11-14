@@ -15,7 +15,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.db import Database
 from engine.discovery import service
-from engine.models import DiscoveryRun, DiscoverySetting
+from engine.discovery.models import DEFAULTS
+from engine.models import DiscoveryRun, DiscoverySetting, Track
 
 log = logging.getLogger("engine")
 
@@ -43,20 +44,31 @@ async def tick(
 ) -> int:
     """Start the search of everyone who is due. Returns how many were started."""
     now = now or datetime.now(UTC)
+    # Everyone who has said what they look for, with or without saved settings: a person
+    # who never opened the settings still gets the defaults the screen promises.
+    people = select(Track.user_id).distinct().subquery()
     async with AsyncSession(database.engine) as session:
         rows = (
             await session.execute(
                 select(
-                    DiscoverySetting.user_id,
-                    DiscoverySetting.timezone,
-                    DiscoverySetting.run_hour,
+                    people.c.user_id,
+                    func.coalesce(DiscoverySetting.timezone, DEFAULTS.timezone),
+                    func.coalesce(DiscoverySetting.run_hour, DEFAULTS.run_hour),
+                    # Any scheduled run today counts, failed or not: a run that keeps
+                    # failing must not start again every ten minutes and spend searches.
                     select(func.max(DiscoveryRun.started_at))
                     .where(
-                        DiscoveryRun.user_id == DiscoverySetting.user_id,
-                        DiscoveryRun.status != "failed",
+                        DiscoveryRun.user_id == people.c.user_id,
+                        DiscoveryRun.trigger == "schedule",
                     )
                     .scalar_subquery(),
-                ).where(DiscoverySetting.enabled.is_(True))
+                )
+                .select_from(
+                    people.outerjoin(
+                        DiscoverySetting, DiscoverySetting.user_id == people.c.user_id
+                    )
+                )
+                .where(func.coalesce(DiscoverySetting.enabled, True).is_(True))
             )
         ).all()
     started = 0

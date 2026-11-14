@@ -1,6 +1,7 @@
 """App factory. Nothing runs on import: no database, no migrations."""
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -52,6 +53,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         yield
         if daily is not None:
             daily.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await daily
         await parse_jobs.shutdown()
         await prepare_jobs.shutdown()
         await database.dispose()

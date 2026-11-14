@@ -269,3 +269,32 @@ async def test_keeping_a_discovered_job_starts_the_work(
         ).json()
     assert fake_get is not None
     assert result["status"] == "ready" and CALLS["fit"] == 1
+
+
+async def test_one_person_cannot_fill_the_queue(app: FastAPI, db_url: str) -> None:
+    import asyncpg
+
+    async with http(app) as client:
+        mine = await track(client)
+        jobs = [
+            await add(client, company=f"Co {i}", title=f"Role {i}") for i in range(5)
+        ]
+        connection = await asyncpg.connect(db_url)
+        try:
+            for j in jobs[:4]:
+                await connection.execute(
+                    "insert into engine.preparation "
+                    "(user_id, job_id, track_id, status) "
+                    "values ($1, $2, $3, 'running')",
+                    USER_A,
+                    uuid.UUID(j["id"]),
+                    uuid.UUID(mine),
+                )
+        finally:
+            await connection.close()
+        full = await prepare(client, jobs[4])
+        assert full.status_code == 429 and full.json()["code"] == "too_many_running"
+        # A job that is already running is just returned, not refused.
+        again = await prepare(client, jobs[0])
+        assert again.status_code == 200 and again.json()["status"] == "running"
+    assert CALLS["fit"] == 0

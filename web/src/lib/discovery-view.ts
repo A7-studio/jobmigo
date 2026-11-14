@@ -148,8 +148,11 @@ export const filtersActive = (f: Filters): boolean =>
   f.query.trim() !== '' || f.fit !== 'any' || f.source !== 'any' || f.days !== 0
 
 const DAY = 86_400_000
-const whenOf = (m: Match): number =>
-  new Date(m.postedAt ?? m.foundAt).getTime() || 0
+const whenOf = (m: Match): number => {
+  // A date the feed sent that cannot be read counts as "found when we found it".
+  const posted = new Date(m.postedAt ?? '').getTime()
+  return Number.isNaN(posted) ? new Date(m.foundAt).getTime() || 0 : posted
+}
 
 /** The matches that pass every filter. Every word typed must appear somewhere in the card. */
 export function filterMatches(

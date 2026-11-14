@@ -53,7 +53,7 @@ class PreferencesIn(BaseModel):
         default_factory=list, alias="targetRoles", max_length=10
     )
     salary_floor: int | None = Field(
-        default=None, alias="salaryFloor", ge=0, le=10_000_000, strict=True
+        default=None, alias="salaryFloor", ge=0, le=2_000_000_000, strict=True
     )
     currency: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")] | None = None
     work_modes: list[Literal["remote", "hybrid", "onsite"]] = Field(

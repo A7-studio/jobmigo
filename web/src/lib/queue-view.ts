@@ -45,7 +45,8 @@ export function buildQueue(
           : Math.floor(
               (now.getTime() - new Date(job.appliedAt).getTime()) / DAY,
             )
-      if (chase?.due) {
+      const finished = job.outcome === 'rejected' || job.outcome === 'offer'
+      if (chase?.due && !finished) {
         items.push({
           ...base,
           key: `${job.id}:followup`,

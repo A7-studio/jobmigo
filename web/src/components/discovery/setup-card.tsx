@@ -101,7 +101,21 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
       }
       id = made.data.id
     }
-    const saved = await patchPreferences(id, checked.preferences)
+    // Only what was answered: a blank must never wipe what the person set before.
+    const p = checked.preferences
+    const answered: Record<string, unknown> = {
+      targetRoles: p.targetRoles,
+      workModes: p.workModes,
+    }
+    if (p.locations.length > 0) {
+      answered.locations = p.locations
+      answered.eligibility = p.eligibility
+    }
+    if (p.salaryFloor !== null) {
+      answered.salaryFloor = p.salaryFloor
+      answered.currency = p.currency
+    }
+    const saved = await patchPreferences(id, answered)
     setSaving(false)
     if (!saved.ok) {
       setError(setupCopy(saved.code).body)

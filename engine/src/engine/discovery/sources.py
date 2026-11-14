@@ -6,6 +6,7 @@ answers badly gives no postings and one plain problem sentence, never an excepti
 Each posting keeps its source link, which is where the person applies.
 """
 
+import asyncio
 import json
 import re
 from collections.abc import Awaitable, Callable, Sequence
@@ -17,6 +18,8 @@ from urllib.parse import quote
 import httpx
 
 TIMEOUT_SECONDS = 20.0
+# The whole answer, not one read: a feed that drips bytes cannot hold a run for long.
+TOTAL_SECONDS = 30.0
 MAX_BYTES = 8 * 1024 * 1024
 USER_AGENT = "Jobmigo/1.0 (personal job search)"
 PER_FEED_LIMIT = 150
@@ -43,6 +46,8 @@ class Posting:
     html: str
     posted_at: datetime | None = None
     salary: str | None = None
+    # Whether `html` holds markup. Only a feed's plain-text field says no.
+    markup: bool = True
 
 
 Getter = Callable[[str], Awaitable[Any]]
@@ -56,6 +61,7 @@ async def http_get(url: str) -> Any:
     """GET one JSON document with a timeout and a size cap."""
     try:
         async with (
+            asyncio.timeout(TOTAL_SECONDS),
             httpx.AsyncClient(
                 timeout=TIMEOUT_SECONDS,
                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
@@ -73,6 +79,8 @@ async def http_get(url: str) -> Any:
         return json.loads(bytes(body))
     except FeedError:
         raise
+    except TimeoutError:
+        raise FeedError("took too long to answer") from None
     except (httpx.HTTPError, ValueError):
         raise FeedError("could not be reached or answered badly") from None
 
@@ -105,7 +113,10 @@ def _when(value: object) -> datetime | None:
         if isinstance(value, (int, float)) or (
             isinstance(value, str) and value.strip().isdigit()
         ):
-            return datetime.fromtimestamp(int(value), UTC)
+            seconds = int(value)
+            if seconds > 100_000_000_000:  # milliseconds, as Lever sends them
+                seconds //= 1000
+            return datetime.fromtimestamp(seconds, UTC)
         if isinstance(value, str) and value.strip():
             moment = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
             return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
@@ -124,7 +135,7 @@ def _items(data: Any, key: str | None) -> list[dict[str, Any]]:
 def _salary(low: object, high: object, currency: object, period: object) -> str | None:
     try:
         a, b = int(float(str(low))), int(float(str(high)))
-    except ValueError:
+    except (ValueError, OverflowError):  # "inf" and "1e999" are not amounts
         return None
     if a <= 0 and b <= 0:
         return None
@@ -272,6 +283,7 @@ async def lever(get: Getter, token: str) -> list[Posting]:
                 _text(j.get("hostedUrl")),
                 _text(j.get("descriptionPlain")) or _text(j.get("description")),
                 _when(j.get("createdAt")),
+                markup=not _text(j.get("descriptionPlain")),
             )
         )
     return out
@@ -352,6 +364,7 @@ async def serpapi(
                     _text(j.get("description")),
                     _ago(ext.get("posted_at")),
                     _text(ext.get("salary")) or None,
+                    markup=False,
                 )
             )
     return out
@@ -383,20 +396,29 @@ async def collect(
     """Every posting the chosen feeds and boards give, and a sentence per failure."""
     postings: list[Posting] = []
     problems: list[str] = []
-    jobs: list[tuple[str, Awaitable[list[Posting]]]] = []
+    # Each feed is started only when its turn comes, so one failing never leaves another
+    # unawaited, and nothing one feed sends can stop the others.
+    jobs: list[tuple[str, Callable[[], Awaitable[list[Posting]]]]] = []
+
+    def feed(name: str) -> Callable[[], Awaitable[list[Posting]]]:
+        return lambda: FEEDS[name](get, terms)
+
+    def board(kind: str, token: str) -> Callable[[], Awaitable[list[Posting]]]:
+        return lambda: BOARDS[kind](get, token)
+
     for name in sources:
         if name in FEEDS:
-            jobs.append((SOURCE_NAMES[name], FEEDS[name](get, terms)))
+            jobs.append((SOURCE_NAMES[name], feed(name)))
     for entry in boards:
         parsed = parse_board(entry)
         if parsed:
             kind, token = parsed
-            jobs.append(
-                (f"{SOURCE_NAMES[kind]} board {token}", BOARDS[kind](get, token))
-            )
-    for label, work in jobs:
+            jobs.append((f"{SOURCE_NAMES[kind]} board {token}", board(kind, token)))
+    for label, start in jobs:
         try:
-            postings.extend(await work)
+            postings.extend(await start())
         except FeedError as error:
             problems.append(f"{label} {error}.")
+        except Exception:  # a feed's own oddity must not stop the run
+            problems.append(f"{label} sent something we could not read.")
     return postings, problems

@@ -107,6 +107,20 @@ export type TrackingChange = {
 }
 
 /** Save where a job stands: its stage, outcome, follow-up day or notes. */
+/**
+ * How many jobs the person has already applied to, dismissed ones included, so the first
+ * application is marked once even if an earlier one was later dismissed.
+ */
+export async function appliedCount(deps: Deps = {}): Promise<number | null> {
+  const [saved, dismissed] = await Promise.all([
+    listJobs('saved', deps),
+    listJobs('dismissed', deps),
+  ])
+  if (!saved.ok || !dismissed.ok) return null
+  return [...saved.data, ...dismissed.data].filter((j) => j.appliedAt !== null)
+    .length
+}
+
 export const trackJob = (id: string, change: TrackingChange, deps: Deps = {}) =>
   call<JobFull>(`/api/jobs/${id}`, json('PATCH', change), deps)
 

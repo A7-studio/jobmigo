@@ -60,10 +60,15 @@ export function AddJob({
   const linkInput = useRef<HTMLInputElement>(null)
   const firstField = useRef<HTMLInputElement>(null)
 
+  const first = useRef(true)
   useEffect(() => {
+    // Inside a page that is not about adding a job, opening the page must not move focus.
+    const opening = first.current
+    first.current = false
+    if (opening && embedded) return
     if (step === 'link') linkInput.current?.focus()
     else firstField.current?.focus()
-  }, [step])
+  }, [step, embedded])
 
   const set = (key: keyof AddForm, value: string) => {
     setForm((current) => ({ ...current, [key]: value }))

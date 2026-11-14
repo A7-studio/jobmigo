@@ -65,6 +65,12 @@ export function prepareCopy(code: string | null): Copy {
         body: 'The documents were written, but some lines need you. Review them below.',
         action: 'none',
       }
+    case 'too_many_running':
+      return {
+        title: 'A few are already being prepared',
+        body: 'Wait for the jobs you started to finish getting ready, then try this one.',
+        action: 'retry',
+      }
     case 'interrupted':
       return {
         title: 'That was interrupted',

@@ -76,6 +76,7 @@ export function PrepareBanner({
   onAnyway,
   onSkip,
   skipping,
+  busy,
 }: {
   preparation: Preparation | null
   /** Nothing has been started and nothing will start by itself: offer it. */
@@ -85,6 +86,8 @@ export function PrepareBanner({
   onAnyway: () => void
   onSkip: () => void
   skipping: boolean
+  /** A start is on its way: the buttons wait. */
+  busy: boolean
 }) {
   if (startCode !== null && preparation === null) {
     const copy = prepareCopy(startCode)
@@ -95,7 +98,12 @@ export function PrepareBanner({
             Go to your profile
           </Link>
         ) : (
-          <button type="button" className={BTN_PRIMARY} onClick={onStart}>
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={busy}
+            onClick={onStart}
+          >
             Try again
           </button>
         )}
@@ -116,6 +124,7 @@ export function PrepareBanner({
         <button
           type="button"
           className={BTN_PRIMARY + ' self-start'}
+          disabled={busy}
           onClick={onStart}
         >
           Get this ready for me
@@ -137,7 +146,12 @@ export function PrepareBanner({
         </h2>
         <p className="text-sm text-muted">{advice.body}</p>
         <div className="flex flex-wrap gap-2.5">
-          <button type="button" className={BTN_PRIMARY} onClick={onAnyway}>
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={busy}
+            onClick={onAnyway}
+          >
             Prepare my application anyway
           </button>
           <IconButton
@@ -145,7 +159,7 @@ export function PrepareBanner({
             label="This job is not for me"
             tip={skipping ? 'Removing…' : 'Not for me'}
             showLabel
-            disabled={skipping}
+            disabled={skipping || busy}
             onClick={onSkip}
           />
         </div>
@@ -179,7 +193,12 @@ export function PrepareBanner({
             Go to your profile
           </Link>
         ) : copy.action === 'retry' ? (
-          <button type="button" className={BTN_PRIMARY} onClick={onStart}>
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={busy}
+            onClick={onStart}
+          >
             Try again
           </button>
         ) : null}

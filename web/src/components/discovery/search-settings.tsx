@@ -53,7 +53,11 @@ export function SearchSettings({
     }
     setSaving(true)
     setError(null)
-    const result = await saveDiscoverySettings(checked.settings)
+    // A source the person cannot see or use is not saved on their behalf.
+    const sources = serpapi.available
+      ? checked.settings.sources
+      : checked.settings.sources.filter((s) => s !== 'serpapi')
+    const result = await saveDiscoverySettings({ ...checked.settings, sources })
     setSaving(false)
     if (!result.ok) {
       setError(discoveryCopy(result.code).body)

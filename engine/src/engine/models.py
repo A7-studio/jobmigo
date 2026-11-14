@@ -258,7 +258,8 @@ class Track(Base):
     __table_args__ = (
         CheckConstraint("variant_version >= 1", name="ck_track_variant_version"),
         CheckConstraint(
-            "salary_floor is null or (salary_floor >= 0 and salary_floor <= 10000000)",
+            "salary_floor is null or "
+            "(salary_floor >= 0 and salary_floor <= 2000000000)",
             name="ck_track_salary_floor",
         ),
         CheckConstraint(

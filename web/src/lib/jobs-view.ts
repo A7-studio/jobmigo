@@ -233,12 +233,20 @@ export function splitTitle(pageTitle: string | null): {
 } {
   const clean = titleHint(pageTitle).replace(/^\[[^\]]{1,30}\]\s*/, '')
   const at = /^(.+?)\s*@\s*([^@|]{2,60})$/.exec(clean)
-  const word = /^(.+?)\s+at\s+([A-Z][^|]{1,60})$/.exec(clean)
+  // The last " at " splits the company from the title: "Engineer at Scale at Stripe".
+  const word = /^(.+)\s+at\s+([A-Z][^|]{1,60})$/.exec(clean)
   const found = at ?? word
   if (!found) return { title: clean, company: '' }
   const title = found[1].trim()
   const company = found[2].trim()
-  return title === '' ? { title: clean, company: '' } : { title, company }
+  // "Work at Home Customer Support Agent" is a title, not a job "Work" at a company.
+  const phrase = /^(work|jobs?|careers?|hiring|remote|home|stay|look)$/i.test(
+    title,
+  )
+  const long = company.split(/\s+/).length > 4
+  return title === '' || (found === word && (phrase || long))
+    ? { title: clean, company: '' }
+    : { title, company }
 }
 
 const BAND_LABELS: Record<FitBand, string> = {

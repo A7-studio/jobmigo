@@ -96,7 +96,8 @@ describe('setup view', () => {
     expect(bad({ modes: [] })).toMatch(/way you would work/)
     expect(bad({ pay: 'lots' })).toMatch(/whole number/)
     expect(bad({ pay: '0' })).toMatch(/whole number/)
-    expect(bad({ pay: '9999999', per: 'month' })).toMatch(/too large/)
+    expect(bad({ pay: '999999999', per: 'month' })).toMatch(/too large/)
+    expect(bad({ pay: '850000', per: 'month' })).toBeNull()
     expect(bad({ roles: ['x'.repeat(81)] })).toMatch(/under 80/)
     expect(
       bad({ roles: Array.from({ length: 11 }, (_, i) => `Role ${i}`) }),

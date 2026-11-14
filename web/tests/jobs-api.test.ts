@@ -186,3 +186,26 @@ describe('jobs-api', () => {
     expect(fileNameFrom('inline')).toBeNull()
   })
 })
+
+describe('appliedCount', () => {
+  it('counts applications in saved and dismissed jobs, or says it could not', async () => {
+    const { appliedCount } = await import('#/lib/jobs-api')
+    const job = (over: Record<string, unknown>) => ({
+      appliedAt: null,
+      ...over,
+    })
+    const fetchFn = async (url: unknown) =>
+      new Response(
+        JSON.stringify(
+          String(url).includes('dismissed')
+            ? [job({ appliedAt: '2026-11-01T00:00:00Z' })]
+            : [job({ appliedAt: '2026-11-02T00:00:00Z' }), job({})],
+        ),
+      )
+    expect(await appliedCount({ fetchFn: fetchFn })).toBe(2)
+    const down = async () => new Response('{}', { status: 500 })
+    expect(
+      await appliedCount({ fetchFn: down as unknown as typeof fetch }),
+    ).toBeNull()
+  })
+})

@@ -9,5 +9,5 @@ export const Route = createFileRoute('/_app/jobs_/$jobId')({
 
 function Workspace() {
   const { jobId } = Route.useParams()
-  return <JobWorkspace jobId={jobId} />
+  return <JobWorkspace key={jobId} jobId={jobId} />
 }

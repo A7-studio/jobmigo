@@ -625,9 +625,14 @@ class Counts:
         ) > 0
 
 
-def clean_posting(raw: str) -> tuple[str, Counts]:
-    """The visible text of a pasted posting, and the counts of what was removed or found."""
-    text, found = guard(raw, "auto")
+def clean_posting(raw: str, mode: str = "auto") -> tuple[str, Counts]:
+    """The visible text of a posting, and the counts of what was removed or found.
+
+    A pasted posting is "auto". A feed that sends HTML says "html", so markup with no
+    block tag in it (a list, a span with display:none) still goes through the HTML
+    cleaner and its hidden parts are dropped and counted.
+    """
+    text, found = guard(raw, mode)
     counts = Counts(
         instruction_like=len(found["instruction_like"]),
         invisible_in_words=int(found["invisible_flagged"]),

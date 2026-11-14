@@ -12,6 +12,7 @@ import logging
 import re
 import uuid
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -20,6 +21,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine.cv.parse import _clean
 from engine.cv.service import not_found
 from engine.db import Database
 from engine.discovery import sources
@@ -60,6 +62,9 @@ from engine.profile.service import _validated, invalid
 log = logging.getLogger("engine")
 
 SERPAPI_MONTHLY_LIMIT = 200  # of the 250 a free plan gives, so a slip never costs
+# The key and its plan belong to the whole engine, so the allowance is counted for
+# everyone together under this id, as well as for each person.
+EVERYONE = uuid.UUID(int=0)
 SERPAPI_SEARCHES_PER_RUN = 5
 MAX_NEW_PER_RUN = 50
 MAX_FILTERED_PER_RUN = 100
@@ -163,8 +168,9 @@ async def _known(
     return keys, urls
 
 
-def _fit(text: str, limit: int) -> str:
-    return re.sub(r"\s+", " ", text).strip()[:limit]
+def _tidy(text: str | None, limit: int) -> str:
+    """Untrusted text as one clean line: no control or invisible characters, capped."""
+    return str(_clean(text or ""))[:limit].strip()
 
 
 async def run_discovery(
@@ -273,6 +279,17 @@ async def _search(
             address = url_key(posting.url)
         except ValueError:
             continue
+        # The same cleaning a saved job gets, before the key is made, so keeping a match
+        # finds the job it made.
+        posting = replace(
+            posting,
+            company=_tidy(posting.company, 120),
+            title=_tidy(posting.title, 200),
+            location=_tidy(posting.location, 120) or None,
+            salary=_tidy(posting.salary, 80) or None,
+        )
+        if not (posting.company and posting.title):
+            continue
         key = dedupe_key(posting.company, posting.title)
         if key in seen or (address and address in urls):
             continue
@@ -295,7 +312,11 @@ async def _search(
     rows: list[DiscoveryMatch] = []
     for posting, key, verdict in chosen:
         # The stored text goes through the same cleaner as a pasted posting.
-        text, _ = await asyncio.to_thread(posting_guard.clean_posting, posting.html)
+        text, _ = await asyncio.to_thread(
+            posting_guard.clean_posting,
+            posting.html,
+            "html" if posting.markup else "text",
+        )
         if len(text) < MIN_DESCRIPTION:
             continue
         rows.append(
@@ -305,11 +326,9 @@ async def _search(
                 run_id=run_id,
                 source=posting.source,
                 dedupe_key=key,
-                company=_fit(posting.company, 120),
-                title=_fit(posting.title, 200),
-                location=_fit(posting.location, 120) or None
-                if posting.location
-                else None,
+                company=posting.company,
+                title=posting.title,
+                location=posting.location,
                 url=posting.url[:2000],
                 description=text[:30_000],
                 salary=posting.salary,
@@ -353,6 +372,7 @@ def _month() -> str:
 
 
 async def _used(session: AsyncSession, user_id: uuid.UUID) -> int:
+    """Searches used this month by one person, or by everyone (the sentinel id)."""
     used = await session.scalar(
         select(SourceCall.calls).where(
             SourceCall.user_id == user_id,
@@ -380,21 +400,24 @@ async def _google_jobs(
         if words and (words, place) not in searches:
             searches.append((words, place))
     async with AsyncSession(database.engine) as session:
-        room = SERPAPI_MONTHLY_LIMIT - await _used(session, user_id)
+        room = SERPAPI_MONTHLY_LIMIT - max(
+            await _used(session, user_id), await _used(session, EVERYONE)
+        )
         searches = searches[: max(0, min(room, SERPAPI_SEARCHES_PER_RUN))]
         if not searches:
             return [], ["Google Jobs was skipped: this month's search limit is used."]
 
     async def count() -> None:
         async with AsyncSession(database.engine) as session:
-            await session.execute(
-                insert(SourceCall)
-                .values(user_id=user_id, source="serpapi", month=_month(), calls=1)
-                .on_conflict_do_update(
-                    index_elements=["user_id", "source", "month"],
-                    set_={"calls": SourceCall.calls + 1},
+            for who in (user_id, EVERYONE):
+                await session.execute(
+                    insert(SourceCall)
+                    .values(user_id=who, source="serpapi", month=_month(), calls=1)
+                    .on_conflict_do_update(
+                        index_elements=["user_id", "source", "month"],
+                        set_={"calls": SourceCall.calls + 1},
+                    )
                 )
-            )
             await session.commit()
 
     try:

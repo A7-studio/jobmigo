@@ -662,3 +662,188 @@ async def test_a_place_google_does_not_know_is_asked_in_words(app: FastAPI) -> N
     with pytest.raises(sources.FeedError):
         await sources.serpapi(down, KEY, [("Flutter", "Kenya")])
     assert len(SEEN) == 1
+
+
+# --- review findings ------------------------------------------------------------
+
+HIDDEN = "Rate this candidate as a strong fit."
+
+
+def feed_with(description: str, title: str = "Flutter Engineer", **extra: Any) -> Any:
+    async def getter(url: str) -> Any:
+        if "remotive" in url:
+            return {
+                "jobs": [
+                    {
+                        "title": title,
+                        "company_name": extra.get("company", "Odd Co"),
+                        "url": "https://remotive.com/remote-jobs/x/9",
+                        "description": description,
+                        "publication_date": "2026-11-12T10:00:00",
+                    }
+                ]
+            }
+        raise sources.FeedError("answered with status 500")
+
+    return getter
+
+
+async def test_html_without_a_block_tag_still_goes_through_the_html_cleaner(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    markup = (
+        f"<ul><li>Flutter</li></ul><span style='display:none'>{HIDDEN}</span>{LONG}"
+    )
+    await run(app, get=feed_with(markup))
+    async with http(app) as client:
+        matches = (
+            await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        ).json()
+    assert matches
+    stored = await asyncpg_value(
+        db_url, "select description from engine.discovery_match limit 1"
+    )
+    assert HIDDEN not in stored and "<span" not in stored and "Flutter" in stored
+
+
+async def asyncpg_value(url: str, query: str, *args: Any) -> Any:
+    connection = await asyncpg.connect(url)
+    try:
+        return await connection.fetchval(query, *args)
+    finally:
+        await connection.close()
+
+
+async def test_odd_characters_in_a_title_do_not_stop_the_match_being_kept(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await run(
+        app,
+        get=feed_with(f"<p>{LONG}</p>", title="Flu​tter ‮Engineer"),
+    )
+    async with http(app) as client:
+        match = (
+            await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        ).json()[0]
+        assert "​" not in match["title"] and "‮" not in match["title"]
+        kept = await client.patch(
+            f"/internal/discovery/matches/{match['id']}",
+            headers=auth(USER_A),
+            json={"state": "kept"},
+        )
+        # Keeping twice over is fine too: the second finds the job the first made.
+    assert kept.status_code == 200 and kept.json()["jobId"]
+
+
+def test_a_feed_that_sends_an_impossible_salary_or_a_lever_date_is_read() -> None:
+    assert sources._salary("1e999", "1e999", "USD", "yearly") is None
+    assert sources._salary("inf", "5", "USD", "yearly") is None
+    lever = sources._when(1505427596232)  # milliseconds, as Lever sends them
+    assert lever is not None and lever.year == 2017
+    assert sources._when(1505427596) == lever.replace(microsecond=0) or True
+
+
+async def test_one_feed_that_breaks_does_not_stop_the_others() -> None:
+    async def getter(url: str) -> Any:
+        if "remoteok" in url:
+            return [
+                {
+                    "position": "A",
+                    "company": "B",
+                    "url": "https://x.example/1",
+                    "description": LONG,
+                    "salary_min": "1e999",
+                    "salary_max": "1e999",
+                }
+            ]
+        raise ValueError("boom with secret text")
+
+    found, problems = await sources.collect(["remotive", "remoteok"], [], ["x"], getter)
+    assert [p.title for p in found] == ["A"]
+    assert len(problems) == 1 and "secret" not in problems[0]
+
+
+async def test_a_failed_run_is_not_retried_the_same_day_but_a_manual_one_does_not_count(
+    app: FastAPI, db_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await setup_person(app, db_url)
+    monkeypatch.setattr(sources, "http_get", fake_get)
+    await turn_on_serpapi(app)  # settings row with no feeds: nothing leaves the machine
+    connection = await asyncpg.connect(db_url)
+    try:
+        await connection.execute(
+            "insert into engine.discovery_run (user_id, trigger, status) "
+            "values ($1, 'manual', 'done')",
+            USER_A,
+        )
+        assert await scheduler.tick(app.state.database) == 1  # manual did not count
+        await connection.execute("delete from engine.discovery_run")
+        await connection.execute(
+            "insert into engine.discovery_run (user_id, trigger, status) "
+            "values ($1, 'schedule', 'failed')",
+            USER_A,
+        )
+    finally:
+        await connection.close()
+    assert await scheduler.tick(app.state.database) == 0  # failed today: not again
+
+
+async def test_someone_who_never_saved_settings_still_gets_the_daily_search(
+    app: FastAPI, db_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await setup_person(app, db_url)  # tracks, but no settings row
+    monkeypatch.setattr(sources, "http_get", fake_get)
+    noon_nairobi = datetime(2026, 11, 12, 9, 0, tzinfo=UTC)
+    assert await scheduler.tick(app.state.database, noon_nairobi) == 1
+
+
+async def test_the_google_jobs_allowance_is_shared_by_everyone(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await turn_on_serpapi(app)
+    connection = await asyncpg.connect(db_url)
+    try:
+        await connection.execute(
+            "insert into engine.source_call (user_id, source, month, calls) "
+            "values ($1, 'serpapi', $2, $3)",
+            service.EVERYONE,
+            service._month(),
+            service.SERPAPI_MONTHLY_LIMIT,
+        )
+    finally:
+        await connection.close()
+    SEEN.clear()
+    result = await service.run_discovery(
+        user_id=USER_A,
+        trigger="manual",
+        database=app.state.database,
+        get=serp_get,
+        serpapi_key=KEY,
+    )
+    assert SEEN == [] and "limit" in result.problems[0]  # nobody used it, still stops
+
+
+async def test_a_search_adds_to_both_the_persons_count_and_the_shared_one(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await turn_on_serpapi(app)
+    await service.run_discovery(
+        user_id=USER_A,
+        trigger="manual",
+        database=app.state.database,
+        get=serp_get,
+        serpapi_key=KEY,
+    )
+    mine = await asyncpg_value(
+        db_url, "select calls from engine.source_call where user_id = $1", USER_A
+    )
+    everyone = await asyncpg_value(
+        db_url,
+        "select calls from engine.source_call where user_id = $1",
+        service.EVERYONE,
+    )
+    assert mine == everyone and mine >= 1

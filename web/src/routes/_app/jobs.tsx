@@ -265,7 +265,8 @@ function JobsPage() {
 
       {jobs && jobs.length > 0 && shown.length === 0 && (
         <p className="text-sm text-faint">
-          No jobs in this stage yet. Change a job's stage on its Track tab.
+          No jobs in this stage yet. Change a job's stage on its page, under
+          Apply and keep track.
         </p>
       )}
 

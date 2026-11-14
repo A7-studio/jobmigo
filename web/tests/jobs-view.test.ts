@@ -211,3 +211,21 @@ describe('splitTitle', () => {
     expect(splitTitle(null)).toEqual({ title: '', company: '' })
   })
 })
+
+describe('splitTitle, after review', () => {
+  it('does not turn a phrase or a long ending into a company', async () => {
+    const { splitTitle } = await import('#/lib/jobs-view')
+    expect(splitTitle('Work at Home Customer Support Agent')).toEqual({
+      title: 'Work at Home Customer Support Agent',
+      company: '',
+    })
+    expect(splitTitle('Software Engineer at Scale at Stripe')).toEqual({
+      title: 'Software Engineer at Scale',
+      company: 'Stripe',
+    })
+    expect(splitTitle('Designer at Acme')).toEqual({
+      title: 'Designer',
+      company: 'Acme',
+    })
+  })
+})

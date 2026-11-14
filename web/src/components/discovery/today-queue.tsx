@@ -6,7 +6,7 @@ import { Icon } from '#/components/ui/icons'
 import { IconButton } from '#/components/ui/icon-button'
 import { useErrorToast } from '#/lib/notifications'
 import { useCelebrations } from '#/lib/celebrations'
-import { listJobs, trackJob } from '#/lib/jobs-api'
+import { appliedCount, listJobs, trackJob } from '#/lib/jobs-api'
 import type { TrackingChange } from '#/lib/jobs-api'
 import { momentFor } from '#/lib/moments'
 import { NEWS, stillWaiting, weekSummary } from '#/lib/tracking-view'
@@ -25,6 +25,7 @@ export function TodayQueue() {
   const { celebrate } = useCelebrations()
   const [reset, setReset] = useState(0)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState<string | null>(null)
   const toastError = useErrorToast()
 
   const jobs = useQuery({
@@ -63,7 +64,7 @@ export function TodayQueue() {
     const job = jobs.data?.find((j) => j.id === jobId)
     if (!job || !jobs.data) return
     setBusyId(jobId)
-    const appliedBefore = jobs.data.filter((j) => j.appliedAt !== null).length
+    const appliedBefore = (await appliedCount()) ?? 1
     const result = await trackJob(jobId, change)
     setBusyId(null)
     if (!result.ok) {
@@ -187,11 +188,34 @@ export function TodayQueue() {
                       <IconButton
                         small
                         icon="x"
-                        tone="ghost"
-                        label={`Rejected: ${item.title}`}
-                        tip="Rejected"
+                        tone={confirming === item.jobId ? 'danger' : 'ghost'}
+                        label={
+                          confirming === item.jobId
+                            ? `Tap again to confirm it was rejected: ${item.title}`
+                            : `Rejected: ${item.title}`
+                        }
+                        tip={
+                          confirming === item.jobId
+                            ? 'Tap again to confirm'
+                            : 'Rejected'
+                        }
                         disabled={busyId === item.jobId}
-                        onClick={() => void answer(item.jobId, NEWS.rejected)}
+                        onClick={() => {
+                          if (confirming === item.jobId) {
+                            setConfirming(null)
+                            void answer(item.jobId, NEWS.rejected)
+                            return
+                          }
+                          // Closing an application is not undone by a tap: ask once.
+                          setConfirming(item.jobId)
+                          setTimeout(
+                            () =>
+                              setConfirming((c) =>
+                                c === item.jobId ? null : c,
+                              ),
+                            4000,
+                          )
+                        }}
                       />
                       <IconButton
                         small

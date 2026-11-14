@@ -28,6 +28,8 @@ log = logging.getLogger("engine")
 # At most this many preparations call the model at once, across everyone.
 MAX_AT_ONCE = 3
 ASK_FIRST = ("stretch", "poor")
+# One person cannot fill the queue and make everyone else wait.
+MAX_RUNNING_PER_PERSON = 4
 
 
 class PrepareIn(BaseModel):
@@ -95,7 +97,13 @@ class PrepareJobs:
                 )
             except Exception:
                 log.exception("preparation failed")
-                await _set(self._database, job_id, status="failed", code="unexpected")
+                await _set(
+                    self._database,
+                    user_id,
+                    job_id,
+                    status="failed",
+                    code="unexpected",
+                )
 
     async def shutdown(self) -> None:
         tasks = list(self._tasks)
@@ -104,11 +112,13 @@ class PrepareJobs:
         await asyncio.gather(*tasks, return_exceptions=True)
 
 
-async def _set(database: Database, job_id: uuid.UUID, **values: Any) -> None:
+async def _set(
+    database: Database, user_id: uuid.UUID, job_id: uuid.UUID, **values: Any
+) -> None:
     async with AsyncSession(database.engine) as session:
         await session.execute(
             update(Preparation)
-            .where(Preparation.job_id == job_id)
+            .where(Preparation.job_id == job_id, Preparation.user_id == user_id)
             .values(**values, updated_at=func.now())
         )
         await session.commit()
@@ -132,16 +142,23 @@ async def run_preparation(
         )
     except ApiError as error:
         if error.code == "no_confirmed_profile":
-            await _set(database, job_id, status="needs_profile", code=error.code)
+            await _set(
+                database, user_id, job_id, status="needs_profile", code=error.code
+            )
         else:
-            await _set(database, job_id, status="failed", code=error.code)
+            await _set(database, user_id, job_id, status="failed", code=error.code)
         return
     if verdict.band in ASK_FIRST and not anyway:
         await _set(
-            database, job_id, status="needs_decision", band=verdict.band, code=None
+            database,
+            user_id,
+            job_id,
+            status="needs_decision",
+            band=verdict.band,
+            code=None,
         )
         return
-    await _set(database, job_id, step="kit", band=verdict.band)
+    await _set(database, user_id, job_id, step="kit", band=verdict.band)
     try:
         await kitting.generate_kit(
             user_id=user_id,
@@ -150,9 +167,9 @@ async def run_preparation(
             database=database,
         )
     except ApiError as error:
-        await _set(database, job_id, status="failed", code=error.code)
+        await _set(database, user_id, job_id, status="failed", code=error.code)
         return
-    await _set(database, job_id, status="ready", step="done", code=None)
+    await _set(database, user_id, job_id, status="ready", step="done", code=None)
 
 
 async def start_preparation(
@@ -215,6 +232,17 @@ async def start_preparation(
             and not parsed.anyway
         ):
             return _out(row)
+        running = await session.scalar(
+            select(func.count())
+            .select_from(Preparation)
+            .where(Preparation.user_id == user_id, Preparation.status == "running")
+        )
+        if (running or 0) >= MAX_RUNNING_PER_PERSON:
+            raise ApiError(
+                429,
+                "too_many_running",
+                "Wait for the jobs you started to finish getting ready.",
+            )
         if row is None:
             row = Preparation(user_id=user_id, job_id=wanted, track_id=track_id)
             session.add(row)

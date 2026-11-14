@@ -9,7 +9,7 @@ export const SETUP_TRACK_NAME = 'My job search'
 export const CURRENCIES = ['USD', 'KES', 'EUR', 'GBP'] as const
 export type Currency = (typeof CURRENCIES)[number]
 
-const MAX_SALARY = 10_000_000
+const MAX_SALARY = 2_000_000_000
 
 const ROLE_WORD =
   /\b(engineer|developer|designer|manager|lead|analyst|architect|specialist|consultant|scientist|officer|administrator|director|writer|marketer|accountant|recruiter|trainer|coordinator|assistant|programmer|founder)\b/i

@@ -98,6 +98,14 @@ describe('matches filter', () => {
     expect(list).toEqual(copy)
   })
 
+  it('treats a date it cannot read as the day it was found', () => {
+    const odd = [
+      m({ id: 'z', postedAt: 'not a date', foundAt: '2026-11-13T08:00:00Z' }),
+    ]
+    expect(filterMatches(odd, { ...NO_FILTERS, days: 3 }, NOW)).toHaveLength(1)
+    expect(sortMatches(odd, 'newest')).toHaveLength(1)
+  })
+
   it('lists the sources present, and says when filters narrow the list', () => {
     expect(sourcesIn(list)).toEqual(['himalayas', 'remotive'])
     expect(filtersActive(NO_FILTERS)).toBe(false)

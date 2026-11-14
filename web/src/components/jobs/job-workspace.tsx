@@ -12,6 +12,7 @@ import { jobsCopy, safeHref, sourceHost } from '#/lib/jobs-view'
 import { OPPORTUNITY_KINDS, isKind, kindLabel } from '#/lib/opportunity'
 import { getPreparation, startPreparation } from '#/lib/prepare-api'
 import type { Preparation } from '#/lib/prepare-api'
+import { prepareCopy } from '#/lib/prepare-view'
 
 class LoadError extends Error {
   readonly code: string
@@ -208,8 +209,6 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
     preparation?.status === 'running' ||
     (preparation === null && (start.isPending || prepared.isFetching))
   const trackId = preparation?.trackId ?? null
-  const ready = preparation?.status === 'ready'
-  const applying = job.stage !== 'saved' && job.stage !== 'preparing'
   const href = safeHref(job.sourceUrl)
   const host = sourceHost(job.sourceUrl)
   const documents =
@@ -273,7 +272,21 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
         </details>
       </header>
 
-      {prepared.isPending ? (
+      {prepared.isError ? (
+        <Problem
+          title="We could not check on this job"
+          body="Nothing was lost. Try again in a moment."
+        >
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={prepared.isFetching}
+            onClick={() => void prepared.refetch()}
+          >
+            {prepared.isFetching ? 'Trying…' : 'Try again'}
+          </button>
+        </Problem>
+      ) : prepared.isPending ? (
         <div
           aria-busy="true"
           aria-label="Checking on this job"
@@ -288,26 +301,36 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
           onAnyway={() => start.mutate({ anyway: true })}
           onSkip={() => skip.mutate()}
           skipping={skip.isPending}
+          busy={start.isPending}
         />
       )}
 
-      {!running && !prepared.isPending && preparation !== null ? (
+      {(startCode !== null && preparation !== null) || skip.isError ? (
+        <p role="alert" className="text-sm font-bold text-bad-ink">
+          {skip.isError
+            ? 'We could not remove that job. Nothing changed.'
+            : prepareCopy(startCode).body}
+        </p>
+      ) : null}
+
+      {!running && !prepared.isPending && !prepared.isError ? (
         <Section n={1} title="How well you fit">
           <FitStep jobId={jobId} kind={job.kind} trackId={trackId} />
         </Section>
       ) : null}
 
-      {ready ? (
+      {!running &&
+      !prepared.isPending &&
+      !prepared.isError &&
+      preparation?.status !== 'needs_decision' ? (
         <Section n={2} title={`Your ${documents}`}>
           <KitStep jobId={jobId} kind={job.kind} trackId={trackId} />
         </Section>
       ) : null}
 
-      {ready || applying ? (
-        <Section n={3} title="Apply and keep track">
-          <TrackStep job={job} />
-        </Section>
-      ) : null}
+      <Section n={3} title="Apply and keep track">
+        <TrackStep job={job} />
+      </Section>
     </div>
   )
 }

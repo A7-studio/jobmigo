@@ -29,6 +29,7 @@ export function TodayMatches() {
   const [view, setView] = useState<MatchState>('new')
   const [showSettings, setShowSettings] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [deciding, setDeciding] = useState(false)
   const [notice, setNotice] = useState('')
   const toastError = useErrorToast()
 
@@ -76,9 +77,9 @@ export function TodayMatches() {
   }
 
   async function decide(match: Match, state: 'new' | 'kept' | 'skipped') {
-    setBusy(true)
+    setDeciding(true)
     const result = await decideMatch(match.id, state)
-    setBusy(false)
+    setDeciding(false)
     if (!result.ok) {
       toastError(discoveryCopy(result.code).body)
       await refresh()
@@ -206,7 +207,7 @@ export function TodayMatches() {
       {matches.data && (
         <MatchesGrid
           matches={matches.data}
-          busy={running}
+          busy={deciding}
           decide={decide}
           emptyNote={
             view === 'new'

@@ -114,7 +114,7 @@ async def test_a_change_merges_over_what_is_stored(app: FastAPI) -> None:
         {"targetRoles": ["x" * 81]},
         {"targetRoles": "Flutter"},
         {"salaryFloor": -1, "currency": "USD"},
-        {"salaryFloor": 10_000_001, "currency": "USD"},
+        {"salaryFloor": 2_000_000_001, "currency": "USD"},
         {"salaryFloor": "100", "currency": "USD"},
         {"salaryFloor": 1.5, "currency": "USD"},
         {"salaryFloor": 1000},  # no currency
@@ -170,6 +170,23 @@ async def test_the_edge_bounds_are_accepted(app: FastAPI) -> None:
             },
         )
         assert ok.status_code == 200, ok.text
+
+
+async def test_a_salary_floor_in_a_big_currency_is_accepted_but_not_nonsense(
+    app: FastAPI,
+) -> None:
+    async with http(app) as client:
+        track = await make(client)
+        big = await patch(client, track, {"salaryFloor": 12_000_000, "currency": "KES"})
+        assert big.status_code == 200, big.text
+        top = await patch(
+            client, track, {"salaryFloor": 2_000_000_000, "currency": "KES"}
+        )
+        assert top.status_code == 200
+        over = await patch(
+            client, track, {"salaryFloor": 2_000_000_001, "currency": "KES"}
+        )
+        assert over.status_code == 422
 
 
 async def test_ownership_and_ids(app: FastAPI) -> None:
