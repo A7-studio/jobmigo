@@ -306,6 +306,11 @@ function BriefCard({
           onClick={onMake}
         />
       </div>
+      {working ? (
+        <p role="status" className="text-xs text-muted">
+          Writing the brief. This can take a minute.
+        </p>
+      ) : null}
       {brief === null ? (
         <p className="text-sm text-muted">
           A short brief from what the posting says, with the posting’s own words
@@ -463,6 +468,11 @@ function PersonCard({
             {drafting ? 'Writing…' : 'Write a message'}
             <span className="sr-only"> to {person.name}</span>
           </button>
+          {drafting ? (
+            <span role="status" className="text-xs text-muted">
+              Writing your message. This can take a minute.
+            </span>
+          ) : null}
         </div>
       ) : (
         <p className="text-xs text-muted">

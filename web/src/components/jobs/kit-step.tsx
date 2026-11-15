@@ -283,6 +283,10 @@ export function KitStep({
             <Link to="/profile" className={BTN_PRIMARY}>
               Go to your profile
             </Link>
+          ) : copy.action === 'plans' ? (
+            <Link to="/settings" hash="plan" className={BTN_PRIMARY}>
+              See the passes
+            </Link>
           ) : copy.action === 'reload' ? (
             <button
               type="button"
@@ -1053,6 +1057,15 @@ function ExportSection({
         <div role="alert" className="text-sm text-ink">
           <p className="font-bold">{refusal.title}</p>
           <p className="text-muted">{refusal.body}</p>
+          {refusal.action === 'plans' ? (
+            <Link
+              to="/settings"
+              hash="plan"
+              className="mt-2 inline-flex min-h-11 items-center font-bold text-accent-soft-ink underline"
+            >
+              See the passes
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </section>

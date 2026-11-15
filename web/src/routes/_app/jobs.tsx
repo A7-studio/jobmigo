@@ -121,8 +121,8 @@ function JobsPage() {
             Jobs
           </h1>
           <p className="mt-1.5 text-sm text-faint">
-            Jobs you add by link or by pasting the posting. Nothing here is
-            scored yet.
+            The jobs you kept from Today and the ones you added. Open one to see
+            how well you fit and to get your CV and letter.
           </p>
         </div>
         {!adding && (

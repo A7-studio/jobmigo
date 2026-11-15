@@ -12,7 +12,8 @@ import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -135,7 +136,13 @@ async def require_paid(
             raise PlanRequiredError
 
 
-class PassOut(BaseModel):
+class _Camel(BaseModel):
+    """Sent to the web app in camelCase, like every other engine answer."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+
+class PassOut(_Camel):
     plan: str
     until: datetime | None = None
 
@@ -206,7 +213,7 @@ async def grant_pass(
     return PassOut(plan=grant.plan, until=until)
 
 
-class UsageItem(BaseModel):
+class UsageItem(_Camel):
     workflow: str
     label: str
     used: int
@@ -216,7 +223,7 @@ class UsageItem(BaseModel):
     limit_whole: int
 
 
-class UsageOut(BaseModel):
+class UsageOut(_Camel):
     plan: str
     until: datetime | None = None
     month: str

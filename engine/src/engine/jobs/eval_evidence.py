@@ -66,7 +66,10 @@ def _short(text: str) -> str:
 def _span(start: str | None, end: str | None, current: bool) -> str:
     if not start and not end:
         return ""
-    return f" ({start or '?'}-{'present' if current else end or '?'})"
+    last = "present" if current else end
+    if not start:
+        return f" ({last})" if last else ""  # only when it ended, as for a degree
+    return f" ({start}-{last or '?'})"
 
 
 async def load_facts(

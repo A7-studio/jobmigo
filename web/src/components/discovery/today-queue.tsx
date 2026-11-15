@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { AddJob } from '#/components/jobs/add-job'
@@ -14,6 +14,14 @@ export function TodayQueue() {
   const guest = useGuest()
   const [reset, setReset] = useState(0)
   const [welcomed, setWelcomed] = useState(false)
+  const [showWelcome, setShowWelcome] = useState(false)
+
+  // The welcome note is for the first minute, while the first search runs.
+  useEffect(() => {
+    if (!showWelcome) return
+    const timer = window.setTimeout(() => setShowWelcome(false), 90_000)
+    return () => window.clearTimeout(timer)
+  }, [showWelcome])
 
   const tracks = useQuery({
     queryKey: ['tracks'],
@@ -28,9 +36,14 @@ export function TodayQueue() {
   return (
     <div className="mt-4 flex flex-col gap-4">
       {tracks.isSuccess && needsSetup(tracks.data) && !welcomed ? (
-        <SetupCard onDone={() => setWelcomed(true)} />
+        <SetupCard
+          onDone={() => {
+            setWelcomed(true)
+            setShowWelcome(true)
+          }}
+        />
       ) : null}
-      {welcomed ? (
+      {welcomed && showWelcome ? (
         <p
           role="status"
           className="rounded-2xl bg-good-bg p-4 text-sm font-semibold text-good-ink"

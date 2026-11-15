@@ -776,11 +776,12 @@ async def test_a_failed_run_is_not_retried_the_same_day_but_a_manual_one_does_no
         # Any hour will do: the test must not depend on what time it is when it runs.
         await connection.execute("update engine.discovery_setting set run_hour = 0")
         await connection.execute(
-            "insert into engine.discovery_run (user_id, trigger, status) "
-            "values ($1, 'manual', 'done')",
+            "insert into engine.discovery_run (user_id, trigger, status, started_at) "
+            "values ($1, 'manual', 'done', now() - interval '7 hours')",
             USER_A,
         )
-        assert await scheduler.tick(app.state.database) == 1  # manual did not count
+        # A manual search from long ago is not today's search.
+        assert await scheduler.tick(app.state.database) == 1
         await connection.execute("delete from engine.discovery_run")
         await connection.execute(
             "insert into engine.discovery_run (user_id, trigger, status) "
@@ -883,3 +884,43 @@ async def test_jobgether_reads_listings_for_kenya_and_africa() -> None:
     assert posting.location == "Africa, Kenya"
     assert posting.salary == "85000-105000 EUR"
     assert "Platform Engineer" in posting.html
+
+
+def test_a_job_open_only_to_other_places_is_set_aside_with_its_reason() -> None:
+    from engine.discovery.matching import outside_reach
+
+    mine = ["Nairobi, Kenya"]
+    assert (
+        outside_reach("United States", mine) == "Only open to people in United States"
+    )
+    assert outside_reach("Argentina, Aruba, Bahamas, Belize", mine) is not None
+    # Open to the person: anywhere, Africa, their country or city, or no location.
+    assert outside_reach("Worldwide", mine) is None
+    assert outside_reach("Anywhere", mine) is None
+    assert outside_reach("Europe, Africa, Kenya, Ghana", mine) is None
+    assert outside_reach("Nairobi", mine) is None
+    assert outside_reach("Remote", mine) is None
+    assert outside_reach(None, mine) is None
+    assert outside_reach("", mine) is None
+    # Without a place of their own there is no opinion either way.
+    assert outside_reach("United States", []) is None
+
+
+async def test_a_search_just_run_by_hand_is_todays_search(
+    app: FastAPI, db_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await setup_person(app, db_url)
+    monkeypatch.setattr(sources, "http_get", fake_get)
+    await turn_on_serpapi(app)
+    connection = await asyncpg.connect(db_url)
+    try:
+        await connection.execute("update engine.discovery_setting set run_hour = 0")
+        await connection.execute(
+            "insert into engine.discovery_run (user_id, trigger, status) "
+            "values ($1, 'manual', 'done')",
+            USER_A,
+        )
+    finally:
+        await connection.close()
+    # The search after setup (or Run now) just finished: no second one straight after.
+    assert await scheduler.tick(app.state.database) == 0

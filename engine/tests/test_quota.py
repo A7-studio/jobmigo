@@ -214,3 +214,28 @@ async def test_requests_at_the_same_time_cannot_all_use_the_last_of_the_allowanc
     )
     refused = [r for r in results if isinstance(r, QuotaReachedError)]
     assert len(fake.calls) == 1 and len(refused) == 5
+
+
+async def test_the_usage_route_speaks_camel_case_like_the_rest_of_the_engine(
+    db_url: str,
+) -> None:
+    from fastapi import FastAPI
+
+    from engine.config import Settings
+    from engine.main import create_app
+    from tests.conftest import TOKEN
+    from tests.test_cv_routes import USER_A, auth, http
+
+    await upgrade(db_url)
+    app: FastAPI = create_app(Settings(engine_token=TOKEN, database_url=db_url))
+    try:
+        async with http(app) as client:
+            response = await client.get("/internal/usage", headers=auth(USER_A))
+    finally:
+        await app.state.database.dispose()
+    assert response.status_code == 200
+    body = response.json()
+    assert body["plan"] == "free" and "until" in body
+    item = body["items"][0]
+    assert {"usedWhole", "limitWhole"} <= set(item)
+    assert "used_whole" not in item

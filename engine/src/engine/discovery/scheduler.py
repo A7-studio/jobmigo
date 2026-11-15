@@ -7,10 +7,10 @@ and the loop goes on.
 
 import asyncio
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.db import Database
@@ -22,6 +22,8 @@ log = logging.getLogger("engine")
 
 TICK_SECONDS = 600
 FIRST_TICK_SECONDS = 30
+# A finished manual search this recent stands in for the day's scheduled one.
+MANUAL_COUNTS_FOR = timedelta(hours=6)
 
 
 def is_due(
@@ -56,10 +58,19 @@ async def tick(
                     func.coalesce(DiscoverySetting.run_hour, DEFAULTS.run_hour),
                     # Any scheduled run today counts, failed or not: a run that keeps
                     # failing must not start again every ten minutes and spend searches.
+                    # A search the person started and that finished in the last few
+                    # hours is today's search too: the one after setup, or Run now.
                     select(func.max(DiscoveryRun.started_at))
                     .where(
                         DiscoveryRun.user_id == people.c.user_id,
-                        DiscoveryRun.trigger == "schedule",
+                        or_(
+                            DiscoveryRun.trigger == "schedule",
+                            and_(
+                                DiscoveryRun.trigger == "manual",
+                                DiscoveryRun.status == "done",
+                                DiscoveryRun.started_at >= now - MANUAL_COUNTS_FOR,
+                            ),
+                        ),
                     )
                     .scalar_subquery(),
                 )

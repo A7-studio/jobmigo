@@ -94,6 +94,53 @@ def _role_fit(title: str, roles: Sequence[str]) -> tuple[float, str | None]:
     return best, which
 
 
+# A location that says anyone can apply, or that includes Africa where Kenya is.
+_OPEN_PLACES = re.compile(
+    r"\b(?:worldwide|anywhere|global|globally|international|africa|african|emea|"
+    r"east africa|sub-saharan|any location|all countries|remote)\b",
+    re.I,
+)
+_PLACE_WORDS = re.compile(r"[^\W\d_]{3,}", re.UNICODE)
+# Words that are not places: a posting location of only these names no place at all.
+_NOT_PLACES = {
+    "remote",
+    "hybrid",
+    "onsite",
+    "site",
+    "office",
+    "only",
+    "work",
+    "from",
+    "home",
+}
+
+
+def outside_reach(location: str | None, mine: Sequence[str]) -> str | None:
+    """A sentence when the posting's own location leaves the person out.
+
+    The location a feed gives is a statement of who may apply. If it lists places and
+    none is where the person is (or Africa, or "anywhere"), the person cannot take the
+    job, so it is set aside with the reason, not shown as a match. No location, an open
+    one, or no place of the person's own gives no opinion.
+    """
+    where = (location or "").strip()
+    if not where or _OPEN_PLACES.search(where):
+        return None
+    wanted = {
+        w.casefold()
+        for place in mine
+        for w in _PLACE_WORDS.findall(place)
+        if w.casefold() not in _NOT_PLACES
+    }
+    if not wanted:
+        return None
+    named = {w.casefold() for w in _PLACE_WORDS.findall(where)} - _NOT_PLACES
+    if not named or named & wanted:
+        return None
+    short = where if len(where) <= 60 else where[:57].rstrip(", ") + "…"
+    return f"Only open to people in {short}"
+
+
 def score_for(
     posting: Posting, text: str, query: TrackQuery, extra: Sequence[str]
 ) -> Verdict | None:
@@ -140,7 +187,10 @@ def score_for(
         eligibility=query.eligibility,
         locations=query.locations,
     )
-    return Verdict(query.track_id, score, reasons, removal.reason if removal else None)
+    removed = removal.reason if removal else None
+    if removed is None:
+        removed = outside_reach(posting.location, query.locations)
+    return Verdict(query.track_id, score, reasons, removed)
 
 
 def best_verdict(

@@ -205,3 +205,26 @@ async def test_nobody_else_can_draft_edit_or_remove(app: FastAPI, db_url: str) -
             json={"kind": "spam", "channel": "email"},
         )
         assert bad.status_code == 422
+
+
+def test_fact_labels_the_model_writes_into_the_message_are_moved_to_sources() -> None:
+    from engine.research.outreach import DraftOutput
+
+    out = DraftOutput.model_validate(
+        {
+            "subject": "Hello",
+            "body": (
+                "Hi Maria, I cut close from 9 days to 5 (E1, E2) and hold CPA "
+                "Part II (D1). Best regards"
+            ),
+            "sources": ["E1"],
+        }
+    )
+    assert out.body == (
+        "Hi Maria, I cut close from 9 days to 5 and hold CPA Part II. Best regards"
+    )
+    assert out.sources == ["E1", "E2", "D1"]
+    clean = DraftOutput.model_validate(
+        {"body": "Hello, I like 3 things.", "sources": []}
+    )
+    assert clean.body == "Hello, I like 3 things."  # ordinary text is left alone

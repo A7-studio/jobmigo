@@ -155,7 +155,7 @@ export function checkQuestions(raw: string): QuestionsResult {
 type Copy = {
   title: string
   body: string
-  action: 'retry' | 'profile' | 'reload' | 'none'
+  action: 'retry' | 'profile' | 'reload' | 'plans' | 'none'
 }
 
 /** Calm wording for a writing or editing error code; never shows a code or a raw message. */
@@ -177,7 +177,7 @@ export function kitCopy(code: string): Copy {
       return {
         title: 'Downloads are part of a paid pass',
         body: 'You can read and edit your CV and letter here for free. A pass lets you download them as PDF or Word.',
-        action: 'none',
+        action: 'plans',
       }
     case 'quota_reached':
       return {

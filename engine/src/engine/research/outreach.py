@@ -13,7 +13,7 @@ import uuid
 from collections.abc import Sequence
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from engine.ai.config import Env
 from engine.ai.gateway import run_task
@@ -67,12 +67,32 @@ class DraftInput(BaseModel):
     facts: list[FactIn]
 
 
+# Fact labels such as E1 or S2, alone or in brackets like "(E1, E2)", that a model
+# sometimes writes into the message itself. They belong in `sources`, not in the text.
+_LABEL = r"[A-Z]\d{1,2}"
+_CITED = re.compile(
+    rf"\s*[(\[]\s*{_LABEL}(?:\s*[,;/&]\s*{_LABEL})*\s*[)\]]|\s+{_LABEL}(?=[\s.,;:!?]|$)"
+)
+
+
 class DraftOutput(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     subject: _Subject = None
     body: _Body
     sources: list[str] = Field(default_factory=list, max_length=20)
+
+    @model_validator(mode="after")
+    def _keep_labels_out_of_the_text(self) -> "DraftOutput":
+        found = re.findall(_LABEL, "".join(_CITED.findall(self.body)))
+        if found:
+            self.body = re.sub(r"[ \t]+", " ", _CITED.sub("", self.body)).strip()
+            known = list(self.sources)
+            self.sources = [
+                *known,
+                *(f for f in dict.fromkeys(found) if f not in known),
+            ][:20]
+        return self
 
 
 KIND_WORDS = {
