@@ -1,15 +1,28 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { BTN_PRIMARY_SM } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import { authClient } from '#/lib/auth-client'
 import { useErrorToast } from '#/lib/notifications'
+import { getUsage, planName } from '#/lib/usage-api'
 
 /** Take your data with you, or remove it all. Both only ever touch the signed-in person. */
 export function YourData() {
   const toastError = useErrorToast()
   const navigate = useNavigate()
   const [asking, setAsking] = useState(false)
+  const usage = useQuery({
+    queryKey: ['usage'],
+    queryFn: async () => {
+      const result = await getUsage()
+      if (!result.ok) throw new Error(result.code)
+      return result.data
+    },
+    retry: false,
+    staleTime: 15_000,
+  })
+  const pass = usage.data && usage.data.plan !== 'free' ? usage.data : null
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -101,6 +114,15 @@ export function YourData() {
             This deletes your CV, profile, jobs, documents and account for good.
             It cannot be undone.
           </p>
+          {pass ? (
+            <p className="text-sm font-bold text-bad-ink">
+              You are on the {planName(pass.plan)}
+              {pass.until
+                ? ` until ${new Date(pass.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+                : ''}
+              . The days left are lost, and are not refunded.
+            </p>
+          ) : null}
           <label className="flex flex-col gap-1 text-xs font-bold text-muted">
             Type delete to confirm
             <input

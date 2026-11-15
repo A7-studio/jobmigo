@@ -4,7 +4,7 @@ import { createAuthMiddleware } from 'better-auth/api'
 import { anonymous } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { getDb } from '#/server/db/client'
-import { linkGuest, sweepGuests } from '#/server/guests'
+import { linkGuest, startGuestSweeper, sweepGuests } from '#/server/guests'
 import {
   authAccount,
   authSession,
@@ -78,3 +78,5 @@ export const auth = betterAuth({
     tanstackStartCookies(),
   ],
 })
+
+startGuestSweeper()

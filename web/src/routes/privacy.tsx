@@ -55,6 +55,17 @@ function Privacy() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">People to contact</h2>
+        <p className="text-body">
+          When you ask for people to contact at a company, we send only the
+          company&apos;s name to Hunter, a contact-lookup service. It returns
+          work email addresses it found publicly. We keep the ones you ask for
+          with your job, show where each came from, and delete them with your
+          job or your account. We never send a message for you.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Your CV</h2>
         <p className="text-body">
           If you upload a CV (PDF or DOCX), we keep the file in private storage

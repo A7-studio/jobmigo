@@ -83,3 +83,33 @@ export async function sweepGuests(
   }
   return removed
 }
+
+const SWEEP_EVERY_MS = 15 * 60 * 1000
+
+/**
+ * Clear out old guests every quarter of an hour, so "deleted after one day" holds even
+ * when no new guest arrives. Each pass keeps going until nothing is left to remove.
+ * Started once per server process; never in tests.
+ */
+export function startGuestSweeper(): void {
+  const flag = globalThis as { __guestSweeper?: boolean }
+  if (
+    flag.__guestSweeper ||
+    process.env.VITEST ||
+    process.env.NODE_ENV === 'test'
+  ) {
+    return
+  }
+  flag.__guestSweeper = true
+  const pass = async () => {
+    try {
+      for (let round = 0; round < 50; round += 1) {
+        if ((await sweepGuests()) === 0) break
+      }
+    } catch {
+      // Tried again at the next turn of the timer.
+    }
+  }
+  void pass()
+  setInterval(() => void pass(), SWEEP_EVERY_MS).unref()
+}

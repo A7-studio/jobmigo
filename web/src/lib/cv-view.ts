@@ -101,6 +101,12 @@ export function copyFor(code: string): Copy {
         body: 'Save your CV as a PDF or DOCX and choose it again.',
         ...UPLOAD_ANOTHER,
       }
+    case 'cv_limit':
+      return {
+        title: 'You have enough CV files',
+        body: 'Delete one you no longer need, then upload this one.',
+        ...UPLOAD_ANOTHER,
+      }
     case 'cv_unreadable':
       return {
         title: 'We could not read text from this file',

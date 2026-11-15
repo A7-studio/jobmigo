@@ -13,9 +13,10 @@ from datetime import datetime
 from urllib.parse import unquote
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine import quota
 from engine.cv.extract import ExtractionError, Kind, detect_kind
 from engine.cv.limits import (
     DOWNLOAD_URL_SECONDS,
@@ -96,6 +97,10 @@ async def read_body(stream: AsyncIterator[bytes], declared: int | None) -> bytes
     return bytes(body)
 
 
+# CV files a person may keep at once, by plan.
+CV_FILES_BY_PLAN = {"free": 5, "week": 10, "pro": 20}
+
+
 async def upload_cv(
     *,
     user_id: uuid.UUID,
@@ -108,6 +113,17 @@ async def upload_cv(
     kind = detect_kind(data)
     if kind is None:
         raise ApiError(415, "cv_unsupported_type", "Upload a PDF or DOCX file.")
+    async with AsyncSession(database.engine) as session:
+        held = await session.scalar(
+            select(func.count()).select_from(CvFile).where(CvFile.user_id == user_id)
+        )
+        cap = CV_FILES_BY_PLAN.get(await quota.plan_of(session, user_id), 5)
+    if (held or 0) >= cap:
+        raise ApiError(
+            409,
+            "cv_limit",
+            f"You already have {held} CV files. Delete one you no longer need first.",
+        )
     try:
         text = await extract(data, kind)
     except ExtractionError as error:

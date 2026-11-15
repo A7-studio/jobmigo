@@ -466,3 +466,17 @@ async def test_a_cancelled_upload_leaves_no_stored_object(
     with pytest.raises(asyncio.CancelledError):
         await task
     assert store.objects == {}
+
+
+async def test_a_person_cannot_keep_more_cv_files_than_their_plan_allows(
+    stack: Stack, db_url: str
+) -> None:
+    app, store = stack
+    data = make_pdf(["Jane Doe", "Flutter engineer"])
+    async with http(app) as client:
+        for _ in range(5):
+            ok = await client.post("/internal/cv", content=data, headers=named())
+            assert ok.status_code == 201
+        sixth = await client.post("/internal/cv", content=data, headers=named())
+    assert sixth.status_code == 409 and sixth.json()["code"] == "cv_limit"
+    assert len(store.objects) == 5  # nothing was stored for the refused one
