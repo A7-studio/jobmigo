@@ -1,0 +1,134 @@
+import { NotFoundError, ValidationFailedError, toResult } from '../errors'
+import { requireUser } from '../identity'
+import type { AppUser } from '../identity'
+import { createOrder, fulfil, orderFor } from './orders'
+import type { Deps as OrderDeps } from './orders'
+import { initializePayment, signatureValid } from './paystack'
+import { productById } from '#/lib/pricing'
+
+const MAX_BODY = 64 * 1024
+
+export type BillingDeps = OrderDeps & {
+  requireUser?: (headers: Headers) => Promise<AppUser & { guest?: boolean }>
+  baseUrl?: string
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+const failure = (error: unknown) => {
+  const { status, code, message } = toResult(error)
+  return json({ code, message }, status)
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown>> {
+  const text = await request.text()
+  if (text.length > MAX_BODY) throw new ValidationFailedError()
+  try {
+    const value: unknown = JSON.parse(text)
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+      return value as Record<string, unknown>
+    }
+  } catch {
+    // falls through
+  }
+  throw new ValidationFailedError()
+}
+
+function baseUrl(deps: BillingDeps): string {
+  const env = deps.env ?? process.env
+  return (deps.baseUrl ?? env.PUBLIC_URL ?? env.BETTER_AUTH_URL ?? '').replace(
+    /\/$/,
+    '',
+  )
+}
+
+/** Start paying for a pass. Needs an account: a guest has nothing to attach it to. */
+export async function handleCheckout(
+  request: Request,
+  deps: BillingDeps = {},
+): Promise<Response> {
+  try {
+    const person = await (deps.requireUser ?? requireUser)(request.headers)
+    if (person.guest) {
+      return json(
+        { code: 'account_required', message: 'Create a free account first.' },
+        403,
+      )
+    }
+    const product = productById((await readJson(request)).product)
+    if (!product) throw new ValidationFailedError()
+    const base = baseUrl(deps)
+    if (!base.startsWith('http')) throw new ValidationFailedError()
+    const order = await createOrder(person, product, deps.db)
+    const { url } = await initializePayment(
+      {
+        email: person.email,
+        amountMinor: order.amountMinor,
+        currency: order.currency,
+        reference: order.reference,
+        callbackUrl: `${base}/billing/return`,
+      },
+      { fetchFn: deps.payFetch, env: deps.env },
+    )
+    return json({ url, reference: order.reference })
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/** The person is back from paying: check with Paystack, and give the pass if it is paid. */
+export async function handleConfirm(
+  request: Request,
+  deps: BillingDeps = {},
+): Promise<Response> {
+  try {
+    const person = await (deps.requireUser ?? requireUser)(request.headers)
+    const reference = (await readJson(request)).reference
+    if (typeof reference !== 'string' || reference.length > 80) {
+      throw new ValidationFailedError()
+    }
+    const order = await orderFor(reference, deps.db)
+    // Someone else's payment looks the same as one that does not exist.
+    if (!order || order.userId !== person.id) throw new NotFoundError()
+    return json({ status: await fulfil(reference, deps) })
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/** Paystack tells us a payment happened. Signed; anything else is refused. */
+export async function handleWebhook(
+  request: Request,
+  deps: BillingDeps = {},
+): Promise<Response> {
+  try {
+    const raw = await request.text()
+    if (raw.length > MAX_BODY) return json({ code: 'too_large' }, 413)
+    const header = request.headers.get('x-paystack-signature')
+    if (!signatureValid(raw, header, deps.env)) {
+      return json({ code: 'bad_signature' }, 401)
+    }
+    let event: { event?: unknown; data?: { reference?: unknown } }
+    try {
+      event = JSON.parse(raw) as typeof event
+    } catch {
+      return json({ ok: true })
+    }
+    const reference = event.data?.reference
+    if (event.event === 'charge.success' && typeof reference === 'string') {
+      await fulfil(reference, deps)
+    }
+    return json({ ok: true })
+  } catch (error) {
+    // A failure we want Paystack to try again after.
+    return failure(error)
+  }
+}

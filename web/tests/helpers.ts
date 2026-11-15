@@ -16,6 +16,7 @@ export async function resetData() {
   await db.execute(sql`delete from "user"`)
   await db.execute(sql`delete from auth_user`)
   await db.execute(sql`delete from waitlist_signup`)
+  await db.execute(sql`delete from payment_order`)
 }
 
 export async function closeDb() {

@@ -30,6 +30,7 @@ import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsub
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
 import { Route as AppAdminPassesRouteImport } from './routes/_app/admin.passes'
 import { Route as AppAdminTelegramRouteImport } from './routes/_app/admin.telegram'
+import { Route as AppBillingReturnRouteImport } from './routes/_app/billing.return'
 import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
 import { Route as ApiAccountIndexRouteImport } from './routes/api/account/index'
 import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
@@ -38,6 +39,9 @@ import { Route as ApiAdminPassesRouteImport } from './routes/api/admin/passes'
 import { Route as ApiAdminPlanCostRouteImport } from './routes/api/admin/plan-cost'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
+import { Route as ApiBillingConfirmRouteImport } from './routes/api/billing/confirm'
+import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
 import { Route as ApiDiscoveryRunRouteImport } from './routes/api/discovery/run'
@@ -182,6 +186,11 @@ const AppAdminTelegramRoute = AppAdminTelegramRouteImport.update({
   path: '/admin/telegram',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBillingReturnRoute = AppBillingReturnRouteImport.update({
+  id: '/billing/return',
+  path: '/billing/return',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppJobsJobIdRoute = AppJobsJobIdRouteImport.update({
   id: '/jobs_/$jobId',
   path: '/jobs/$jobId',
@@ -220,6 +229,21 @@ const ApiAdminTelegramSearchRoute = ApiAdminTelegramSearchRouteImport.update({
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
+  id: '/api/billing/checkout',
+  path: '/api/billing/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingConfirmRoute = ApiBillingConfirmRouteImport.update({
+  id: '/api/billing/confirm',
+  path: '/api/billing/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
+  id: '/api/billing/webhook',
+  path: '/api/billing/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCvIndexRoute = ApiCvIndexRouteImport.update({
@@ -448,6 +472,7 @@ export interface FileRoutesByFullPath {
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
+  '/billing/return': typeof AppBillingReturnRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
@@ -455,6 +480,9 @@ export interface FileRoutesByFullPath {
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
@@ -517,6 +545,7 @@ export interface FileRoutesByTo {
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
+  '/billing/return': typeof AppBillingReturnRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
@@ -524,6 +553,9 @@ export interface FileRoutesByTo {
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
@@ -588,6 +620,7 @@ export interface FileRoutesById {
   '/_app/admin/ai': typeof AppAdminAiRoute
   '/_app/admin/passes': typeof AppAdminPassesRoute
   '/_app/admin/telegram': typeof AppAdminTelegramRoute
+  '/_app/billing/return': typeof AppBillingReturnRoute
   '/_app/jobs_/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
@@ -595,6 +628,9 @@ export interface FileRoutesById {
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/api/billing/checkout': typeof ApiBillingCheckoutRoute
+  '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
@@ -659,6 +695,7 @@ export interface FileRouteTypes {
     | '/admin/ai'
     | '/admin/passes'
     | '/admin/telegram'
+    | '/billing/return'
     | '/jobs/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-usage'
@@ -666,6 +703,9 @@ export interface FileRouteTypes {
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
+    | '/api/billing/checkout'
+    | '/api/billing/confirm'
+    | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
     | '/api/jobs/fetch'
@@ -728,6 +768,7 @@ export interface FileRouteTypes {
     | '/admin/ai'
     | '/admin/passes'
     | '/admin/telegram'
+    | '/billing/return'
     | '/jobs/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-usage'
@@ -735,6 +776,9 @@ export interface FileRouteTypes {
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
+    | '/api/billing/checkout'
+    | '/api/billing/confirm'
+    | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
     | '/api/jobs/fetch'
@@ -798,6 +842,7 @@ export interface FileRouteTypes {
     | '/_app/admin/ai'
     | '/_app/admin/passes'
     | '/_app/admin/telegram'
+    | '/_app/billing/return'
     | '/_app/jobs_/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-usage'
@@ -805,6 +850,9 @@ export interface FileRouteTypes {
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
     | '/api/auth/$'
+    | '/api/billing/checkout'
+    | '/api/billing/confirm'
+    | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
     | '/api/jobs/fetch'
@@ -866,6 +914,9 @@ export interface RootRouteChildren {
   ApiAdminPlanCostRoute: typeof ApiAdminPlanCostRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
+  ApiBillingConfirmRoute: typeof ApiBillingConfirmRoute
+  ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
   ApiJobsFetchRoute: typeof ApiJobsFetchRoute
@@ -1057,6 +1108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminTelegramRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/billing/return': {
+      id: '/_app/billing/return'
+      path: '/billing/return'
+      fullPath: '/billing/return'
+      preLoaderRoute: typeof AppBillingReturnRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/jobs_/$jobId': {
       id: '/_app/jobs_/$jobId'
       path: '/jobs/$jobId'
@@ -1111,6 +1169,27 @@ declare module '@tanstack/react-router' {
       path: '/api/auth/$'
       fullPath: '/api/auth/$'
       preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/checkout': {
+      id: '/api/billing/checkout'
+      path: '/api/billing/checkout'
+      fullPath: '/api/billing/checkout'
+      preLoaderRoute: typeof ApiBillingCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/confirm': {
+      id: '/api/billing/confirm'
+      path: '/api/billing/confirm'
+      fullPath: '/api/billing/confirm'
+      preLoaderRoute: typeof ApiBillingConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/webhook': {
+      id: '/api/billing/webhook'
+      path: '/api/billing/webhook'
+      fullPath: '/api/billing/webhook'
+      preLoaderRoute: typeof ApiBillingWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cv/': {
@@ -1399,6 +1478,7 @@ interface AppRouteChildren {
   AppAdminAiRoute: typeof AppAdminAiRoute
   AppAdminPassesRoute: typeof AppAdminPassesRoute
   AppAdminTelegramRoute: typeof AppAdminTelegramRoute
+  AppBillingReturnRoute: typeof AppBillingReturnRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
 }
 
@@ -1412,6 +1492,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminAiRoute: AppAdminAiRoute,
   AppAdminPassesRoute: AppAdminPassesRoute,
   AppAdminTelegramRoute: AppAdminTelegramRoute,
+  AppBillingReturnRoute: AppBillingReturnRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
 }
 
@@ -1436,6 +1517,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPlanCostRoute: ApiAdminPlanCostRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
+  ApiBillingConfirmRoute: ApiBillingConfirmRoute,
+  ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
   ApiJobsFetchRoute: ApiJobsFetchRoute,

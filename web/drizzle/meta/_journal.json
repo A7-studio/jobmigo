@@ -36,6 +36,13 @@
       "when": 1794678156822,
       "tag": "0004_famous_scarlet_witch",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794733320060,
+      "tag": "0005_freezing_wither",
+      "breakpoints": true
     }
   ]
 }

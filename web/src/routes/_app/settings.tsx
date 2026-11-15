@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BuyPass } from '#/components/BuyPass'
 import { UsageCard } from '#/components/UsageCard'
 import { YourData } from '#/components/YourData'
 import { useMe } from '#/lib/useMe'
@@ -123,6 +124,8 @@ function Settings() {
           ) : null}
         </section>
       ) : null}
+
+      <BuyPass />
 
       <UsageCard />
 

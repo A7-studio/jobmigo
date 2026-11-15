@@ -1,0 +1,140 @@
+import { randomBytes } from 'node:crypto'
+import { and, eq, isNull, lt, or } from 'drizzle-orm'
+import { getDb } from '../db/client'
+import type { Db } from '../db/client'
+import { paymentOrder } from '../db/schema'
+import { callEngine } from '../engine/client'
+import type { EngineCall } from '../engine/client'
+import { logger } from '../logger'
+import { amountMinor } from '#/lib/pricing'
+import type { Product } from '#/lib/pricing'
+import { verifyPayment } from './paystack'
+
+export type Order = typeof paymentOrder.$inferSelect
+export type Deps = {
+  db?: Db
+  fetchFn?: EngineCall['fetchFn']
+  env?: EngineCall['env']
+  /** Paystack's fetch, separate from the engine's so each can be faked. */
+  payFetch?: (input: string, init: RequestInit) => Promise<Response>
+}
+
+export type Outcome = 'granted' | 'paid' | 'pending' | 'failed' | 'unknown'
+
+const CURRENCY = 'KES'
+// A claimed payment whose grant did not finish is tried again after this long.
+const RETRY_AFTER_MS = 2 * 60 * 1000
+
+export async function createOrder(
+  person: { id: string; email: string },
+  product: Product,
+  db: Db = getDb(),
+): Promise<Order> {
+  const reference = `jm_${randomBytes(12).toString('hex')}`
+  const [row] = await db
+    .insert(paymentOrder)
+    .values({
+      userId: person.id,
+      email: person.email,
+      product: product.id,
+      plan: product.plan,
+      days: product.days,
+      amountMinor: amountMinor(product),
+      currency: CURRENCY,
+      reference,
+    })
+    .returning()
+  return row
+}
+
+export async function orderFor(
+  reference: string,
+  db: Db = getDb(),
+): Promise<Order | undefined> {
+  const rows = await db
+    .select()
+    .from(paymentOrder)
+    .where(eq(paymentOrder.reference, reference))
+  return rows.at(0)
+}
+
+async function grant(order: Order, deps: Deps): Promise<boolean> {
+  try {
+    await callEngine(`/internal/admin/pass/${order.userId}`, {
+      userId: order.userId,
+      method: 'PUT',
+      body: { plan: order.plan, days: order.days },
+      fetchFn: deps.fetchFn,
+      env: deps.env,
+    })
+    return true
+  } catch (error) {
+    // The money is taken and recorded as paid; staff can see it and fix it by hand.
+    logger.warn('pass grant failed after payment', {
+      orderId: order.id,
+      error: error instanceof Error ? error.name : 'unknown',
+    })
+    return false
+  }
+}
+
+/**
+ * Turn a payment into a pass, once. Asks Paystack what really happened, checks the amount
+ * and currency against our own order, claims the order so two calls (the webhook and the
+ * person coming back) cannot both grant, then gives the pass.
+ */
+export async function fulfil(
+  reference: string,
+  deps: Deps = {},
+): Promise<Outcome> {
+  const db = deps.db ?? getDb()
+  const order = await orderFor(reference, db)
+  if (!order) return 'unknown'
+  if (order.status === 'granted') return 'granted'
+  if (order.status === 'failed') return 'failed'
+
+  const seen = await verifyPayment(reference, {
+    fetchFn: deps.payFetch,
+    env: deps.env,
+  })
+  if (seen.status !== 'success') return 'pending'
+  if (
+    seen.reference !== order.reference ||
+    seen.amountMinor !== order.amountMinor ||
+    seen.currency !== order.currency
+  ) {
+    await db
+      .update(paymentOrder)
+      .set({ status: 'failed' })
+      .where(eq(paymentOrder.id, order.id))
+    logger.warn('payment did not match its order', { orderId: order.id })
+    return 'failed'
+  }
+
+  const stale = new Date(Date.now() - RETRY_AFTER_MS)
+  const claimed = await db
+    .update(paymentOrder)
+    .set({ status: 'paid', paidAt: new Date(), providerId: seen.providerId })
+    .where(
+      and(
+        eq(paymentOrder.id, order.id),
+        or(
+          eq(paymentOrder.status, 'pending'),
+          and(
+            eq(paymentOrder.status, 'paid'),
+            isNull(paymentOrder.grantedAt),
+            lt(paymentOrder.paidAt, stale),
+          ),
+        ),
+      ),
+    )
+    .returning()
+  const mine = claimed.at(0)
+  if (!mine) return 'paid' // someone else is giving the pass right now
+  if (!(await grant(mine, deps))) return 'paid'
+  await db
+    .update(paymentOrder)
+    .set({ status: 'granted', grantedAt: new Date() })
+    .where(eq(paymentOrder.id, mine.id))
+  return 'granted'
+}

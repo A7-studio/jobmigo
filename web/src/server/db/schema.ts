@@ -185,3 +185,36 @@ export const waitlistSignup = pgTable(
     index('waitlist_signup_token_hash_idx').on(t.tokenHash),
   ],
 )
+
+// Payments (feature 40) -----------------------------------------------------
+
+/**
+ * One purchase of a pass. Kept as a financial record: it has no link to the user row, so
+ * deleting an account leaves the amounts and dates and nothing else about the person.
+ */
+export const paymentOrder = pgTable(
+  'payment_order',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull(),
+    email: text('email').notNull(),
+    product: text('product').notNull(),
+    plan: text('plan').notNull(),
+    days: integer('days').notNull(),
+    amountMinor: integer('amount_minor').notNull(),
+    currency: text('currency').notNull(),
+    reference: text('reference').notNull().unique(),
+    status: text('status').notNull().default('pending'),
+    providerId: text('provider_id'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    grantedAt: timestamp('granted_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      'ck_payment_order_status',
+      sql`${t.status} in ('pending', 'paid', 'granted', 'failed')`,
+    ),
+    index('payment_order_user_idx').on(t.userId),
+  ],
+)

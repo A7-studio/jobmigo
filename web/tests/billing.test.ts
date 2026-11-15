@@ -1,0 +1,258 @@
+import { createHmac } from 'node:crypto'
+import { eq } from 'drizzle-orm'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { getDb } from '#/server/db/client'
+import { paymentOrder } from '#/server/db/schema'
+import {
+  handleCheckout,
+  handleConfirm,
+  handleWebhook,
+} from '#/server/billing/http'
+import { createOrder, fulfil } from '#/server/billing/orders'
+import { signatureValid } from '#/server/billing/paystack'
+import { PRODUCTS } from '#/lib/pricing'
+import { closeDb, resetData } from './helpers'
+
+const db = getDb()
+const SECRET = 'sk_test_unit_secret'
+const TOKEN = 'a-very-secret-engine-token-of-sufficient-length'
+const env = {
+  PAYSTACK_SECRET_KEY: SECRET,
+  ENGINE_URL: 'http://engine.test:8000',
+  ENGINE_TOKEN: TOKEN,
+  PUBLIC_URL: 'https://jobmigo.test',
+}
+const PERSON = {
+  id: '3f2b8c1e-7d4a-4c19-9a55-0b6f1d2e3a44',
+  email: 'ada@example.com',
+}
+const asPerson =
+  (guest = false) =>
+  async () =>
+    ({ ...PERSON, guest }) as never
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status })
+const sign = (raw: string) =>
+  createHmac('sha512', SECRET).update(raw).digest('hex')
+
+const week = PRODUCTS[0]
+const paid = (order: { reference: string; amountMinor: number }, over = {}) =>
+  reply({
+    status: true,
+    data: {
+      status: 'success',
+      reference: order.reference,
+      amount: order.amountMinor,
+      currency: 'KES',
+      id: 987,
+      ...over,
+    },
+  })
+
+beforeEach(resetData)
+afterAll(closeDb)
+
+describe('webhook signature', () => {
+  it('accepts the right signature and nothing else', () => {
+    const raw = '{"event":"charge.success"}'
+    expect(signatureValid(raw, sign(raw), env)).toBe(true)
+    expect(signatureValid(raw, sign(raw + ' '), env)).toBe(false)
+    expect(signatureValid(raw, null, env)).toBe(false)
+    expect(signatureValid(raw, 'abc', env)).toBe(false)
+  })
+})
+
+describe('checkout', () => {
+  it('refuses a guest', async () => {
+    const response = await handleCheckout(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ product: 'pro30' }),
+      }),
+      { env, requireUser: asPerson(true), payFetch: vi.fn() },
+    )
+    expect(response.status).toBe(403)
+  })
+
+  it('refuses a product we do not sell and a price the client picked', async () => {
+    const payFetch = vi.fn()
+    for (const body of [{ product: 'gold' }, { kes: 1, product: 'x' }, {}]) {
+      const response = await handleCheckout(
+        new Request('http://x.test', {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+        { env, requireUser: asPerson(), payFetch },
+      )
+      expect(response.status).toBe(422)
+    }
+    expect(payFetch).not.toHaveBeenCalled()
+  })
+
+  it('charges our price, in cents, and keeps the order', async () => {
+    const payFetch = vi.fn(async (_url: string, _init: RequestInit) =>
+      reply({
+        status: true,
+        data: { authorization_url: 'https://checkout.paystack.com/abc' },
+      }),
+    )
+    const response = await handleCheckout(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ product: 'pro30', amount: 1 }),
+      }),
+      { env, requireUser: asPerson(), payFetch, db },
+    )
+    expect(response.status).toBe(200)
+    const sent = JSON.parse(String(payFetch.mock.calls[0][1].body))
+    expect(sent).toMatchObject({
+      amount: 69900,
+      currency: 'KES',
+      email: PERSON.email,
+      callback_url: 'https://jobmigo.test/billing/return',
+    })
+    const rows = await db.select().from(paymentOrder)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ status: 'pending', plan: 'pro', days: 30 })
+    expect(sent.reference).toBe(rows[0].reference)
+  })
+
+  it('says payments are not on when no key is set', async () => {
+    const response = await handleCheckout(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ product: 'pro30' }),
+      }),
+      { env: { ...env, PAYSTACK_SECRET_KEY: '' }, requireUser: asPerson(), db },
+    )
+    expect(response.status).toBe(503)
+    expect(await response.json()).toMatchObject({
+      code: 'billing_not_configured',
+    })
+  })
+})
+
+describe('turning a payment into a pass', () => {
+  it('gives the pass once, however many times it is told', async () => {
+    const order = await createOrder(PERSON, week, db)
+    const fetchFn = vi.fn(async (_url: string, _init: RequestInit) =>
+      reply({ plan: 'week', until: null }),
+    )
+    const payFetch = vi.fn(async () => paid(order))
+    const deps = { db, env, fetchFn, payFetch }
+    expect(await fulfil(order.reference, deps)).toBe('granted')
+    expect(await fulfil(order.reference, deps)).toBe('granted')
+    await Promise.all([
+      fulfil(order.reference, deps),
+      fulfil(order.reference, deps),
+    ])
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    const put = fetchFn.mock.calls[0]
+    expect(String(put[0])).toContain(`/internal/admin/pass/${PERSON.id}`)
+    expect(JSON.parse(String(put[1].body))).toEqual({ plan: 'week', days: 7 })
+  })
+
+  it('gives nothing when the amount or currency is not ours', async () => {
+    for (const over of [{ amount: 100 }, { currency: 'USD' }]) {
+      const order = await createOrder(PERSON, week, db)
+      const fetchFn = vi.fn()
+      const outcome = await fulfil(order.reference, {
+        db,
+        env,
+        fetchFn,
+        payFetch: async () => paid(order, over),
+      })
+      expect(outcome).toBe('failed')
+      expect(fetchFn).not.toHaveBeenCalled()
+    }
+  })
+
+  it('waits while Paystack says the payment is not done', async () => {
+    const order = await createOrder(PERSON, week, db)
+    const fetchFn = vi.fn()
+    const outcome = await fulfil(order.reference, {
+      db,
+      env,
+      fetchFn,
+      payFetch: async () => paid(order, { status: 'abandoned' }),
+    })
+    expect(outcome).toBe('pending')
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('keeps a paid order for a person to see when the pass could not be given', async () => {
+    const order = await createOrder(PERSON, week, db)
+    const outcome = await fulfil(order.reference, {
+      db,
+      env,
+      fetchFn: async () => reply({ code: 'boom' }, 500),
+      payFetch: async () => paid(order),
+    })
+    expect(outcome).toBe('paid')
+    const [row] = await db
+      .select()
+      .from(paymentOrder)
+      .where(eq(paymentOrder.id, order.id))
+    expect(row).toMatchObject({ status: 'paid', grantedAt: null })
+  })
+
+  it('knows nothing about a reference it did not make', async () => {
+    expect(await fulfil('jm_nope', { db, env })).toBe('unknown')
+  })
+})
+
+describe('confirm and webhook', () => {
+  it("never shows or confirms someone else's payment", async () => {
+    const order = await createOrder(
+      { id: '9f2b8c1e-7d4a-4c19-9a55-0b6f1d2e3a99', email: 'b@example.com' },
+      week,
+      db,
+    )
+    const response = await handleConfirm(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ reference: order.reference }),
+      }),
+      { env, requireUser: asPerson(), db, payFetch: vi.fn() },
+    )
+    expect(response.status).toBe(404)
+  })
+
+  it('refuses an unsigned or wrongly signed webhook', async () => {
+    const raw = JSON.stringify({
+      event: 'charge.success',
+      data: { reference: 'jm_x' },
+    })
+    for (const headers of [
+      {} as Record<string, string>,
+      { 'x-paystack-signature': 'deadbeef' },
+    ]) {
+      const response = await handleWebhook(
+        new Request('http://x.test', { method: 'POST', body: raw, headers }),
+        { env, db },
+      )
+      expect(response.status).toBe(401)
+    }
+  })
+
+  it('gives the pass on a signed charge.success, after checking with Paystack', async () => {
+    const order = await createOrder(PERSON, week, db)
+    const raw = JSON.stringify({
+      event: 'charge.success',
+      data: { reference: order.reference },
+    })
+    const fetchFn = vi.fn(async (_url: string, _init: RequestInit) =>
+      reply({ plan: 'week', until: null }),
+    )
+    const response = await handleWebhook(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: raw,
+        headers: { 'x-paystack-signature': sign(raw) },
+      }),
+      { env, db, fetchFn, payFetch: async () => paid(order) },
+    )
+    expect(response.status).toBe(200)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+})
