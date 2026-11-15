@@ -55,7 +55,7 @@ const TIERS = [
     note: 'About KES 19 a day. Saves about KES 400',
     points: [
       'The same allowance as 30 days',
-      'It renews each month for 3 months',
+      'The allowance renews every 30 days',
       '60 fit checks and 30 CVs a month',
       '20 messages a month to people at the company',
     ],

@@ -6,14 +6,16 @@ response and cache the validated output. Prompts, inputs and outputs are never
 logged and never written to the ledger.
 """
 
+import asyncio
 import hashlib
 import json
 import logging
 import time
 import uuid
+import weakref
 from dataclasses import dataclass
 from decimal import Decimal
-from typing import Any
+from typing import Any, ClassVar
 
 from pydantic import BaseModel, ValidationError
 from sqlalchemy import func, select, update
@@ -169,6 +171,48 @@ async def _store(
         )
 
 
+class _Slot:
+    """One request's claim on a person's allowance while its model call is running.
+
+    The ledger row is written only after the answer comes back, so without this a burst
+    of parallel requests could all read "allowance left" and all run. A claim counts
+    against the limit until the request finishes. Calls still run side by side.
+    """
+
+    _pending: ClassVar[dict[tuple[uuid.UUID, str], int]] = {}
+    _locks: ClassVar[
+        weakref.WeakValueDictionary[tuple[uuid.UUID, str], asyncio.Lock]
+    ] = weakref.WeakValueDictionary()
+
+    def __init__(self, user_id: uuid.UUID, workflow: str) -> None:
+        self.key = (user_id, workflow)
+        self.taken = False
+
+    async def take(self, database: Database) -> None:
+        lock = self._locks.get(self.key)
+        if lock is None:
+            lock = self._locks[self.key] = asyncio.Lock()
+        async with lock:
+            await quota.check(
+                database,
+                self.key[0],
+                self.key[1],
+                pending=self._pending.get(self.key, 0),
+            )
+            self._pending[self.key] = self._pending.get(self.key, 0) + 1
+            self.taken = True
+
+    def release(self) -> None:
+        if not self.taken:
+            return
+        self.taken = False
+        left = self._pending.get(self.key, 1) - 1
+        if left > 0:
+            self._pending[self.key] = left
+        else:
+            self._pending.pop(self.key, None)
+
+
 async def run_task[I: BaseModel, O: BaseModel](
     task: AiTask[I, O],
     raw_input: object,
@@ -177,6 +221,31 @@ async def run_task[I: BaseModel, O: BaseModel](
     database: Database,
     env: Env | None = None,
     provider: AiProvider | None = None,
+) -> RunResult[O]:
+    slot = _Slot(user_id, task.workflow)
+    try:
+        return await _run_task(
+            task,
+            raw_input,
+            user_id=user_id,
+            database=database,
+            env=env,
+            provider=provider,
+            slot=slot,
+        )
+    finally:
+        slot.release()
+
+
+async def _run_task[I: BaseModel, O: BaseModel](
+    task: AiTask[I, O],
+    raw_input: object,
+    *,
+    user_id: uuid.UUID,
+    database: Database,
+    env: Env | None = None,
+    provider: AiProvider | None = None,
+    slot: _Slot,
 ) -> RunResult[O]:
     started = time.monotonic()
 
@@ -238,7 +307,7 @@ async def run_task[I: BaseModel, O: BaseModel](
                 return RunResult(hit, True, task.prompt_version, event_id)
 
     # A fresh answer is about to cost something: is there allowance left this month?
-    await quota.check(database, user_id, task.workflow)
+    await slot.take(database)
 
     adapter = provider or create_provider(setting, env)
     system = f"{task.system}\n\n{_JSON_INSTRUCTION}"

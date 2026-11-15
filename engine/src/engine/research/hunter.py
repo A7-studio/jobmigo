@@ -13,6 +13,8 @@ from urllib.parse import quote
 
 from engine.discovery.sources import FeedError, Getter
 
+# Each person gets a share, so one account cannot use everyone's credits.
+PER_PERSON = {"free": 3, "week": 8, "pro": 15}
 HUNTER_MONTHLY_LIMIT = 40  # of a 50-credit free plan, so a slip never costs
 MAX_FOUND = 8
 MIN_CONFIDENCE = 50

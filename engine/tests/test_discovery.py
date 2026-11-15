@@ -773,6 +773,8 @@ async def test_a_failed_run_is_not_retried_the_same_day_but_a_manual_one_does_no
     await turn_on_serpapi(app)  # settings row with no feeds: nothing leaves the machine
     connection = await asyncpg.connect(db_url)
     try:
+        # Any hour will do: the test must not depend on what time it is when it runs.
+        await connection.execute("update engine.discovery_setting set run_hour = 0")
         await connection.execute(
             "insert into engine.discovery_run (user_id, trigger, status) "
             "values ($1, 'manual', 'done')",

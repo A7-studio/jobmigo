@@ -8,6 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine import quota
 from engine.ai.config import Env
 from engine.ai.provider import AiProvider
 from engine.cv.service import not_found
@@ -276,8 +277,12 @@ async def find_contacts(
     async with AsyncSession(database.engine) as session:
         job = await _job(session, user_id, job_id)
         company, wanted = job.company, job.id
-        used = max(await _used(session, user_id), await _used(session, EVERYONE))
-        if used >= hunter.HUNTER_MONTHLY_LIMIT:
+        mine = await _used(session, user_id)
+        used = max(mine, await _used(session, EVERYONE))
+        share = hunter.PER_PERSON.get(
+            await quota.plan_of(session, user_id), hunter.PER_PERSON["free"]
+        )
+        if used >= hunter.HUNTER_MONTHLY_LIMIT or mine >= share:
             raise ApiError(
                 429, "limit_reached", "This month's contact lookups are used."
             )

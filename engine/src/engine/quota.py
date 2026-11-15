@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.ai.errors import PlanRequiredError, QuotaReachedError
 from engine.db import Database
+from engine.errors import ApiError
 from engine.models import Entitlement, UsageEvent
 
 # Model calls a month, by the kind of work (the ledger's `workflow`).
@@ -59,12 +60,37 @@ async def plan_of(
     return row.plan
 
 
+PERIOD = timedelta(days=30)
+
+
+async def period_start(
+    session: AsyncSession, user_id: uuid.UUID, now: datetime | None = None
+) -> datetime:
+    """When this allowance period began.
+
+    The free plan counts the calendar month. A pass counts from the day it was given,
+    in 30-day periods: a 7 or 30-day pass is one period and a 90-day pass is three, so
+    a pass never gets a second allowance because the 1st came, and use before the pass
+    does not count against it.
+    """
+    moment = (now or datetime.now(UTC)).astimezone(UTC)
+    plan = await plan_of(session, user_id, moment)
+    row = await session.get(Entitlement, user_id)
+    if plan == "free" or row is None:
+        return month_start(moment)
+    given = row.updated_at.astimezone(UTC)
+    if given > moment:
+        return given
+    return given + PERIOD * ((moment - given) // PERIOD)
+
+
 async def used(
     session: AsyncSession,
     user_id: uuid.UUID,
     workflow: str,
     now: datetime | None = None,
 ) -> int:
+    since = await period_start(session, user_id, now)
     count = await session.scalar(
         select(func.count())
         .select_from(UsageEvent)
@@ -73,7 +99,7 @@ async def used(
             UsageEvent.workflow == workflow,
             UsageEvent.cache_hit.is_(False),
             UsageEvent.outcome == "ok",
-            UsageEvent.created_at >= month_start(now),
+            UsageEvent.created_at >= since,
         )
     )
     return count or 0
@@ -84,13 +110,19 @@ async def check(
     user_id: uuid.UUID,
     workflow: str,
     now: datetime | None = None,
+    *,
+    pending: int = 0,
 ) -> None:
-    """Raise `quota_reached` when this month's allowance for this work is used."""
+    """Raise `quota_reached` when the allowance for this work is used.
+
+    `pending` is how many calls of this kind are running right now and not yet written
+    to the ledger.
+    """
     async with AsyncSession(database.engine) as session:
         limit = PLANS[await plan_of(session, user_id, now)].get(workflow)
         if limit is None:
             return
-        if await used(session, user_id, workflow, now) >= limit:
+        if await used(session, user_id, workflow, now) + pending >= limit:
             raise QuotaReachedError
 
 
@@ -114,6 +146,10 @@ class GrantIn(BaseModel):
     days: int = Field(default=30, ge=1, le=400)
 
 
+def plan_rank(plan: str) -> int:
+    return {"free": 0, "week": 1, "pro": 2}.get(plan, 0)
+
+
 async def current_pass(database: Database, user_id: uuid.UUID) -> PassOut:
     """The plan a person is on now, and when it ends."""
     async with AsyncSession(database.engine) as session:
@@ -132,26 +168,41 @@ async def grant_pass(
     """Give a person a pass. Granting the plan they are already on adds to its end."""
     moment = now or datetime.now(UTC)
     async with AsyncSession(database.engine) as session, session.begin():
-        row = await session.get(Entitlement, user_id)
+        row = await session.scalar(
+            select(Entitlement).where(Entitlement.user_id == user_id).with_for_update()
+        )
         if grant.plan == "free":
             if row is not None:
                 await session.delete(row)
             return PassOut(plan="free", until=None)
-        start = moment
-        if (
+        running = (
             row is not None
-            and row.plan == grant.plan
-            and row.until is not None
-            and row.until > moment
-        ):
+            and plan_rank(row.plan) > 0
+            and (row.until is None or row.until > moment)
+        )
+        if running and row is not None and plan_rank(grant.plan) < plan_rank(row.plan):
+            raise ApiError(
+                409,
+                "pass_running",
+                f"They are on a {row.plan} pass that is still running. End it first "
+                "if you want to give them a smaller one.",
+            )
+        start = moment
+        if running and row is not None and row.plan == grant.plan and row.until:
             start = row.until
         until = start + timedelta(days=grant.days)
         if row is None:
-            session.add(Entitlement(user_id=user_id, plan=grant.plan, until=until))
+            session.add(
+                Entitlement(
+                    user_id=user_id, plan=grant.plan, until=until, updated_at=moment
+                )
+            )
         else:
             row.plan = grant.plan
             row.until = until
-            row.updated_at = moment
+            # The same pass extended keeps its start; a different one starts now.
+            if not (running and row.plan == grant.plan and start != moment):
+                row.updated_at = moment
     return PassOut(plan=grant.plan, until=until)
 
 
@@ -178,6 +229,7 @@ async def report(database: Database, user_id: uuid.UUID) -> UsageOut:
         plan = await plan_of(session, user_id)
         row = await session.get(Entitlement, user_id)
         until = row.until if row is not None and plan != "free" else None
+        since = await period_start(session, user_id)
         items: list[UsageItem] = []
         for workflow, limit in PLANS[plan].items():
             label, per = LABELS[workflow]
@@ -192,6 +244,4 @@ async def report(database: Database, user_id: uuid.UUID) -> UsageOut:
                     limit_whole=limit // per,
                 )
             )
-    return UsageOut(
-        plan=plan, until=until, month=month_start().strftime("%Y-%m"), items=items
-    )
+    return UsageOut(plan=plan, until=until, month=since.strftime("%Y-%m"), items=items)

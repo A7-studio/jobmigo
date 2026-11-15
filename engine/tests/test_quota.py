@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import asyncpg
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine import quota
 from engine.ai.errors import PlanRequiredError, QuotaReachedError
@@ -156,3 +157,60 @@ async def test_a_granted_pass_lifts_the_limits_and_extends_when_repeated(
     assert (await quota.current_pass(database, USER)).plan == "free"
     with pytest.raises(PlanRequiredError):
         await quota.require_paid(database, USER)
+
+
+async def test_a_pass_counts_from_the_day_it_was_given_not_the_calendar_month(
+    db_url: str, database: Database
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    given = datetime(2026, 11, 28, tzinfo=UTC)
+    await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="pro", days=90), now=given
+    )
+    async with AsyncSession(database.engine) as session:
+        # The 1st has come, but it is the same pass period: no second allowance.
+        after_the_first = datetime(2026, 12, 2, tzinfo=UTC)
+        assert await quota.period_start(session, USER, after_the_first) == given
+        # A 90-day pass renews every 30 days from the day it was given.
+        later = given + timedelta(days=31)
+        assert await quota.period_start(session, USER, later) == given + timedelta(
+            days=30
+        )
+
+
+async def test_a_smaller_pass_never_replaces_one_that_is_still_running(
+    database: Database,
+) -> None:
+    from datetime import UTC, datetime
+
+    from engine.errors import ApiError
+
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    await quota.grant_pass(database, USER, quota.GrantIn(plan="pro", days=30), now=now)
+    with pytest.raises(ApiError) as caught:
+        await quota.grant_pass(
+            database, USER, quota.GrantIn(plan="week", days=7), now=now
+        )
+    assert caught.value.code == "pass_running"
+    # A bigger one may replace a smaller one.
+    await quota.grant_pass(database, OTHER, quota.GrantIn(plan="week"), now=now)
+    upgraded = await quota.grant_pass(
+        database, OTHER, quota.GrantIn(plan="pro", days=30), now=now
+    )
+    assert upgraded.plan == "pro"
+
+
+async def test_requests_at_the_same_time_cannot_all_use_the_last_of_the_allowance(
+    db_url: str, database: Database
+) -> None:
+    import asyncio
+
+    await put(db_url, USER, quota.PLANS["free"]["parse"] - 1)  # one call left
+    fake = Fake(GOOD)
+    results = await asyncio.gather(
+        *(ask(database, f"Sam {i}", fake) for i in range(6)),
+        return_exceptions=True,
+    )
+    refused = [r for r in results if isinstance(r, QuotaReachedError)]
+    assert len(fake.calls) == 1 and len(refused) == 5

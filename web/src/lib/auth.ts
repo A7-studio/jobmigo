@@ -39,6 +39,11 @@ export const auth = betterAuth({
     googleId && googleSecret
       ? { google: { clientId: googleId, clientSecret: googleSecret } }
       : {},
+  // Behind Cloudflare the real address is in cf-connecting-ip. The server accepts
+  // traffic from Cloudflare only (deploy/update-cloudflare-ips.sh), so it can be trusted.
+  advanced: {
+    ipAddress: { ipAddressHeaders: ['cf-connecting-ip', 'x-forwarded-for'] },
+  },
   rateLimit: {
     enabled: true,
     window: 60,
@@ -55,7 +60,19 @@ export const auth = betterAuth({
   plugins: [
     anonymous({
       onLinkAccount: async ({ anonymousUser, newUser }) => {
-        await linkGuest(anonymousUser.user.id, newUser.user)
+        // A failure here must never stop someone signing up or in. The guest stays for
+        // the daily sweep, and their sign-in goes ahead.
+        try {
+          await linkGuest(anonymousUser.user.id, newUser.user)
+        } catch (error) {
+          console.warn(
+            JSON.stringify({
+              level: 'warn',
+              message: 'guest link failed',
+              error: error instanceof Error ? error.name : 'unknown',
+            }),
+          )
+        }
       },
     }),
     tanstackStartCookies(),
