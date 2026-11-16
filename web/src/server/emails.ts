@@ -85,6 +85,25 @@ export function receiptEmail(input: {
   }
 }
 
+export function supportReplyEmail(input: {
+  to: string
+  subject: string
+  body: string
+  appUrl: string
+}): EmailMessage {
+  const link = `${input.appUrl}/support`
+  return {
+    to: input.to,
+    subject: `Re: ${input.subject}`,
+    text: `${input.body}\n\nReply in Jobmigo: ${link}`,
+    html: shell(
+      `<p style="font-size:16px;line-height:1.6;white-space:pre-wrap">${esc(input.body)}</p>` +
+        button(link, 'Reply in Jobmigo'),
+      'This is an answer from Jobmigo support. Replies by email are not read; use the button.',
+    ),
+  }
+}
+
 /**
  * Send without ever breaking the caller. A failed email must not undo a sign-up or a
  * payment, so the error is logged (no address) and swallowed.

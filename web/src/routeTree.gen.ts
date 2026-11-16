@@ -24,14 +24,17 @@ import { Route as AppJobsRouteImport } from './routes/_app/jobs'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
 import { Route as ApiPreparationsRouteImport } from './routes/api/preparations'
+import { Route as ApiSupportRouteImport } from './routes/api/support'
 import { Route as ApiUsageRouteImport } from './routes/api/usage'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
 import { Route as AppAdminPassesRouteImport } from './routes/_app/admin.passes'
 import { Route as AppAdminPeopleRouteImport } from './routes/_app/admin.people'
+import { Route as AppAdminSupportRouteImport } from './routes/_app/admin.support'
 import { Route as AppAdminTelegramRouteImport } from './routes/_app/admin.telegram'
 import { Route as AppBillingReturnRouteImport } from './routes/_app/billing.return'
 import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
@@ -43,6 +46,7 @@ import { Route as ApiAdminPassesRouteImport } from './routes/api/admin/passes'
 import { Route as ApiAdminPeopleRouteImport } from './routes/api/admin/people'
 import { Route as ApiAdminPlanCostRouteImport } from './routes/api/admin/plan-cost'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
+import { Route as ApiAdminTicketsRouteImport } from './routes/api/admin/tickets'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
 import { Route as ApiBillingConfirmRouteImport } from './routes/api/billing/confirm'
@@ -161,6 +165,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppTodayRoute = AppTodayRouteImport.update({
   id: '/today',
   path: '/today',
@@ -169,6 +178,11 @@ const AppTodayRoute = AppTodayRouteImport.update({
 const ApiPreparationsRoute = ApiPreparationsRouteImport.update({
   id: '/api/preparations',
   path: '/api/preparations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSupportRoute = ApiSupportRouteImport.update({
+  id: '/api/support',
+  path: '/api/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiUsageRoute = ApiUsageRouteImport.update({
@@ -199,6 +213,11 @@ const AppAdminPassesRoute = AppAdminPassesRouteImport.update({
 const AppAdminPeopleRoute = AppAdminPeopleRouteImport.update({
   id: '/admin/people',
   path: '/admin/people',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAdminSupportRoute = AppAdminSupportRouteImport.update({
+  id: '/admin/support',
+  path: '/admin/support',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAdminTelegramRoute = AppAdminTelegramRouteImport.update({
@@ -254,6 +273,11 @@ const ApiAdminPlanCostRoute = ApiAdminPlanCostRouteImport.update({
 const ApiAdminTelegramSearchRoute = ApiAdminTelegramSearchRouteImport.update({
   id: '/api/admin/telegram-search',
   path: '/api/admin/telegram-search',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminTicketsRoute = ApiAdminTicketsRouteImport.update({
+  id: '/api/admin/tickets',
+  path: '/api/admin/tickets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -496,14 +520,17 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
+  '/support': typeof AppSupportRoute
   '/today': typeof AppTodayRoute
   '/api/preparations': typeof ApiPreparationsRoute
+  '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/people': typeof AppAdminPeopleRoute
+  '/admin/support': typeof AppAdminSupportRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/billing/return': typeof AppBillingReturnRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
@@ -514,6 +541,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
+  '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
@@ -574,14 +602,17 @@ export interface FileRoutesByTo {
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
+  '/support': typeof AppSupportRoute
   '/today': typeof AppTodayRoute
   '/api/preparations': typeof ApiPreparationsRoute
+  '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/people': typeof AppAdminPeopleRoute
+  '/admin/support': typeof AppAdminSupportRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/billing/return': typeof AppBillingReturnRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
@@ -592,6 +623,7 @@ export interface FileRoutesByTo {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
+  '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
@@ -654,14 +686,17 @@ export interface FileRoutesById {
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/support': typeof AppSupportRoute
   '/_app/today': typeof AppTodayRoute
   '/api/preparations': typeof ApiPreparationsRoute
+  '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
   '/_app/admin/passes': typeof AppAdminPassesRoute
   '/_app/admin/people': typeof AppAdminPeopleRoute
+  '/_app/admin/support': typeof AppAdminSupportRoute
   '/_app/admin/telegram': typeof AppAdminTelegramRoute
   '/_app/billing/return': typeof AppBillingReturnRoute
   '/_app/jobs_/$jobId': typeof AppJobsJobIdRoute
@@ -672,6 +707,7 @@ export interface FileRoutesById {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
+  '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
@@ -734,14 +770,17 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/profile'
     | '/settings'
+    | '/support'
     | '/today'
     | '/api/preparations'
+    | '/api/support'
     | '/api/usage'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
     | '/admin/passes'
     | '/admin/people'
+    | '/admin/support'
     | '/admin/telegram'
     | '/billing/return'
     | '/jobs/$jobId'
@@ -752,6 +791,7 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
+    | '/api/admin/tickets'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
@@ -812,14 +852,17 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/profile'
     | '/settings'
+    | '/support'
     | '/today'
     | '/api/preparations'
+    | '/api/support'
     | '/api/usage'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
     | '/admin/passes'
     | '/admin/people'
+    | '/admin/support'
     | '/admin/telegram'
     | '/billing/return'
     | '/jobs/$jobId'
@@ -830,6 +873,7 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
+    | '/api/admin/tickets'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
@@ -891,14 +935,17 @@ export interface FileRouteTypes {
     | '/_app/onboarding'
     | '/_app/profile'
     | '/_app/settings'
+    | '/_app/support'
     | '/_app/today'
     | '/api/preparations'
+    | '/api/support'
     | '/api/usage'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/_app/admin/ai'
     | '/_app/admin/passes'
     | '/_app/admin/people'
+    | '/_app/admin/support'
     | '/_app/admin/telegram'
     | '/_app/billing/return'
     | '/_app/jobs_/$jobId'
@@ -909,6 +956,7 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/telegram-search'
+    | '/api/admin/tickets'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
@@ -967,6 +1015,7 @@ export interface RootRouteChildren {
   SignUpRoute: typeof SignUpRoute
   TryRoute: typeof TryRoute
   ApiPreparationsRoute: typeof ApiPreparationsRoute
+  ApiSupportRoute: typeof ApiSupportRoute
   ApiUsageRoute: typeof ApiUsageRoute
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
@@ -977,6 +1026,7 @@ export interface RootRouteChildren {
   ApiAdminPeopleRoute: typeof ApiAdminPeopleRoute
   ApiAdminPlanCostRoute: typeof ApiAdminPlanCostRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
+  ApiAdminTicketsRoute: typeof ApiAdminTicketsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
   ApiBillingConfirmRoute: typeof ApiBillingConfirmRoute
@@ -1130,6 +1180,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/today': {
       id: '/_app/today'
       path: '/today'
@@ -1142,6 +1199,13 @@ declare module '@tanstack/react-router' {
       path: '/api/preparations'
       fullPath: '/api/preparations'
       preLoaderRoute: typeof ApiPreparationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/support': {
+      id: '/api/support'
+      path: '/api/support'
+      fullPath: '/api/support'
+      preLoaderRoute: typeof ApiSupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/usage': {
@@ -1184,6 +1248,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/people'
       fullPath: '/admin/people'
       preLoaderRoute: typeof AppAdminPeopleRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/admin/support': {
+      id: '/_app/admin/support'
+      path: '/admin/support'
+      fullPath: '/admin/support'
+      preLoaderRoute: typeof AppAdminSupportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/admin/telegram': {
@@ -1261,6 +1332,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/telegram-search'
       fullPath: '/api/admin/telegram-search'
       preLoaderRoute: typeof ApiAdminTelegramSearchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/tickets': {
+      id: '/api/admin/tickets'
+      path: '/api/admin/tickets'
+      fullPath: '/api/admin/tickets'
+      preLoaderRoute: typeof ApiAdminTicketsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -1573,10 +1651,12 @@ interface AppRouteChildren {
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSupportRoute: typeof AppSupportRoute
   AppTodayRoute: typeof AppTodayRoute
   AppAdminAiRoute: typeof AppAdminAiRoute
   AppAdminPassesRoute: typeof AppAdminPassesRoute
   AppAdminPeopleRoute: typeof AppAdminPeopleRoute
+  AppAdminSupportRoute: typeof AppAdminSupportRoute
   AppAdminTelegramRoute: typeof AppAdminTelegramRoute
   AppBillingReturnRoute: typeof AppBillingReturnRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
@@ -1588,10 +1668,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppOnboardingRoute: AppOnboardingRoute,
   AppProfileRoute: AppProfileRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSupportRoute: AppSupportRoute,
   AppTodayRoute: AppTodayRoute,
   AppAdminAiRoute: AppAdminAiRoute,
   AppAdminPassesRoute: AppAdminPassesRoute,
   AppAdminPeopleRoute: AppAdminPeopleRoute,
+  AppAdminSupportRoute: AppAdminSupportRoute,
   AppAdminTelegramRoute: AppAdminTelegramRoute,
   AppBillingReturnRoute: AppBillingReturnRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
@@ -1611,6 +1693,7 @@ const rootRouteChildren: RootRouteChildren = {
   SignUpRoute: SignUpRoute,
   TryRoute: TryRoute,
   ApiPreparationsRoute: ApiPreparationsRoute,
+  ApiSupportRoute: ApiSupportRoute,
   ApiUsageRoute: ApiUsageRoute,
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
@@ -1621,6 +1704,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPeopleRoute: ApiAdminPeopleRoute,
   ApiAdminPlanCostRoute: ApiAdminPlanCostRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
+  ApiAdminTicketsRoute: ApiAdminTicketsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
   ApiBillingConfirmRoute: ApiBillingConfirmRoute,

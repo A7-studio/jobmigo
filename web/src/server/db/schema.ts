@@ -218,3 +218,43 @@ export const paymentOrder = pgTable(
     index('payment_order_user_idx').on(t.userId),
   ],
 )
+
+/**
+ * A question or problem sent to support. Removed with the account, because it is personal.
+ * `status`: open (waiting for us), answered (waiting for them), closed.
+ */
+export const supportTicket = pgTable(
+  'support_ticket',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    subject: text('subject').notNull(),
+    status: text('status').notNull().default('open'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check(
+      'ck_support_ticket_status',
+      sql`${t.status} in ('open', 'answered', 'closed')`,
+    ),
+    index('support_ticket_user_idx').on(t.userId),
+    index('support_ticket_status_idx').on(t.status, t.updatedAt),
+  ],
+)
+
+export const supportMessage = pgTable(
+  'support_message',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => supportTicket.id, { onDelete: 'cascade' }),
+    fromStaff: boolean('from_staff').notNull().default(false),
+    body: text('body').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('support_message_ticket_idx').on(t.ticketId, t.createdAt)],
+)

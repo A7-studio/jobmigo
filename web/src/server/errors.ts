@@ -76,3 +76,9 @@ export function toResult(error: unknown): ErrorResult {
     message: 'Something went wrong.',
   }
 }
+
+export class TooManyRequestsError extends DomainError {
+  constructor(message = 'Too many requests. Try again later.') {
+    super(429, 'too_many_requests', message)
+  }
+}

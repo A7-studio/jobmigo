@@ -43,6 +43,13 @@
       "when": 1794733320060,
       "tag": "0005_freezing_wither",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794846561817,
+      "tag": "0006_unknown_giant_girl",
+      "breakpoints": true
     }
   ]
 }

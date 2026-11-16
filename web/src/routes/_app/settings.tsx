@@ -117,6 +117,11 @@ function Settings() {
           <Link to="/admin/ai" className={`${BTN} mt-3`}>
             AI cost and quality
           </Link>
+          {result.me.staff.permissions.includes('tickets.read') ? (
+            <Link to="/admin/support" className={`${BTN} mt-3 ml-2`}>
+              Support
+            </Link>
+          ) : null}
           {result.me.staff.permissions.includes('users.read') ? (
             <Link to="/admin/people" className={`${BTN} mt-3 ml-2`}>
               People
@@ -129,6 +134,18 @@ function Settings() {
           ) : null}
         </section>
       ) : null}
+
+      <section aria-labelledby="help" className={CARD}>
+        <h2 id="help" className="font-display text-lg font-bold text-ink">
+          Help
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          Something not working, or a question about a payment?
+        </p>
+        <Link to="/support" className={`${BTN} mt-3`}>
+          Write to us
+        </Link>
+      </section>
 
       <BuyPass />
 
