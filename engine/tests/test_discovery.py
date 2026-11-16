@@ -900,6 +900,10 @@ def test_a_job_open_only_to_other_places_is_set_aside_with_its_reason() -> None:
     assert outside_reach("Europe, Africa, Kenya, Ghana", mine) is None
     assert outside_reach("Nairobi", mine) is None
     assert outside_reach("Remote", mine) is None
+    assert outside_reach("UK", mine) == "Only open to people in UK"
+    assert outside_reach("On-site", mine) is None
+    assert outside_reach("Remote or hybrid", mine) is None
+    assert outside_reach("UK", ["London, UK"]) is None
     assert outside_reach(None, mine) is None
     assert outside_reach("", mine) is None
     # Without a place of their own there is no opinion either way.

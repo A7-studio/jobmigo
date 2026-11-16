@@ -36,9 +36,11 @@ const sentence = (code: string) =>
     ? 'No one has signed in with that email yet.'
     : code === 'forbidden'
       ? 'Your account may not change passes.'
-      : code === 'validation_failed'
-        ? 'Check the email and give a short reason.'
-        : 'That did not work. Nothing changed. Try again.'
+      : code === 'pass_running'
+        ? 'They are on a bigger pass that is still running. End it first if you want to give them a smaller one.'
+        : code === 'validation_failed'
+          ? 'Check the email and give a short reason.'
+          : 'That did not work. Nothing changed. Try again.'
 
 const when = (iso: string | null) =>
   iso === null
@@ -77,6 +79,7 @@ function PassesPage() {
   })
   const give = useMutation({
     mutationFn: async () => {
+      setDone(null)
       const picked = CHOICES[choice]
       const result = await grantPass({
         email: email.trim(),

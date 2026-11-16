@@ -16,7 +16,7 @@ const CARD = 'rounded-2xl border border-border bg-surface p-5'
 
 /** What is not part of this version. Nothing here is switched on, so nothing is a button. */
 const LATER = [
-  { title: 'Plan and billing', body: 'Plans, payments and invoices.' },
+  { title: 'Invoices and receipts', body: 'A record of what you paid.' },
   { title: 'Telegram', body: 'Daily digest and alerts in Telegram.' },
 ]
 

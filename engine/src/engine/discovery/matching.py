@@ -100,7 +100,7 @@ _OPEN_PLACES = re.compile(
     r"east africa|sub-saharan|any location|all countries|remote)\b",
     re.I,
 )
-_PLACE_WORDS = re.compile(r"[^\W\d_]{3,}", re.UNICODE)
+_PLACE_WORDS = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
 # Words that are not places: a posting location of only these names no place at all.
 _NOT_PLACES = {
     "remote",
@@ -112,6 +112,17 @@ _NOT_PLACES = {
     "work",
     "from",
     "home",
+    "on",
+    "in",
+    "or",
+    "of",
+    "and",
+    "the",
+    "to",
+    "at",
+    "for",
+    "wfh",
+    "flexible",
 }
 
 

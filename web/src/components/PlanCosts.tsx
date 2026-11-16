@@ -72,8 +72,12 @@ export function PlanCosts({ days }: { days: number }) {
         {data.plans.map((plan) => (
           <div key={plan.plan}>
             <p className="font-bold text-ink">
-              {plan.plan === 'pro' ? 'Pro' : 'Free'}: {usd(plan.fullMonthUsd)} a
-              month at the limit
+              {plan.plan === 'pro'
+                ? 'Pro'
+                : plan.plan === 'week'
+                  ? '7-day pass'
+                  : 'Free'}
+              : {usd(plan.fullMonthUsd)} a month at the limit
             </p>
             <div className="overflow-x-auto">
               <table className="mt-1 w-full">
