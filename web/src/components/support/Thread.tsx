@@ -32,7 +32,7 @@ export function Thread({
           >
             <p className="whitespace-pre-wrap break-words">{m.body}</p>
             <p className="mt-1 text-xs opacity-70">
-              {m.fromStaff ? 'Jobmigo' : 'You'} · {when(m.createdAt)}
+              {mine ? 'You' : m.fromStaff ? 'Jobmigo' : 'Them'} · {when(m.createdAt)}
             </p>
           </li>
         )
