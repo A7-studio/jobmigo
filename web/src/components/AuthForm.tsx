@@ -233,6 +233,14 @@ export function AuthForm({ mode, google }: { mode: Mode; google: boolean }) {
             className={INPUT}
           />
         </Field>
+        {mode === 'sign-in' && (
+          <Link
+            to="/forgot-password"
+            className="-mt-2 inline-flex min-h-11 items-center self-start text-sm font-bold text-accent-strong"
+          >
+            Forgot your password?
+          </Link>
+        )}
         {mode === 'sign-up' && (
           <div className="flex flex-col gap-1">
             <label

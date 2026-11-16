@@ -11,6 +11,7 @@ import {
 import { createOrder, fulfil } from '#/server/billing/orders'
 import { signatureValid } from '#/server/billing/paystack'
 import { PRODUCTS } from '#/lib/pricing'
+import type { EmailMessage } from '#/server/mail'
 import { closeDb, resetData } from './helpers'
 
 const db = getDb()
@@ -139,7 +140,8 @@ describe('turning a payment into a pass', () => {
       reply({ plan: 'week', until: null }),
     )
     const payFetch = vi.fn(async () => paid(order))
-    const deps = { db, env, fetchFn, payFetch }
+    const mail = { send: vi.fn(async (_m: EmailMessage) => {}) }
+    const deps = { db, env, fetchFn, payFetch, mail }
     expect(await fulfil(order.reference, deps)).toBe('granted')
     expect(await fulfil(order.reference, deps)).toBe('granted')
     await Promise.all([
@@ -147,6 +149,13 @@ describe('turning a payment into a pass', () => {
       fulfil(order.reference, deps),
     ])
     expect(fetchFn).toHaveBeenCalledTimes(1)
+    // One receipt, to the payer, quoting the reference.
+    expect(mail.send).toHaveBeenCalledTimes(1)
+    expect(mail.send.mock.calls[0][0]).toMatchObject({
+      to: PERSON.email,
+      subject: expect.stringContaining('7 days') as string,
+      text: expect.stringContaining(order.reference) as string,
+    })
     const put = fetchFn.mock.calls[0]
     expect(String(put[0])).toContain(`/internal/admin/pass/${PERSON.id}`)
     expect(JSON.parse(String(put[1].body))).toEqual({ plan: 'week', days: 7 })

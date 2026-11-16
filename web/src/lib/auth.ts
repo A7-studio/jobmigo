@@ -4,6 +4,7 @@ import { createAuthMiddleware } from 'better-auth/api'
 import { anonymous } from 'better-auth/plugins'
 import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { getDb } from '#/server/db/client'
+import { resetEmail, sendQuietly, verifyEmail } from '#/server/emails'
 import { linkGuest, startGuestSweeper, sweepGuests } from '#/server/guests'
 import {
   authAccount,
@@ -34,7 +35,25 @@ export const auth = betterAuth({
   session: { modelName: 'authSession' },
   account: { modelName: 'authAccount', accountLinking: { enabled: false } },
   verification: { modelName: 'authVerification' },
-  emailAndPassword: { enabled: true, minPasswordLength: 8 },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    resetPasswordTokenExpiresIn: 3600,
+    // Not awaited: how long sending takes must not reveal whether an account exists.
+    sendResetPassword: ({ user, url }) => {
+      void sendQuietly(resetEmail({ to: user.email, url }))
+      return Promise.resolve()
+    },
+  },
+  // Confirming is encouraged, never required: nobody is locked out of their own jobs.
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: ({ user, url }) => {
+      void sendQuietly(verifyEmail({ to: user.email, name: user.name, url }))
+      return Promise.resolve()
+    },
+  },
   socialProviders:
     googleId && googleSecret
       ? { google: { clientId: googleId, clientSecret: googleSecret } }

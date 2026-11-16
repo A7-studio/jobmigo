@@ -6,8 +6,10 @@ import { paymentOrder } from '../db/schema'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { logger } from '../logger'
-import { amountMinor } from '#/lib/pricing'
+import { amountMinor, productById } from '#/lib/pricing'
 import type { Product } from '#/lib/pricing'
+import { receiptEmail, sendQuietly } from '../emails'
+import type { EmailProvider } from '../mail'
 import { verifyPayment } from './paystack'
 
 export type Order = typeof paymentOrder.$inferSelect
@@ -17,6 +19,7 @@ export type Deps = {
   env?: EngineCall['env']
   /** Paystack's fetch, separate from the engine's so each can be faked. */
   payFetch?: (input: string, init: RequestInit) => Promise<Response>
+  mail?: EmailProvider
 }
 
 export type Outcome = 'granted' | 'paid' | 'pending' | 'failed' | 'unknown'
@@ -136,5 +139,18 @@ export async function fulfil(
     .update(paymentOrder)
     .set({ status: 'granted', grantedAt: new Date() })
     .where(eq(paymentOrder.id, mine.id))
+  // Only the call that claimed the order gets here, so the receipt goes out once.
+  const product = productById(mine.product)
+  await sendQuietly(
+    receiptEmail({
+      to: mine.email,
+      label: product?.label ?? `${mine.days}-day`,
+      days: mine.days,
+      amountKes: mine.amountMinor / 100,
+      reference: mine.reference,
+      appUrl: process.env.BETTER_AUTH_URL ?? '',
+    }),
+    deps.mail,
+  )
   return 'granted'
 }
