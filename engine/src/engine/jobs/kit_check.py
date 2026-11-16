@@ -28,8 +28,11 @@ How it is limited, so nobody over-trusts it:
   fact states it.
 * Letters attached to digits are read literally, so a name such as `B2B` gives the
   number `2b` on both sides, and `3years` is not `3`.
-* Numbers spelled out in words, names, tools, employers, titles, and whether the wording
-  means what the fact means, are not checked. The person reads the text themselves.
+* Numbers spelled out from two to ninety-nine ("three years") are read as digits, so
+  "over three years" is flagged unless a cited fact says 3 or three. "One" is not read,
+  because it is mostly a pronoun, and "hundred" and above are not read either.
+* Names, tools, employers, titles, and whether the wording means what the fact means,
+  are not checked. The person reads the text themselves.
 """
 
 import re
@@ -84,6 +87,70 @@ _UNIT = {
 _ATTACHED = {"percent": "%", "pct": "%", "thousand": "k", "million": "m"}
 
 
+_ONES = {
+    w: i
+    for i, w in enumerate(
+        [
+            "two",
+            "three",
+            "four",
+            "five",
+            "six",
+            "seven",
+            "eight",
+            "nine",
+            "ten",
+            "eleven",
+            "twelve",
+            "thirteen",
+            "fourteen",
+            "fifteen",
+            "sixteen",
+            "seventeen",
+            "eighteen",
+            "nineteen",
+        ],
+        start=2,
+    )
+}
+_TENS = {
+    w: i * 10
+    for i, w in enumerate(
+        ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"],
+        start=2,
+    )
+}
+_SMALL = {
+    w: i
+    for i, w in enumerate(
+        ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"], 1
+    )
+}
+_WORDS = re.compile(
+    r"\b(?:(?P<tens>"
+    + "|".join(_TENS)
+    + r")(?:[\s-]+(?P<unit>"
+    + "|".join(_SMALL)
+    + r"))?"
+    r"|(?P<ones>" + "|".join(_ONES) + r"))\b",
+    re.IGNORECASE,
+)
+
+
+def _words_to_digits(text: str) -> str:
+    """Spell-outs from two to ninety-nine become digits, so both sides compare alike."""
+
+    def swap(found: re.Match[str]) -> str:
+        if found.group("ones"):
+            return str(_ONES[found.group("ones").lower()])
+        total = _TENS[found.group("tens").lower()]
+        if found.group("unit"):
+            total += _SMALL[found.group("unit").lower()]
+        return str(total)
+
+    return _WORDS.sub(swap, text)
+
+
 def numbers_in(text: str) -> list[str]:
     """The numbers in `text`, as written, once each, in order.
 
@@ -93,7 +160,7 @@ def numbers_in(text: str) -> list[str]:
     and superscripts become ordinary digits).
     """
     seen: dict[str, None] = {}
-    folded = unicodedata.normalize("NFKC", text)
+    folded = _words_to_digits(unicodedata.normalize("NFKC", text))
     for found in _NUMBER.finditer(_DATE.sub(r"\1", folded)):
         marker = ""
         if found.group("att"):

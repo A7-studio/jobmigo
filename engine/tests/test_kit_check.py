@@ -230,3 +230,16 @@ def test_a_block_under_an_entry_may_not_cite_another_entry_or_an_education_fact(
     assert flags(["E1", "D1"]) == ["off_entry"]
     assert flags(["S1"]) == ["off_entry"]  # a skill alone is not the entry
     assert flags(["D1"], set()) == ["off_entry"]  # education entries take no bullets
+
+
+def test_spelled_out_numbers_are_read_as_digits() -> None:
+    from engine.jobs.kit_check import check_block, numbers_in
+
+    assert numbers_in("over three years") == ["3"]
+    assert numbers_in("twenty-five people") == ["25"]
+    assert numbers_in("no one asked") == []
+    facts = {"E1": "Built the app for 3 years at Acme"}
+    ok = check_block("Three years building apps.", ["E1"], facts, max_chars=500)
+    assert ok.passed
+    bad = check_block("Over five years building apps.", ["E1"], facts, max_chars=500)
+    assert bad.unsupported == ["5"]
