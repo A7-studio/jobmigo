@@ -26,7 +26,19 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 response = await call_next(request)
             except Exception as error:  # last-resort handler
                 # Log only the error type: messages can carry request data.
-                log.error("unhandled error", extra={"error": type(error).__name__})
+                # Where it happened (innermost frame), never the message.
+                tb = error.__traceback__
+                while tb is not None and tb.tb_next is not None:
+                    tb = tb.tb_next
+                where = None
+                if tb is not None:
+                    name = tb.tb_frame.f_code.co_filename.rsplit("/", 1)[-1]
+                    where = f"{name}:{tb.tb_lineno}"
+
+                log.error(
+                    "unhandled error",
+                    extra={"error": type(error).__name__, "where": where},
+                )
                 response = internal_error_response()
             response.headers["x-request-id"] = rid
             log.info(

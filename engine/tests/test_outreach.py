@@ -228,3 +228,17 @@ def test_fact_labels_the_model_writes_into_the_message_are_moved_to_sources() ->
         {"body": "Hello, I like 3 things.", "sources": []}
     )
     assert clean.body == "Hello, I like 3 things."  # ordinary text is left alone
+
+
+def test_a_null_subject_is_accepted() -> None:
+    from engine.research.outreach import DraftOutput
+
+    out = DraftOutput.model_validate({"subject": None, "body": "Hello", "sources": []})
+    assert out.subject is None
+    assert DraftOutput.model_validate({"body": "Hi"}).subject is None
+    too_long = {"subject": "x" * 500, "body": "Hi"}
+    try:
+        DraftOutput.model_validate(too_long)
+    except ValueError:
+        return
+    raise AssertionError("a very long subject should be refused")

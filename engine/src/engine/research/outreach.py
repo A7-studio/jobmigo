@@ -44,10 +44,11 @@ _Body = Annotated[
     BeforeValidator(_tidy_body),
     Field(min_length=1, max_length=MAX_BODY_CHARS * 2),
 ]
+# The length limit sits on the text arm only: on `str | None` it measures a null
+# subject, which a model sends for a LinkedIn message, and that crashed the draft.
 _Subject = Annotated[
-    str | None,
+    Annotated[str, Field(max_length=MAX_SUBJECT_CHARS * 2)] | None,
     BeforeValidator(_clean),
-    Field(max_length=MAX_SUBJECT_CHARS * 2),
 ]
 
 
