@@ -928,3 +928,121 @@ async def test_a_search_just_run_by_hand_is_todays_search(
         await connection.close()
     # The search after setup (or Run now) just finished: no second one straight after.
     assert await scheduler.tick(app.state.database) == 0
+
+
+# --- local first ----------------------------------------------------------------
+
+
+def test_a_nearby_job_scores_higher_and_says_why() -> None:
+    mine = query(locations=["Nairobi, Kenya"])
+    here = score_for(posting(location="Nairobi"), LONG, mine, [])
+    country = score_for(posting(location="Mombasa, Kenya"), LONG, mine, [])
+    region = score_for(posting(location="Kampala, Uganda"), LONG, mine, [])
+    far = score_for(posting(location="Remote"), LONG, mine, [])
+    assert here and country and region and far
+    assert here.score > country.score > region.score > far.score
+    assert here.reasons[0] == "In Nairobi, where you are"
+    assert country.reasons[0] == "In Kenya, where you are"
+    assert region.reasons[0].startswith("In East Africa")
+    assert not any("where you are" in r for r in far.reasons)
+
+
+def test_being_near_never_makes_an_unrelated_job_a_match() -> None:
+    mine = query(locations=["Kenya"])
+    assert score_for(posting("Head Chef", location="Nairobi"), LONG, mine, []) is None
+
+
+def test_no_place_or_an_unknown_place_gives_no_boost() -> None:
+    nowhere = score_for(posting(location="Nairobi"), LONG, query(), [])
+    elsewhere = score_for(
+        posting(location="Berlin"), LONG, query(locations=["Kenya"]), []
+    )
+    assert nowhere and elsewhere
+    assert nowhere.score == elsewhere.score
+
+
+def test_places_know_cities_and_countries() -> None:
+    from engine.discovery import places
+
+    assert places.countries_in("Dar es Salaam, Tanzania") == {"Tanzania"}
+    assert places.countries_in("Nakuru") == {"Kenya"}
+    assert places.countries_in("Remote, Spain") == set()
+    assert places.nearness("Lagos", ["Kenya"]) is None
+
+
+async def test_ashby_boards_become_postings_and_are_accepted() -> None:
+    async def get(url: str) -> Any:
+        assert url.endswith("/job-board/m-kopa")
+        return {
+            "jobs": [
+                {
+                    "title": "Mobility Quality Analyst",
+                    "location": "Nairobi",
+                    "isListed": True,
+                    "isRemote": False,
+                    "jobUrl": "https://jobs.ashbyhq.com/m-kopa/1",
+                    "descriptionPlain": LONG,
+                    "publishedAt": "2026-11-10T08:00:00.000+00:00",
+                },
+                {"title": "Hidden", "isListed": False, "jobUrl": "https://x.test/2"},
+            ]
+        }
+
+    assert sources.parse_board("ashby:M-Kopa") == ("ashby", "m-kopa")
+    postings, problems = await sources.collect([], ["ashby:m-kopa"], [], get)
+    assert problems == []
+    assert [(p.title, p.location, p.source) for p in postings] == [
+        ("Mobility Quality Analyst", "Nairobi", "ashby")
+    ]
+
+
+async def test_reliefweb_reads_jobs_and_keeps_the_name_out_of_errors() -> None:
+    seen: list[str] = []
+
+    async def get(url: str) -> Any:
+        seen.append(url)
+        return {
+            "data": [
+                {
+                    "fields": {
+                        "title": "Programme Officer",
+                        "url": "https://reliefweb.int/job/1",
+                        "source": [{"name": "Some NGO"}],
+                        "country": [{"name": "Kenya"}],
+                        "city": [{"name": "Nairobi"}],
+                        "body-html": f"<p>{LONG}</p>",
+                        "date": {"created": "2026-11-12T08:00:00+00:00"},
+                    }
+                },
+                {"fields": "junk"},
+            ]
+        }
+
+    postings = await sources.reliefweb(get, "secret-name", ["Kenya"])
+    assert "appname=secret-name" in seen[0] and "[value]=Kenya" in seen[0]
+    assert [(p.company, p.title, p.location) for p in postings] == [
+        ("Some NGO", "Programme Officer", "Nairobi, Kenya")
+    ]
+
+    async def failing(url: str) -> Any:
+        raise sources.FeedError("answered with status 403")
+
+    queries = [query(locations=["Mombasa"])]
+    found, notes = await service._reliefweb(queries, "secret-name", failing)
+    assert found == [] and notes == ["ReliefWeb answered with status 403."]
+    assert "secret-name" not in " ".join(notes)
+
+
+async def test_reliefweb_without_a_name_is_skipped_with_a_plain_sentence() -> None:
+    async def get(url: str) -> Any:
+        raise AssertionError("must not call out")
+
+    found, notes = await service._reliefweb([query()], None, get)
+    assert found == [] and "approved name" in notes[0]
+
+
+def test_another_town_in_the_same_country_is_not_set_aside() -> None:
+    from engine.discovery.matching import outside_reach
+
+    assert outside_reach("Mombasa", ["Nairobi, Kenya"]) is None
+    assert outside_reach("Lagos, Nigeria", ["Nairobi, Kenya"]) is not None

@@ -10,6 +10,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
+from engine.discovery.places import countries_in, nearness
 from engine.discovery.sources import Posting
 from engine.jobs.gates import region_status, run_gates
 
@@ -148,6 +149,8 @@ def outside_reach(location: str | None, mine: Sequence[str]) -> str | None:
     named = {w.casefold() for w in _PLACE_WORDS.findall(where)} - _NOT_PLACES
     if not named or named & wanted:
         return None
+    if countries_in(where) & countries_in(", ".join(mine)):
+        return None  # another town in the person's own country is not a barrier
     short = where if len(where) <= 60 else where[:57].rstrip(", ") + "…"
     return f"Only open to people in {short}"
 
@@ -179,6 +182,11 @@ def score_for(
     score = max(0, min(score, 100))
     if score < 30:
         return None
+    near = nearness(posting.location, query.locations)
+    if near:
+        # Only after the work itself fits: being near never makes a bad match good.
+        score = min(score + near[0], 100)
+        reasons.insert(0, near[1])
     status, region = region_status(
         posting.title, posting.location, text, query.eligibility, query.locations
     )

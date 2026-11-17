@@ -31,6 +31,8 @@ SOURCE_NAMES = {
     "himalayas": "Himalayas",
     "greenhouse": "Greenhouse",
     "lever": "Lever",
+    "ashby": "Ashby",
+    "reliefweb": "ReliefWeb",
     "serpapi": "Google Jobs",
     "jobgether": "Jobgether",
 }
@@ -290,6 +292,78 @@ async def lever(get: Getter, token: str) -> list[Posting]:
     return out
 
 
+async def ashby(get: Getter, token: str) -> list[Posting]:
+    data = await get(f"https://api.ashbyhq.com/posting-api/job-board/{token}")
+    out: list[Posting] = []
+    for j in _items(data, "jobs"):
+        if j.get("isListed") is False:
+            continue
+        place = _text(j.get("location")) or None
+        if j.get("isRemote") and place and "remote" not in place.casefold():
+            place = f"{place} (remote)"
+        out.append(
+            Posting(
+                "ashby",
+                token,
+                _text(j.get("title")),
+                place,
+                _text(j.get("jobUrl")),
+                _text(j.get("descriptionPlain")) or _text(j.get("descriptionHtml")),
+                _when(j.get("publishedAt")),
+                markup=not _text(j.get("descriptionPlain")),
+            )
+        )
+    return out
+
+
+def _names(value: object) -> list[str]:
+    """The names in a ReliefWeb list such as `country` or `city`."""
+    if not isinstance(value, list):
+        return []
+    return [n for v in value if isinstance(v, dict) if (n := _text(v.get("name")))]
+
+
+async def reliefweb(
+    get: Getter, appname: str, countries: Sequence[str]
+) -> list[Posting]:
+    """Jobs in the given countries from ReliefWeb (UN OCHA), newest first.
+
+    ReliefWeb only answers a registered `appname`. The name is in the address, so, as
+    with the SerpApi key, no address or response is ever put into an error.
+    """
+    out: list[Posting] = []
+    for country in countries:
+        data = await get(
+            "https://api.reliefweb.int/v2/jobs?"
+            f"appname={quote(appname)}&limit={PER_FEED_LIMIT}&sort[]=date.created:desc"
+            f"&filter[field]=country.name&filter[value]={quote(country)}"
+            "&fields[include][]=title&fields[include][]=url&fields[include][]=source"
+            "&fields[include][]=country&fields[include][]=city"
+            "&fields[include][]=body-html&fields[include][]=date.created"
+        )
+        for item in _items(data, "data"):
+            f = item.get("fields")
+            if not isinstance(f, dict):
+                continue
+            company = ", ".join(_names(f.get("source"))[:1])
+            where = ", ".join(
+                [*_names(f.get("city"))[:1], *_names(f.get("country"))[:1]]
+            )
+            date = f.get("date")
+            out.append(
+                Posting(
+                    "reliefweb",
+                    company,
+                    _text(f.get("title")),
+                    where or country,
+                    _text(f.get("url")),
+                    _text(f.get("body-html")),
+                    _when(date.get("created")) if isinstance(date, dict) else None,
+                )
+            )
+    return out
+
+
 def _unescape(markup: str) -> str:
     import html
 
@@ -423,7 +497,7 @@ FEEDS = {
     "himalayas": himalayas,
     "jobgether": jobgether,
 }
-BOARDS = {"greenhouse": greenhouse, "lever": lever}
+BOARDS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}
 
 
 def parse_board(entry: str) -> tuple[str, str] | None:

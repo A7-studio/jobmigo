@@ -3,7 +3,13 @@ import type { Result } from './profile-api'
 type Deps = { fetchFn?: typeof fetch }
 
 export type SourceName =
-  'remotive' | 'remoteok' | 'jobicy' | 'himalayas' | 'serpapi' | 'jobgether'
+  | 'remotive'
+  | 'remoteok'
+  | 'jobicy'
+  | 'himalayas'
+  | 'serpapi'
+  | 'jobgether'
+  | 'reliefweb'
 export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered'
 
 export type DiscoverySettings = {
@@ -11,7 +17,7 @@ export type DiscoverySettings = {
   runHour: number
   timezone: string
   sources: SourceName[]
-  /** Company boards, written `greenhouse:token` or `lever:token`. */
+  /** Company boards, written `greenhouse:token`, `lever:token` or `ashby:token`. */
   boards: string[]
   extraTerms: string[]
   maxAgeDays: number

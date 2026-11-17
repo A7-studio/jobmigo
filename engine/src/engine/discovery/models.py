@@ -19,7 +19,7 @@ from engine.discovery.sources import parse_board
 from engine.models import DiscoveryMatch, DiscoveryRun, DiscoverySetting
 
 SourceName = Literal[
-    "remotive", "remoteok", "jobicy", "himalayas", "serpapi", "jobgether"
+    "remotive", "remoteok", "jobicy", "himalayas", "serpapi", "jobgether", "reliefweb"
 ]
 Term = Annotated[
     str, BeforeValidator(_clean), StringConstraints(min_length=1, max_length=40)
@@ -33,7 +33,7 @@ class SettingsIn(BaseModel):
     enabled: bool
     run_hour: int = Field(alias="runHour", ge=0, le=23, strict=True)
     timezone: str = Field(min_length=1, max_length=64)
-    sources: list[SourceName] = Field(max_length=5)
+    sources: list[SourceName] = Field(max_length=7)
     boards: list[str] = Field(max_length=20)
     extra_terms: list[Term] = Field(alias="extraTerms", max_length=8)
     max_age_days: int = Field(alias="maxAgeDays", ge=1, le=60, strict=True)

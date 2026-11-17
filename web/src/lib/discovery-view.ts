@@ -22,6 +22,20 @@ export const SOURCES: { name: SourceName; label: string; note: string }[] = [
     label: 'Jobgether',
     note: 'Remote jobs open to Kenya and Africa',
   },
+  {
+    name: 'reliefweb',
+    label: 'ReliefWeb',
+    note: 'NGO, UN and development jobs in your country',
+  },
+]
+
+/** Companies that hire in Kenya or Africa and publish an open job board (checked). */
+export const KENYA_BOARDS: { board: string; label: string }[] = [
+  { board: 'ashby:m-kopa', label: 'M-KOPA' },
+  { board: 'greenhouse:moniepoint', label: 'Moniepoint' },
+  { board: 'greenhouse:jumia', label: 'Jumia' },
+  { board: 'lever:apolloagriculture', label: 'Apollo Agriculture' },
+  { board: 'ashby:andela', label: 'Andela' },
 ]
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -31,6 +45,8 @@ const SOURCE_LABELS: Record<string, string> = {
   himalayas: 'Himalayas',
   serpapi: 'Google Jobs',
   jobgether: 'Jobgether',
+  reliefweb: 'ReliefWeb',
+  ashby: 'Ashby',
   greenhouse: 'Greenhouse',
   lever: 'Lever',
 }
@@ -248,7 +264,7 @@ export function parseList(raw: string): string[] {
   return out
 }
 
-const BOARD = /^(greenhouse|lever):[a-z0-9][a-z0-9_-]{0,59}$/i
+const BOARD = /^(greenhouse|lever|ashby):[a-z0-9][a-z0-9_-]{0,59}$/i
 
 export type SettingsCheck =
   { ok: true; settings: DiscoverySettings } | { ok: false; error: string }
@@ -274,7 +290,7 @@ export function checkSettings(
   if (bad !== undefined) {
     return {
       ok: false,
-      error: `“${bad}” is not a board. Write it like greenhouse:stripe or lever:spotify.`,
+      error: `“${bad}” is not a board. Write it like greenhouse:stripe, lever:spotify or ashby:ramp.`,
     }
   }
   return {

@@ -38,6 +38,7 @@ async def run_now(request: Request, user_id: CurrentUser) -> RunOut:
         trigger="manual",
         database=_database(request),
         serpapi_key=request.app.state.settings.serpapi_api_key,
+        reliefweb_appname=request.app.state.settings.reliefweb_appname,
     )
 
 

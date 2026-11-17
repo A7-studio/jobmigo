@@ -43,6 +43,7 @@ async def tick(
     database: Database,
     now: datetime | None = None,
     serpapi_key: str | None = None,
+    reliefweb_appname: str | None = None,
 ) -> int:
     """Start the search of everyone who is due. Returns how many were started."""
     now = now or datetime.now(UTC)
@@ -92,6 +93,7 @@ async def tick(
                 trigger="schedule",
                 database=database,
                 serpapi_key=serpapi_key,
+                reliefweb_appname=reliefweb_appname,
             )
             started += 1
         except Exception:
@@ -99,11 +101,19 @@ async def tick(
     return started
 
 
-async def loop(database: Database, serpapi_key: str | None = None) -> None:
+async def loop(
+    database: Database,
+    serpapi_key: str | None = None,
+    reliefweb_appname: str | None = None,
+) -> None:
     await asyncio.sleep(FIRST_TICK_SECONDS)
     while True:
         try:
-            await tick(database, serpapi_key=serpapi_key)
+            await tick(
+                database,
+                serpapi_key=serpapi_key,
+                reliefweb_appname=reliefweb_appname,
+            )
         except Exception:
             log.warning("discovery tick failed")
         await asyncio.sleep(TICK_SECONDS)

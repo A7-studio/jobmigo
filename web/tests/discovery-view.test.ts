@@ -7,6 +7,7 @@ import type {
 import {
   checkSettings,
   discoveryCopy,
+  KENYA_BOARDS,
   fitWords,
   groupByDay,
   parseList,
@@ -124,6 +125,15 @@ describe('discovery view', () => {
     expect(bad.ok).toBe(false)
     expect(checkSettings(settings, 'a,b,c,d,e,f,g,h,i', '').ok).toBe(false)
     expect(checkSettings(settings, 'x'.repeat(41), '').ok).toBe(false)
+  })
+
+  it('accepts every preset Kenya board and names the new sources', () => {
+    const all = KENYA_BOARDS.map((b) => b.board).join('\n')
+    const ok = checkSettings(settings, '', all)
+    expect(ok.ok).toBe(true)
+    expect(checkSettings(settings, '', 'ashby:ramp').ok).toBe(true)
+    expect(sourceLabel('reliefweb')).toBe('ReliefWeb')
+    expect(sourceLabel('ashby')).toBe('Ashby')
   })
 
   it('names sources and shows calm copy for errors', () => {

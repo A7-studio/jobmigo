@@ -48,7 +48,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             except Exception:
                 logging.getLogger("engine").warning("search sweep failed at startup")
             daily = asyncio.create_task(
-                discovery_scheduler.loop(database, settings.serpapi_api_key)
+                discovery_scheduler.loop(
+                    database,
+                    settings.serpapi_api_key,
+                    settings.reliefweb_appname,
+                )
             )
         yield
         if daily is not None:

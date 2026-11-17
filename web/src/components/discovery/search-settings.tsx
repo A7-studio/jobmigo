@@ -8,8 +8,10 @@ import type {
   SourceName,
 } from '#/lib/discovery-api'
 import {
+  KENYA_BOARDS,
   SOURCES,
   googleJobsNote,
+  parseList,
   checkSettings,
   discoveryCopy,
   hourLabel,
@@ -200,11 +202,32 @@ export function SearchSettings({
           className={`${FIELD} min-h-24 py-2`}
           value={boards}
           onChange={(e) => setBoards(e.target.value)}
-          placeholder={'greenhouse:stripe\nlever:spotify'}
+          placeholder={'greenhouse:stripe\nlever:spotify\nashby:ramp'}
         />
         <span className="text-[13px] font-normal text-faint">
           One per line. Use the name in the company’s job board address, for
           example boards.greenhouse.io/stripe is greenhouse:stripe.
+        </span>
+        <span className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-[13px] font-semibold text-ink">
+            Companies hiring in Kenya and Africa:
+          </span>
+          {KENYA_BOARDS.map(({ board, label }) => {
+            const has = parseList(boards).some((b) => b.toLowerCase() === board)
+            return (
+              <button
+                key={board}
+                type="button"
+                disabled={has}
+                className="min-h-9 rounded-full border border-border-strong px-3 text-[13px] font-semibold text-ink hover:bg-surface-sunken disabled:opacity-60"
+                onClick={() =>
+                  setBoards([...parseList(boards), board].join('\n'))
+                }
+              >
+                {has ? `✓ ${label}` : `+ ${label}`}
+              </button>
+            )
+          })}
         </span>
       </label>
 

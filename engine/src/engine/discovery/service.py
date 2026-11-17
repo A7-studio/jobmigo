@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from engine.cv.parse import _clean
 from engine.cv.service import not_found
 from engine.db import Database
-from engine.discovery import sources
+from engine.discovery import places, sources
 from engine.discovery.matching import (
     MIN_DESCRIPTION,
     TrackQuery,
@@ -180,6 +180,7 @@ async def run_discovery(
     database: Database,
     get: sources.Getter | None = None,
     serpapi_key: str | None = None,
+    reliefweb_appname: str | None = None,
 ) -> RunOut:
     """One search for one person. Only one runs at a time per person."""
     if user_id in _running:
@@ -187,7 +188,12 @@ async def run_discovery(
     _running.add(user_id)
     try:
         return await _run(
-            user_id, trigger, database, get or sources.http_get, serpapi_key
+            user_id,
+            trigger,
+            database,
+            get or sources.http_get,
+            serpapi_key,
+            reliefweb_appname,
         )
     finally:
         _running.discard(user_id)
@@ -199,6 +205,7 @@ async def _run(
     database: Database,
     get: sources.Getter,
     serpapi_key: str | None,
+    reliefweb_appname: str | None = None,
 ) -> RunOut:
     async with AsyncSession(database.engine) as session:
         row = await session.get(DiscoverySetting, user_id)
@@ -218,7 +225,14 @@ async def _run(
             problems.append("Add a track first, so the search knows what to look for.")
         else:
             fetched, stored, found = await _search(
-                user_id, run_id, setting, queries, database, get, serpapi_key
+                user_id,
+                run_id,
+                setting,
+                queries,
+                database,
+                get,
+                serpapi_key,
+                reliefweb_appname,
             )
             problems.extend(found)
     except Exception:
@@ -256,6 +270,7 @@ async def _search(
     database: Database,
     get: sources.Getter,
     serpapi_key: str | None,
+    reliefweb_appname: str | None = None,
 ) -> tuple[int, dict[str, int], list[str]]:
     terms = search_terms(queries, setting.extra_terms)
     postings, problems = await sources.collect(
@@ -263,6 +278,10 @@ async def _search(
     )
     if "serpapi" in setting.sources:
         more, notes = await _google_jobs(user_id, queries, serpapi_key, database, get)
+        postings.extend(more)
+        problems.extend(notes)
+    if "reliefweb" in setting.sources:
+        more, notes = await _reliefweb(queries, reliefweb_appname, get)
         postings.extend(more)
         problems.extend(notes)
     oldest = datetime.now(UTC) - timedelta(days=setting.max_age_days)
@@ -381,6 +400,22 @@ async def _used(session: AsyncSession, user_id: uuid.UUID) -> int:
         )
     )
     return used or 0
+
+
+async def _reliefweb(
+    queries: Sequence[TrackQuery], appname: str | None, get: sources.Getter
+) -> tuple[list[sources.Posting], list[str]]:
+    """ReliefWeb jobs in the person's own countries (Kenya when none is named)."""
+    if not appname:
+        return [], ["ReliefWeb needs an approved name in .env, so it was skipped."]
+    named = [
+        c for q in queries for loc in q.locations for c in places.countries_in(loc)
+    ]
+    countries = list(dict.fromkeys(named))[:3] or ["Kenya"]
+    try:
+        return await sources.reliefweb(get, appname, countries), []
+    except sources.FeedError as error:
+        return [], [f"ReliefWeb {error}."]
 
 
 async def _google_jobs(
