@@ -12,7 +12,7 @@ const value = (text: string | null | undefined, source: string): Answer =>
 export function normalise(label: string): string {
   return label
     .toLowerCase()
-    .replace(/\(optional\)|\*/g, ' ')
+    .replace(/\(optional\)|[*✱]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
 }

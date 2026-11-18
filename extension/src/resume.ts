@@ -1,4 +1,5 @@
-import { attachFile } from './adapters/greenhouse'
+import { GREENHOUSE } from './site'
+import type { Site } from './site'
 import type { Resume, Send } from './messages'
 import type { ResumeOutcome } from './types'
 
@@ -18,8 +19,9 @@ export async function attachResume(
   doc: Document,
   pageUrl: string,
   send: Send,
+  site: Site = GREENHOUSE,
 ): Promise<ResumeOutcome> {
-  if (!doc.querySelector('form input[type="file"]#resume')) {
+  if (!site.hasResumeBox(doc)) {
     return { status: 'no_box' }
   }
   const reply = await send<Resume>({ type: 'resume', url: pageUrl })
@@ -37,7 +39,7 @@ export async function attachResume(
       data.file.filename,
       data.file.contentType,
     )
-    if (!attachFile(doc, 'resume', file)) return { status: 'no_box' }
+    if (!site.attachResume(doc, file)) return { status: 'no_box' }
     return {
       status: 'attached',
       filename: file.name,

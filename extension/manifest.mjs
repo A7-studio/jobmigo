@@ -4,6 +4,12 @@ const GREENHOUSE = [
   'https://job-boards.eu.greenhouse.io/*',
 ]
 
+// Lever's form lives on the /apply page of a posting, so nothing else is matched.
+const LEVER = [
+  'https://jobs.lever.co/*/apply*',
+  'https://jobs.eu.lever.co/*/apply*',
+]
+
 /** @param {string} base the Jobmigo site this build talks to, without a trailing slash */
 export const makeManifest = (base) => ({
   manifest_version: 3,
@@ -16,6 +22,10 @@ export const makeManifest = (base) => ({
   background: { service_worker: 'background.js', type: 'module' },
   action: { default_popup: 'popup.html', default_title: 'Jobmigo autofill' },
   content_scripts: [
-    { matches: GREENHOUSE, js: ['content.js'], run_at: 'document_idle' },
+    {
+      matches: [...GREENHOUSE, ...LEVER],
+      js: ['content.js'],
+      run_at: 'document_idle',
+    },
   ],
 })

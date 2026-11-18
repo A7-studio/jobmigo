@@ -4,7 +4,8 @@ Fills job application forms from the person's confirmed Jobmigo profile. The per
 reviews every field and submits the form themselves. Scope: `../docs/autofill-extension.md`.
 
 Supported now: Greenhouse (`boards.greenhouse.io`, `job-boards.greenhouse.io`,
-`job-boards.eu.greenhouse.io`).
+`job-boards.eu.greenhouse.io`) and Lever (`jobs.lever.co`, `jobs.eu.lever.co`, apply
+pages only).
 
 ## Develop
 
@@ -24,7 +25,9 @@ JOBMIGO_URL=http://localhost:3000 npm run build
 
 ## Layout
 
-- `src/adapters/greenhouse.ts`: find the form, list fields, fill, attach a file.
+- `src/adapters/common.ts`: shared label reading, dropdowns, filling, file attach.
+- `src/adapters/greenhouse.ts`, `lever.ts`: find the form and the resume box per site.
+- `src/site.ts`: picks the adapter for a page's host.
 - `src/answers.ts`: which saved answer a field label gets, or why it is left empty.
 - `src/panel.ts`: the in-page panel. `src/popup.ts`: connect and disconnect.
 - `src/background.ts`: the only place that holds the token and calls the API.

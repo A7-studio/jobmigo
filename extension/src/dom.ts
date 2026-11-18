@@ -39,5 +39,8 @@ export function visibleText(node: Element): string {
   copy.querySelectorAll('[aria-hidden="true"], style, script').forEach((n) => {
     n.remove()
   })
-  return (copy.textContent ?? '').replace(/\s+/g, ' ').trim()
+  return (copy.textContent ?? '')
+    .replace(/[✱*]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }

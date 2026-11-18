@@ -1,0 +1,39 @@
+import * as greenhouse from './adapters/greenhouse'
+import * as lever from './adapters/lever'
+import type { FillData, FillReport } from './types'
+
+/** What the panel and resume step need from a supported site. */
+export type Site = {
+  name: string
+  findForm: (doc: Document) => HTMLFormElement | null
+  fillForm: (doc: Document, data: FillData) => Promise<FillReport>
+  hasResumeBox: (doc: Document) => boolean
+  attachResume: (doc: Document, file: File) => boolean
+  /** The address a saved job would have: the posting, not its apply page. */
+  jobUrl: (href: string) => string
+}
+
+export const GREENHOUSE: Site = {
+  name: 'Greenhouse',
+  findForm: greenhouse.findForm,
+  fillForm: greenhouse.fillForm,
+  hasResumeBox: greenhouse.hasResumeBox,
+  attachResume: (doc, file) => greenhouse.attachFile(doc, 'resume', file),
+  jobUrl: (href) => href,
+}
+
+export const LEVER: Site = {
+  name: 'Lever',
+  findForm: lever.findForm,
+  fillForm: lever.fillForm,
+  hasResumeBox: lever.hasResumeBox,
+  attachResume: (doc, file) => lever.attachFile(doc, 'resume', file),
+  jobUrl: (href) => href.replace(/\/apply\/?(?=[?#]|$)/, ''),
+}
+
+/** The adapter for this page's host, or null when the extension does not know the site. */
+export function siteFor(host: string): Site | null {
+  if (greenhouse.isGreenhouseHost(host)) return GREENHOUSE
+  if (lever.isLeverHost(host)) return LEVER
+  return null
+}

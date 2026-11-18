@@ -110,12 +110,16 @@ describe('the panel', () => {
 })
 
 describe('the manifest', () => {
-  it('asks only for storage and the Jobmigo site, and runs only on Greenhouse', () => {
+  it('asks only for storage and the Jobmigo site, and runs only on Greenhouse and Lever', () => {
     expect(manifest.permissions).toEqual(['storage'])
     expect(manifest.host_permissions).toHaveLength(1)
     const matches = manifest.content_scripts[0]?.matches ?? []
-    expect(matches.length).toBe(3)
-    expect(matches.every((m: string) => m.includes('greenhouse.io'))).toBe(true)
+    expect(matches.length).toBe(5)
+    expect(
+      matches.every(
+        (m: string) => m.includes('greenhouse.io') || m.includes('lever.co'),
+      ),
+    ).toBe(true)
     expect(JSON.stringify(manifest)).not.toContain('<all_urls>')
   })
 })

@@ -27,7 +27,11 @@ Phase 0 as built:
   that page address to Applied (sets the applied date; never moves a job backwards from
   interviewing, offer or closed; an unsaved page is "not matched"). The panel offers it
   as a button the person presses after submitting; it never runs by itself.
-- Not yet: saved-job detection on open (the match is used only by resume and applied).
+- Phase 2, Lever: adapter on `jobs.lever.co` / `jobs.eu.lever.co` apply pages (single
+  "Full name" box, links, location; checkboxes, radios, captcha and tracking fields are
+  never touched). Shared code moved to `adapters/common.ts`; `site.ts` picks the adapter.
+  Resume lookup uses the posting address (apply page minus `/apply`).
+- Not yet: Ashby, AI-drafted answers, saved-job detection on open (the match is used only by resume and applied).
 
 ## Goal
 
