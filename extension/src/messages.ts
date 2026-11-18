@@ -1,4 +1,4 @@
-import type { ProfileResponse, Usage } from './api'
+import type { ProfileResponse, ResumeResponse, Usage } from './api'
 
 /** What the page and the popup can ask the background worker. */
 export type Request =
@@ -6,6 +6,7 @@ export type Request =
   | { type: 'connect'; code: string }
   | { type: 'disconnect' }
   | { type: 'start'; host: string }
+  | { type: 'resume'; url: string }
 
 export type Reply<T> = { ok: true; data: T } | { ok: false; code: string }
 
@@ -13,3 +14,5 @@ export type Status = { connected: boolean; usage: Usage | null }
 export type Start = ProfileResponse & { usage: Usage }
 
 export type Send = <T>(request: Request) => Promise<Reply<T>>
+
+export type Resume = ResumeResponse

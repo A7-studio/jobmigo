@@ -16,7 +16,9 @@ import {
   handleExchange,
   handleFill,
   handlePairing,
+  contactLine,
   handleProfile,
+  handleResume,
   handleRevoke,
   handleTokens,
 } from '#/server/extension/http'
@@ -366,5 +368,81 @@ describe('the extension side', () => {
       { authenticate: authAs(ada), fetchFn, env },
     )
     expect(response.status).toBe(429)
+  })
+})
+
+describe('the resume', () => {
+  const authAs = (who: { id: string; email: string }) => async () => ({
+    ...who,
+    name: 'Ada Lovelace',
+    tokenId: 't',
+  })
+  const reply = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status })
+  const post = (body: unknown) =>
+    new Request('http://app.test/x', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+
+  it('builds the contact line from what the person saved', () => {
+    expect(
+      contactLine('a@b.co', {
+        phone: '+254 7',
+        city: 'Nairobi',
+        country: 'Kenya',
+      }),
+    ).toBe('a@b.co | +254 7 | Nairobi, Kenya')
+    expect(contactLine('a@b.co', {})).toBe('a@b.co')
+  })
+
+  it('asks the engine for the CV with the account name and contact', async () => {
+    const fetchFn = vi.fn(async (url: string, init: RequestInit) => {
+      if (url.endsWith('/details'))
+        return reply({ phone: '+254 7', city: 'Nairobi' })
+      expect(JSON.parse(init.body as string)).toEqual({
+        url: 'https://job-boards.eu.greenhouse.io/acme/jobs/1',
+        name: 'Ada Lovelace',
+        contact: 'ada@example.com | +254 7 | Nairobi',
+      })
+      return reply({ matched: true, hasCv: true, file: { data: 'JVBERg==' } })
+    })
+    const response = await handleResume(
+      post({ url: 'https://job-boards.eu.greenhouse.io/acme/jobs/1' }),
+      { authenticate: authAs(ada), fetchFn, env },
+    )
+    expect(response.status).toBe(200)
+    expect(((await response.json()) as { matched: boolean }).matched).toBe(true)
+  })
+
+  it('passes a free plan through as the engine refusal', async () => {
+    const fetchFn = vi.fn(async (url: string) =>
+      url.endsWith('/details')
+        ? reply({})
+        : reply({ code: 'plan_required', message: 'Needs a pass.' }, 402),
+    )
+    const response = await handleResume(post({ url: 'https://x.test/a' }), {
+      authenticate: authAs(ada),
+      fetchFn,
+      env,
+    })
+    expect(response.status).toBe(402)
+  })
+
+  it('refuses a missing token or a bad body before calling the engine', async () => {
+    const fetchFn = vi.fn()
+    expect(
+      (await handleResume(post({ url: 'https://x.test' }), { fetchFn, env }))
+        .status,
+    ).toBe(401)
+    for (const bad of [{}, { url: 5 }, { url: 'x'.repeat(2001) }]) {
+      const response = await handleResume(post(bad), {
+        authenticate: authAs(ada),
+        fetchFn,
+        env,
+      })
+      expect(response.status).toBe(422)
+    }
+    expect(fetchFn).not.toHaveBeenCalled()
   })
 })

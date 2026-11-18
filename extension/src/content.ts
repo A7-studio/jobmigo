@@ -2,6 +2,7 @@ import { fillForm, findForm, isGreenhouseHost } from './adapters/greenhouse'
 import { waitFor } from './dom'
 import type { Reply, Request } from './messages'
 import { mountPanel } from './panel'
+import { attachResume } from './resume'
 
 const send = <T>(request: Request): Promise<Reply<T>> =>
   chrome.runtime.sendMessage(request) as Promise<Reply<T>>
@@ -15,6 +16,7 @@ async function main() {
     send,
     host: location.hostname,
     fill: (data) => fillForm(document, data),
+    resume: () => attachResume(document, location.href, send),
   })
 }
 

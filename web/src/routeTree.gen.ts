@@ -61,6 +61,7 @@ import { Route as ApiDiscoverySettingsRouteImport } from './routes/api/discovery
 import { Route as ApiExtensionFillsRouteImport } from './routes/api/extension/fills'
 import { Route as ApiExtensionPairingRouteImport } from './routes/api/extension/pairing'
 import { Route as ApiExtensionProfileRouteImport } from './routes/api/extension/profile'
+import { Route as ApiExtensionResumeRouteImport } from './routes/api/extension/resume'
 import { Route as ApiExtensionTokenRouteImport } from './routes/api/extension/token'
 import { Route as ApiExtensionUsageRouteImport } from './routes/api/extension/usage'
 import { Route as ApiJobsIndexRouteImport } from './routes/api/jobs/index'
@@ -361,6 +362,11 @@ const ApiExtensionProfileRoute = ApiExtensionProfileRouteImport.update({
   path: '/api/extension/profile',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionResumeRoute = ApiExtensionResumeRouteImport.update({
+  id: '/api/extension/resume',
+  path: '/api/extension/resume',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionTokenRoute = ApiExtensionTokenRouteImport.update({
   id: '/api/extension/token',
   path: '/api/extension/token',
@@ -620,6 +626,7 @@ export interface FileRoutesByFullPath {
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
   '/api/extension/profile': typeof ApiExtensionProfileRoute
+  '/api/extension/resume': typeof ApiExtensionResumeRoute
   '/api/extension/token': typeof ApiExtensionTokenRoute
   '/api/extension/usage': typeof ApiExtensionUsageRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
@@ -713,6 +720,7 @@ export interface FileRoutesByTo {
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
   '/api/extension/profile': typeof ApiExtensionProfileRoute
+  '/api/extension/resume': typeof ApiExtensionResumeRoute
   '/api/extension/token': typeof ApiExtensionTokenRoute
   '/api/extension/usage': typeof ApiExtensionUsageRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
@@ -808,6 +816,7 @@ export interface FileRoutesById {
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
   '/api/extension/profile': typeof ApiExtensionProfileRoute
+  '/api/extension/resume': typeof ApiExtensionResumeRoute
   '/api/extension/token': typeof ApiExtensionTokenRoute
   '/api/extension/usage': typeof ApiExtensionUsageRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
@@ -903,6 +912,7 @@ export interface FileRouteTypes {
     | '/api/extension/fills'
     | '/api/extension/pairing'
     | '/api/extension/profile'
+    | '/api/extension/resume'
     | '/api/extension/token'
     | '/api/extension/usage'
     | '/api/jobs/fetch'
@@ -996,6 +1006,7 @@ export interface FileRouteTypes {
     | '/api/extension/fills'
     | '/api/extension/pairing'
     | '/api/extension/profile'
+    | '/api/extension/resume'
     | '/api/extension/token'
     | '/api/extension/usage'
     | '/api/jobs/fetch'
@@ -1090,6 +1101,7 @@ export interface FileRouteTypes {
     | '/api/extension/fills'
     | '/api/extension/pairing'
     | '/api/extension/profile'
+    | '/api/extension/resume'
     | '/api/extension/token'
     | '/api/extension/usage'
     | '/api/jobs/fetch'
@@ -1171,6 +1183,7 @@ export interface RootRouteChildren {
   ApiExtensionFillsRoute: typeof ApiExtensionFillsRoute
   ApiExtensionPairingRoute: typeof ApiExtensionPairingRoute
   ApiExtensionProfileRoute: typeof ApiExtensionProfileRoute
+  ApiExtensionResumeRoute: typeof ApiExtensionResumeRoute
   ApiExtensionTokenRoute: typeof ApiExtensionTokenRoute
   ApiExtensionUsageRoute: typeof ApiExtensionUsageRoute
   ApiJobsFetchRoute: typeof ApiJobsFetchRoute
@@ -1582,6 +1595,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiExtensionProfileRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/resume': {
+      id: '/api/extension/resume'
+      path: '/api/extension/resume'
+      fullPath: '/api/extension/resume'
+      preLoaderRoute: typeof ApiExtensionResumeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension/token': {
       id: '/api/extension/token'
       path: '/api/extension/token'
@@ -1937,6 +1957,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiExtensionFillsRoute: ApiExtensionFillsRoute,
   ApiExtensionPairingRoute: ApiExtensionPairingRoute,
   ApiExtensionProfileRoute: ApiExtensionProfileRoute,
+  ApiExtensionResumeRoute: ApiExtensionResumeRoute,
   ApiExtensionTokenRoute: ApiExtensionTokenRoute,
   ApiExtensionUsageRoute: ApiExtensionUsageRoute,
   ApiJobsFetchRoute: ApiJobsFetchRoute,

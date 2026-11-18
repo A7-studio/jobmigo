@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Reply, Send, Start } from '../src/messages'
 import { mountPanel } from '../src/panel'
-import type { FillReport } from '../src/types'
+import type { FillReport, ResumeOutcome } from '../src/types'
 import { makeManifest } from '../manifest.mjs'
 
 const manifest = makeManifest('https://usejobmigo.com')
@@ -19,11 +19,16 @@ const REPORT: FillReport = {
   ],
 }
 
-function setup(send: Send, fill = vi.fn(async () => REPORT)) {
+function setup(
+  send: Send,
+  fill = vi.fn(async () => REPORT),
+  resume: () => Promise<ResumeOutcome> = async () => ({ status: 'not_saved' }),
+) {
   const host = mountPanel(document, {
     send,
     host: 'boards.greenhouse.io',
     fill,
+    resume,
   })
   // The shadow root is closed on purpose; tests reach it through a spy on attachShadow.
   return { host, fill }
@@ -67,6 +72,7 @@ describe('the panel', () => {
     await tick()
     await tick()
     expect(order).toEqual(['start', 'fill'])
+    expect(shadow.textContent).toContain('Resume: attach your own')
     expect(fill).toHaveBeenCalledWith({
       account: START.account,
       details: START.details,
@@ -110,5 +116,24 @@ describe('the manifest', () => {
     expect(matches.length).toBe(3)
     expect(matches.every((m: string) => m.includes('greenhouse.io'))).toBe(true)
     expect(JSON.stringify(manifest)).not.toContain('<all_urls>')
+  })
+})
+
+describe('the resume line', () => {
+  it('says which file was attached and to check it', async () => {
+    setup(
+      (async () => ({ ok: true, data: START })) as Send,
+      undefined,
+      async () => ({
+        status: 'attached',
+        filename: 'Sam - CV - Acme.pdf',
+        company: 'Acme',
+      }),
+    )
+    click('Fill this form')
+    await tick()
+    await tick()
+    await tick()
+    expect(shadow.textContent).toContain('Resume attached: Sam - CV - Acme.pdf')
   })
 })

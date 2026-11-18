@@ -244,3 +244,52 @@ export async function handleFill(
     return failure(error)
   }
 }
+
+/** The name and contact line printed on the CV: the account's own, from what they saved. */
+export function contactLine(
+  email: string,
+  details: {
+    phone?: string | null
+    city?: string | null
+    country?: string | null
+  },
+): string {
+  const place = [details.city, details.country].filter(Boolean).join(', ')
+  return [email, details.phone, place].filter(Boolean).join(' | ')
+}
+
+/**
+ * The CV for the job open in the browser: the saved job at that address, as a PDF in
+ * base64. Not matched is a normal answer (200), a free plan is the engine's 402.
+ */
+export async function handleResume(
+  request: Request,
+  deps: ExtensionDeps = {},
+): Promise<Response> {
+  try {
+    const who = await (deps.authenticate ?? authenticate)(request.headers)
+    const body = await readJson(request)
+    if (typeof body.url !== 'string' || body.url.length > 2000) {
+      throw new ValidationFailedError()
+    }
+    const call = engineFor(who, deps)
+    const details = await callEngine<{
+      phone?: string | null
+      city?: string | null
+      country?: string | null
+    }>('/internal/profile/details', call)
+    const name = who.name?.trim() || who.email.split('@')[0] || 'Candidate'
+    const result = await callEngine('/internal/jobs/resume-for-url', {
+      ...call,
+      method: 'POST',
+      body: {
+        url: body.url,
+        name: name.slice(0, 80),
+        contact: contactLine(who.email, details).slice(0, 200),
+      },
+    })
+    return json(result)
+  } catch (error) {
+    return failure(error)
+  }
+}

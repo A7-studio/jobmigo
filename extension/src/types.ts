@@ -32,7 +32,36 @@ export type SkipReason =
 
 export type Filled = { label: string; source: string }
 export type Skipped = { label: string; reason: SkipReason }
-export type FillReport = { filled: Filled[]; skipped: Skipped[] }
+/** What happened to the resume box. Each is shown to the person in plain words. */
+export type ResumeOutcome =
+  | { status: 'attached'; filename: string; company: string | null }
+  | { status: 'not_saved' } // this job is not one they saved in Jobmigo
+  | { status: 'no_cv' } // saved, but no CV made for it yet
+  | { status: 'needs_pass' } // downloads are part of a paid pass
+  | { status: 'needs_fixing' } // the CV still has statements to fix
+  | { status: 'no_box' } // the form has no resume box
+  | { status: 'failed' }
+
+export type FillReport = {
+  filled: Filled[]
+  skipped: Skipped[]
+  resume?: ResumeOutcome
+}
+
+export const RESUME_TEXT: Record<
+  Exclude<ResumeOutcome['status'], 'attached'>,
+  string
+> = {
+  not_saved:
+    'Resume: attach your own. Save this job in Jobmigo to get a CV made for it.',
+  no_cv: 'Resume: attach your own. Make a CV for this job in Jobmigo first.',
+  needs_pass:
+    'Resume: attach your own. A pass lets Jobmigo attach the CV it made for this job.',
+  needs_fixing:
+    'Resume: attach your own. The CV for this job still has statements to fix in Jobmigo.',
+  no_box: 'This form has no resume box.',
+  failed: 'Resume: the form did not take the file, so attach your own.',
+}
 
 export const SKIP_TEXT: Record<SkipReason, string> = {
   no_value: 'You have not saved an answer for this',

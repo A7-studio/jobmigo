@@ -1,12 +1,13 @@
 import { problemText } from './api'
 import type { Send, Start } from './messages'
-import { SKIP_TEXT } from './types'
-import type { FillData, FillReport } from './types'
+import { RESUME_TEXT, SKIP_TEXT } from './types'
+import type { FillData, FillReport, ResumeOutcome } from './types'
 
 export type PanelDeps = {
   send: Send
   host: string
   fill: (data: FillData) => Promise<FillReport>
+  resume: () => Promise<ResumeOutcome>
 }
 
 const CSS = `
@@ -79,7 +80,8 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
       account: started.data.account,
       details: started.data.details,
     })
-    done(report, started.data.usage.left)
+    const resume = await deps.resume()
+    done({ ...report, resume }, started.data.usage.left)
   }
 
   function done(report: FillReport, left: number) {
@@ -87,6 +89,17 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
       el('h2', `Filled ${report.filled.length} fields`),
       el('p', 'Check every field, then submit the form yourself.', 'muted'),
     ]
+    const resume = report.resume
+    if (resume) {
+      items.push(
+        el(
+          'p',
+          resume.status === 'attached'
+            ? `Resume attached: ${resume.filename}. Check it is the one you want.`
+            : RESUME_TEXT[resume.status],
+        ),
+      )
+    }
     if (report.skipped.length > 0) {
       items.push(el('p', `Left for you (${report.skipped.length}):`))
       const list = el('ul')

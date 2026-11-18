@@ -43,6 +43,10 @@ export async function handle(request: Request): Promise<Reply<unknown>> {
     case 'disconnect':
       await chrome.storage.local.remove(KEY)
       return { ok: true, data: { connected: false } }
+    case 'resume': {
+      const result = await api.resume(request.url)
+      return result.ok ? { ok: true, data: result.data } : fail(result.code)
+    }
     case 'start': {
       // Count first: a refusal at the limit must stop the fill, not follow it.
       const counted = await api.countFill(request.host)

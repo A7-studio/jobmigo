@@ -18,8 +18,12 @@ Phase 0 as built:
 - Settings has an "Application details" form and an "Autofill extension" card that
   makes the connection code. The pairing code is typed into the extension (8 characters,
   one use, 10 minutes). A browser-to-site hand-off can replace typing later.
-- Not yet: the CV file endpoint for resume attach and the saved-job match
-  (`/api/extension/jobs/match`), both Phase 1.
+- Phase 1, resume: `POST /api/extension/resume {url}` finds the person's saved job by
+  its page address (query parameters and tracking tags ignored) and returns the newest
+  CV for it as a PDF, built as the download button builds it (paid pass; refused while
+  statements are flagged). The extension attaches it to the form's resume box and tells
+  the person which file, or why it did not (job not saved, no CV yet, needs a pass).
+- Not yet: mark as applied after submit.
 
 ## Goal
 

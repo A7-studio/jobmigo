@@ -5,6 +5,13 @@ export type ProfileResponse = {
   details: Partial<Details>
   usage: Usage
 }
+export type ResumeResponse = {
+  matched: boolean
+  company?: string | null
+  title?: string | null
+  hasCv?: boolean
+  file?: { filename: string; contentType: string; data: string } | null
+}
 export type Usage = { plan: string; used: number; limit: number; left: number }
 
 export type ApiResult<T> =
@@ -64,6 +71,11 @@ export function createApi(
       ),
     profile: () => call<ProfileResponse>('/api/extension/profile'),
     usage: () => call<Usage>('/api/extension/usage'),
+    resume: (url: string) =>
+      call<ResumeResponse>('/api/extension/resume', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      }),
     countFill: (host: string) =>
       call<Usage>('/api/extension/fills', {
         method: 'POST',
@@ -80,6 +92,8 @@ export function problemText(code: string): string {
       return 'Connect the extension to your Jobmigo account first.'
     case 'quota_reached':
       return 'You have used this period’s autofills. A pass adds more.'
+    case 'plan_required':
+      return 'Attaching your CV is part of a paid pass.'
     case 'network':
       return 'Could not reach Jobmigo. Check your connection and try again.'
     case 'validation_failed':

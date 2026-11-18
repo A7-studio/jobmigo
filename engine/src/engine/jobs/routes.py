@@ -8,6 +8,7 @@ from engine.auth import CurrentUser
 from engine.guest import forbid_guest, spend
 from engine.jobs import evaluating, kitting, preparing, screening, service
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
+from engine.jobs.resume_for_url import ResumeOut, resume_for_url
 from engine.profile.routes import _body, _database
 
 router = APIRouter()
@@ -26,6 +27,16 @@ async def create_job(request: Request, user_id: CurrentUser) -> JobFull:
 async def fetch_page(request: Request, user_id: CurrentUser) -> FetchOut:
     return await service.fetch_job_page(
         user_id=user_id, body=await _body(request, 32 * 1024)
+    )
+
+
+@router.post("/resume-for-url", dependencies=[Depends(forbid_guest)])
+async def resume_for_url_route(request: Request, user_id: CurrentUser) -> ResumeOut:
+    """The newest CV for the saved job at a page address, as a PDF (paid passes)."""
+    return await resume_for_url(
+        user_id=user_id,
+        body=await _body(request, 8 * 1024),
+        database=_database(request),
     )
 
 
