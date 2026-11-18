@@ -41,10 +41,7 @@ function labelOf(el: Element, doc: Document): string {
 }
 
 /** Every control on the form a person could fill, in page order. */
-export function scanForm(
-  form: HTMLFormElement | null,
-  doc: Document,
-): Control[] {
+export function scanForm(form: Element | null, doc: Document): Control[] {
   if (!form) return []
   const found: Control[] = []
   for (const el of form.querySelectorAll<

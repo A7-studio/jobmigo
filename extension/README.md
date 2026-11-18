@@ -5,7 +5,7 @@ reviews every field and submits the form themselves. Scope: `../docs/autofill-ex
 
 Supported now: Greenhouse (`boards.greenhouse.io`, `job-boards.greenhouse.io`,
 `job-boards.eu.greenhouse.io`) and Lever (`jobs.lever.co`, `jobs.eu.lever.co`, apply
-pages only).
+pages only) and Ashby (`jobs.ashbyhq.com`, `/application` pages).
 
 ## Develop
 

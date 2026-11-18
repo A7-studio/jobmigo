@@ -1,11 +1,12 @@
 import * as greenhouse from './adapters/greenhouse'
+import * as ashby from './adapters/ashby'
 import * as lever from './adapters/lever'
 import type { FillData, FillReport } from './types'
 
 /** What the panel and resume step need from a supported site. */
 export type Site = {
   name: string
-  findForm: (doc: Document) => HTMLFormElement | null
+  findForm: (doc: Document) => Element | null
   fillForm: (doc: Document, data: FillData) => Promise<FillReport>
   hasResumeBox: (doc: Document) => boolean
   attachResume: (doc: Document, file: File) => boolean
@@ -31,9 +32,19 @@ export const LEVER: Site = {
   jobUrl: (href) => href.replace(/\/apply\/?(?=[?#]|$)/, ''),
 }
 
+export const ASHBY: Site = {
+  name: 'Ashby',
+  findForm: ashby.findForm,
+  fillForm: ashby.fillForm,
+  hasResumeBox: ashby.hasResumeBox,
+  attachResume: (doc, file) => ashby.attachFile(doc, file),
+  jobUrl: (href) => href.replace(/\/application\/?(?=[?#]|$)/, ''),
+}
+
 /** The adapter for this page's host, or null when the extension does not know the site. */
 export function siteFor(host: string): Site | null {
   if (greenhouse.isGreenhouseHost(host)) return GREENHOUSE
   if (lever.isLeverHost(host)) return LEVER
+  if (ashby.isAshbyHost(host)) return ASHBY
   return null
 }

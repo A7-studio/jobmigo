@@ -31,7 +31,11 @@ Phase 0 as built:
   "Full name" box, links, location; checkboxes, radios, captcha and tracking fields are
   never touched). Shared code moved to `adapters/common.ts`; `site.ts` picks the adapter.
   Resume lookup uses the posting address (apply page minus `/apply`).
-- Not yet: Ashby, AI-drafted answers, saved-job detection on open (the match is used only by resume and applied).
+- Phase 2, Ashby: adapter on `jobs.ashbyhq.com` `/application` pages. Ashby draws a block
+  (`.ashby-application-form-container`), not a `<form>`; yes/no questions are two buttons,
+  pressed only for a plain yes or no from the saved details. Real page fixture; resume
+  attaches to `#_systemfield_resume`; the posting address drops `/application`.
+- Not yet: AI-drafted answers, saved-job detection on open (the match is used only by resume and applied).
 
 ## Goal
 

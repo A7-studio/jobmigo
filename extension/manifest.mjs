@@ -10,6 +10,9 @@ const LEVER = [
   'https://jobs.eu.lever.co/*/apply*',
 ]
 
+// Ashby's form lives on the /application page of a posting.
+const ASHBY = ['https://jobs.ashbyhq.com/*/application*']
+
 /** @param {string} base the Jobmigo site this build talks to, without a trailing slash */
 export const makeManifest = (base) => ({
   manifest_version: 3,
@@ -23,7 +26,7 @@ export const makeManifest = (base) => ({
   action: { default_popup: 'popup.html', default_title: 'Jobmigo autofill' },
   content_scripts: [
     {
-      matches: [...GREENHOUSE, ...LEVER],
+      matches: [...GREENHOUSE, ...LEVER, ...ASHBY],
       js: ['content.js'],
       run_at: 'document_idle',
     },

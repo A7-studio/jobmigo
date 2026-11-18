@@ -114,10 +114,13 @@ describe('the manifest', () => {
     expect(manifest.permissions).toEqual(['storage'])
     expect(manifest.host_permissions).toHaveLength(1)
     const matches = manifest.content_scripts[0]?.matches ?? []
-    expect(matches.length).toBe(5)
+    expect(matches.length).toBe(6)
     expect(
       matches.every(
-        (m: string) => m.includes('greenhouse.io') || m.includes('lever.co'),
+        (m: string) =>
+          m.includes('greenhouse.io') ||
+          m.includes('lever.co') ||
+          m.includes('ashbyhq.com'),
       ),
     ).toBe(true)
     expect(JSON.stringify(manifest)).not.toContain('<all_urls>')
