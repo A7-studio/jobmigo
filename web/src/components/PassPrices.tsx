@@ -1,0 +1,170 @@
+import { useEffect, useState } from 'react'
+import { PRODUCTS, currencyForZone, money, priceOf } from '#/lib/pricing'
+import type { Currency, Product } from '#/lib/pricing'
+
+type Tier = {
+  name: string
+  free?: boolean
+  badge?: string
+  points: string[]
+}
+
+// The allowances match what each plan really gives (see the engine's plan limits).
+const FREE: Tier = {
+  name: 'Free',
+  free: true,
+  points: [
+    'A daily list of jobs that match you',
+    '5 fit checks a month',
+    'One CV and cover letter, on screen',
+    'Track every application',
+  ],
+}
+
+const POINTS: Record<Product['id'], { badge?: string; points: string[] }> = {
+  week: {
+    points: [
+      'A daily list of jobs that match you',
+      '20 fit checks',
+      '10 CVs and cover letters, to download',
+      '6 messages to people at the company',
+    ],
+  },
+  pro30: {
+    badge: 'Most popular',
+    points: [
+      'A daily list of jobs that match you',
+      '60 fit checks',
+      '30 CVs and cover letters',
+      '20 messages to people at the company',
+    ],
+  },
+  pro90: {
+    points: [
+      'The same allowance as 30 days',
+      'The allowance renews every 30 days',
+      '60 fit checks and 30 CVs a month',
+      '20 messages a month to people at the company',
+    ],
+  },
+}
+
+/** About what one day of a pass costs, rounded the way the currency is written. */
+function perDay(product: Product, currency: Currency): string {
+  const day = priceOf(product, currency) / product.days
+  return currency === 'USD'
+    ? `About $${day.toFixed(2)} a day`
+    : `About ${money(Math.round(day), currency)} a day`
+}
+
+/** What the longest pass saves against buying the 30-day pass three times. */
+function savings(currency: Currency): string {
+  const mid = PRODUCTS.find((p) => p.id === 'pro30')
+  const long = PRODUCTS.find((p) => p.id === 'pro90')
+  if (!mid || !long) return ''
+  const saved = priceOf(mid, currency) * 3 - priceOf(long, currency)
+  if (saved <= 0) return ''
+  return currency === 'USD'
+    ? `. Saves $${saved}`
+    : `. Saves about ${money(Math.round(saved / 10) * 10, currency)}`
+}
+
+/**
+ * The free plan and the three passes, in shillings or dollars. Shillings show first in
+ * Kenya or when the device's place is unknown; anyone can switch. M-Pesa only works in
+ * shillings, which the note under the prices says.
+ */
+export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
+  const [currency, setCurrency] = useState<Currency>('KES')
+  useEffect(() => {
+    try {
+      setCurrency(
+        currencyForZone(Intl.DateTimeFormat().resolvedOptions().timeZone),
+      )
+    } catch {
+      // keep shillings
+    }
+  }, [])
+
+  const tiers: (Tier & { price: string; note: string })[] = [
+    {
+      ...FREE,
+      price: money(0, currency),
+      note: 'No card, no account to start',
+    },
+    ...PRODUCTS.map((p) => ({
+      name: p.label,
+      ...POINTS[p.id],
+      price: money(priceOf(p, currency), currency),
+      note: perDay(p, currency) + (p.id === 'pro90' ? savings(currency) : ''),
+    })),
+  ]
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div
+        role="group"
+        aria-label="Show prices in"
+        className="inline-flex self-start rounded-full border border-border-strong p-0.5"
+      >
+        {(['KES', 'USD'] as const).map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={currency === c}
+            onClick={() => setCurrency(c)}
+            className={`min-h-10 rounded-full px-4 text-sm font-bold ${
+              currency === c
+                ? 'bg-accent-strong text-white'
+                : 'text-muted hover:text-ink'
+            }`}
+          >
+            {c === 'KES' ? 'Kenya shillings' : 'US dollars'}
+          </button>
+        ))}
+      </div>
+      <ul id={id} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {tiers.map((tier) => (
+          <li
+            key={tier.name}
+            className={`flex flex-col gap-3 rounded-xl border bg-surface p-5 ${
+              tier.badge ? 'border-accent-strong shadow-md' : 'border-border'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold">{tier.name}</h3>
+              {tier.badge ? (
+                <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent-soft-ink">
+                  {tier.badge}
+                </span>
+              ) : null}
+            </div>
+            <p className="font-display text-3xl font-bold text-ink">
+              {tier.price}
+            </p>
+            <p className="text-sm text-muted">{tier.note}</p>
+            <ul className="flex flex-col gap-1.5 text-sm text-body">
+              {tier.points.map((point) => (
+                <li key={point} className="flex gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="font-bold text-accent-strong"
+                  >
+                    ✓
+                  </span>
+                  {point}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted">
+        {currency === 'KES'
+          ? 'Pay by M-Pesa or card. '
+          : 'Pay by card. M-Pesa works in shillings. '}
+        Prices include taxes. Nothing renews on its own.
+      </p>
+    </div>
+  )
+}

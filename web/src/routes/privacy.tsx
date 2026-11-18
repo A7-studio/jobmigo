@@ -16,9 +16,32 @@ function Privacy() {
       </Link>
       <h1 className="text-3xl font-bold">Privacy notice</h1>
       <p className="text-body">
-        This notice covers the Jobmigo waitlist and what happens to a CV if you
-        upload one. Jobmigo is a product of A7Studio.
+        This notice covers the Jobmigo waitlist, your account, what happens to a
+        CV if you upload one, payments and support messages. Jobmigo is a
+        product of A7Studio.
       </p>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Your account and payments</h2>
+        <p className="text-body">
+          When you create an account we keep your email address, name and a
+          protected form of your password, and we email you to confirm your
+          address, reset your password and send receipts. When you buy a pass,
+          Paystack takes the payment. We receive only the result, the amount,
+          the currency and a payment reference; we never see your card details
+          or M-Pesa PIN. We keep orders so we can show your pass, give you a
+          receipt and answer questions about a payment.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Support messages</h2>
+        <p className="text-body">
+          If you write to support, we keep your messages and our replies with
+          your account so we can help you, and we may email a reply to your
+          address. Please do not put passwords or card numbers in a message.
+        </p>
+      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">What we collect</h2>

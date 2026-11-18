@@ -13,12 +13,22 @@ export function Footer({ contactEmail }: { contactEmail: string }) {
         </span>
       </div>
       <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
-        <Link
-          to="/privacy"
-          className="inline-flex min-h-11 items-center font-bold text-accent-strong hover:underline"
-        >
-          Privacy
-        </Link>
+        {(
+          [
+            ['/pricing', 'Pricing'],
+            ['/terms', 'Terms'],
+            ['/refunds', 'Refunds'],
+            ['/privacy', 'Privacy'],
+          ] as const
+        ).map(([to, label]) => (
+          <Link
+            key={to}
+            to={to}
+            className="inline-flex min-h-11 items-center font-bold text-accent-strong hover:underline"
+          >
+            {label}
+          </Link>
+        ))}
         {contactEmail && (
           <a
             href={`mailto:${contactEmail}`}
