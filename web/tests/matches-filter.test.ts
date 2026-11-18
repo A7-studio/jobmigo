@@ -9,6 +9,7 @@ import {
   sortMatches,
   sourcesIn,
 } from '#/lib/discovery-view'
+import type { Filters } from '#/lib/discovery-view'
 
 const NOW = new Date('2026-11-13T12:00:00Z')
 const m = (over: Partial<Match>): Match => ({
@@ -28,6 +29,7 @@ const m = (over: Partial<Match>): Match => ({
   filterReason: null,
   foundAt: '2026-11-13T08:00:00Z',
   snippet: '',
+  facts: { workMode: null, level: null, jobType: null, place: null },
   ...over,
 })
 
@@ -128,5 +130,37 @@ describe('matches filter', () => {
       pages: 1,
       total: 0,
     })
+  })
+
+  it('filters on the facts a posting states, never on a guess', () => {
+    const facts = (over: Partial<Match['facts']>): Match['facts'] => ({
+      workMode: null,
+      level: null,
+      jobType: null,
+      place: null,
+      ...over,
+    })
+    const jobs = [
+      m({ id: 'k', facts: facts({ place: 'kenya', workMode: 'hybrid' }) }),
+      m({
+        id: 'r',
+        salary: 'KES 200,000',
+        facts: facts({
+          place: 'worldwide',
+          workMode: 'remote',
+          level: 'senior',
+        }),
+      }),
+      m({ id: 'u' }),
+    ]
+    const ids = (f: Partial<Filters>) =>
+      filterMatches(jobs, { ...NO_FILTERS, ...f }).map((j) => j.id)
+    expect(ids({ place: 'kenya' })).toEqual(['k'])
+    expect(ids({ workMode: 'remote' })).toEqual(['r'])
+    expect(ids({ level: 'senior' })).toEqual(['r'])
+    expect(ids({ paid: true })).toEqual(['r'])
+    // The job that states nothing is left out of any fact filter, and kept otherwise.
+    expect(ids({})).toEqual(['k', 'r', 'u'])
+    expect(filtersActive({ ...NO_FILTERS, level: 'mid' })).toBe(true)
   })
 })

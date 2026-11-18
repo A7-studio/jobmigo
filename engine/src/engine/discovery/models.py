@@ -15,6 +15,7 @@ from pydantic import (
 )
 
 from engine.cv.parse import _clean
+from engine.discovery.facts import facts
 from engine.discovery.sources import parse_board
 from engine.models import DiscoveryMatch, DiscoveryRun, DiscoverySetting
 
@@ -152,6 +153,7 @@ class MatchOut(BaseModel):
     filter_reason: str | None = Field(serialization_alias="filterReason")
     found_at: datetime = Field(serialization_alias="foundAt")
     snippet: str
+    facts: dict[str, str | None]
 
 
 def match_out(row: DiscoveryMatch) -> MatchOut:
@@ -172,6 +174,7 @@ def match_out(row: DiscoveryMatch) -> MatchOut:
         filter_reason=row.filter_reason,
         found_at=row.found_at,
         snippet=row.description[:320],
+        facts=facts(row.title, row.location, row.description),
     )
 
 

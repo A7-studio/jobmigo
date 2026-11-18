@@ -3,7 +3,11 @@ import { Icon } from '#/components/ui/icons'
 import { IconButton } from '#/components/ui/icon-button'
 import type { Match } from '#/lib/discovery-api'
 import {
+  JOB_TYPES,
+  LEVELS,
   NO_FILTERS,
+  PLACES,
+  WORK_MODES,
   filterMatches,
   filtersActive,
   paginate,
@@ -12,11 +16,43 @@ import {
   sourcesIn,
 } from '#/lib/discovery-view'
 import type { Filters } from '#/lib/discovery-view'
+import { loadSaved, persistSaved, savedWith } from '#/lib/saved-filters'
+import type { SavedFilter } from '#/lib/saved-filters'
 import { MatchCard } from './match-card'
 import type { Decide } from './match-card'
 
 const FIELD =
   'min-h-11 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink'
+
+function Pick<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T | 'any'
+  options: { value: T; label: string }[]
+  onChange: (next: T | 'any') => void
+}) {
+  return (
+    <label className="flex flex-col gap-1 text-xs font-bold text-muted">
+      {label}
+      <select
+        className={FIELD}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T | 'any')}
+      >
+        <option value="any">Any</option>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
 
 /**
  * The jobs the search found, as a grid that scrolls by itself, with a search box, filters
@@ -35,6 +71,24 @@ export function MatchesGrid({
 }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [page, setPage] = useState(1)
+  const [more, setMore] = useState(false)
+  const [saved, setSaved] = useState<SavedFilter[]>([])
+  const [naming, setNaming] = useState(false)
+  const [name, setName] = useState('')
+  // Read after the first paint: the server has no saved searches to render.
+  useEffect(() => setSaved(loadSaved()), [])
+  const keep = () => {
+    const next = savedWith(saved, name, filters)
+    setSaved(next)
+    persistSaved(next)
+    setNaming(false)
+    setName('')
+  }
+  const forget = (which: string) => {
+    const next = saved.filter((s) => s.name !== which)
+    setSaved(next)
+    persistSaved(next)
+  }
   const scroller = useRef<HTMLDivElement>(null)
 
   const change = (next: Partial<Filters>) => {
@@ -98,6 +152,7 @@ export function MatchesGrid({
             <option value="0">Any time</option>
             <option value="3">Last 3 days</option>
             <option value="7">Last 7 days</option>
+            <option value="14">Last 14 days</option>
           </select>
         </label>
         {sources.length > 1 ? (
@@ -130,6 +185,14 @@ export function MatchesGrid({
             <option value="newest">Newest</option>
           </select>
         </label>
+        <button
+          type="button"
+          aria-expanded={more}
+          onClick={() => setMore((v) => !v)}
+          className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
+        >
+          {more ? 'Fewer filters' : 'More filters'}
+        </button>
         {active ? (
           <button
             type="button"
@@ -140,6 +203,109 @@ export function MatchesGrid({
             className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
           >
             Clear filters
+          </button>
+        ) : null}
+      </div>
+
+      {more ? (
+        <div className="flex flex-wrap items-end gap-3">
+          <Pick
+            label="Where"
+            value={filters.place}
+            options={PLACES}
+            onChange={(place) => change({ place })}
+          />
+          <Pick
+            label="Work style"
+            value={filters.workMode}
+            options={WORK_MODES}
+            onChange={(workMode) => change({ workMode })}
+          />
+          <Pick
+            label="Level"
+            value={filters.level}
+            options={LEVELS}
+            onChange={(level) => change({ level })}
+          />
+          <Pick
+            label="Job type"
+            value={filters.jobType}
+            options={JOB_TYPES}
+            onChange={(jobType) => change({ jobType })}
+          />
+          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={filters.paid}
+              onChange={(e) => change({ paid: e.target.checked })}
+            />
+            Shows a salary
+          </label>
+          <p className="basis-full text-[13px] text-faint">
+            These are read from each posting’s own words. A job that does not
+            say is left out when you pick one.
+          </p>
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {saved.map((s) => (
+          <span
+            key={s.name}
+            className="inline-flex items-center rounded-full border border-border-strong"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setFilters(s.filters)
+                setPage(1)
+              }}
+              className="min-h-9 pr-1 pl-3 text-[13px] font-semibold text-ink"
+            >
+              {s.name}
+            </button>
+            <button
+              type="button"
+              aria-label={`Remove saved search ${s.name}`}
+              onClick={() => forget(s.name)}
+              className="min-h-9 pr-3 pl-1 text-[13px] text-faint hover:text-ink"
+            >
+              ×
+            </button>
+          </span>
+        ))}
+        {naming ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              keep()
+            }}
+            className="inline-flex items-center gap-2"
+          >
+            <input
+              autoFocus
+              value={name}
+              maxLength={40}
+              aria-label="Name for this search"
+              placeholder="Name, e.g. Nairobi fintech"
+              onChange={(e) => setName(e.target.value)}
+              className={`${FIELD} min-h-9`}
+            />
+            <button
+              type="submit"
+              className="min-h-9 rounded-full bg-accent-strong px-4 text-[13px] font-bold text-white"
+            >
+              Save
+            </button>
+          </form>
+        ) : active ? (
+          <button
+            type="button"
+            onClick={() => setNaming(true)}
+            className="min-h-9 rounded-full border border-border-strong px-3 text-[13px] font-semibold text-ink hover:bg-surface-sunken"
+          >
+            Save this search
           </button>
         ) : null}
       </div>

@@ -3,8 +3,12 @@
 import type {
   DiscoveryRun,
   DiscoverySettings,
+  JobType,
+  Level,
   Match,
+  Place,
   SourceName,
+  WorkMode,
 } from './discovery-api'
 
 /** The free feeds. Google Jobs is separate: it needs a key and uses a monthly allowance. */
@@ -157,8 +161,14 @@ export type Filters = {
   fit: FitBand | 'any'
   source: string
   /** Only jobs posted within this many days; 0 means any. */
-  days: 0 | 3 | 7
+  days: 0 | 3 | 7 | 14
   sort: 'best' | 'newest'
+  place: Place | 'any'
+  workMode: WorkMode | 'any'
+  level: Level | 'any'
+  jobType: JobType | 'any'
+  /** Only jobs that show a salary. */
+  paid: boolean
 }
 
 export const NO_FILTERS: Filters = {
@@ -167,11 +177,64 @@ export const NO_FILTERS: Filters = {
   source: 'any',
   days: 0,
   sort: 'best',
+  place: 'any',
+  workMode: 'any',
+  level: 'any',
+  jobType: 'any',
+  paid: false,
 }
+
+/** The choices, in words a person uses. */
+export const PLACES: { value: Place; label: string }[] = [
+  { value: 'kenya', label: 'Kenya' },
+  { value: 'east_africa', label: 'East Africa' },
+  { value: 'africa', label: 'Africa' },
+  { value: 'worldwide', label: 'Remote, anywhere' },
+  { value: 'elsewhere', label: 'Other countries' },
+]
+export const WORK_MODES: { value: WorkMode; label: string }[] = [
+  { value: 'remote', label: 'Remote' },
+  { value: 'hybrid', label: 'Hybrid' },
+  { value: 'onsite', label: 'On-site' },
+]
+export const LEVELS: { value: Level; label: string }[] = [
+  { value: 'entry', label: 'Entry level' },
+  { value: 'mid', label: 'Mid level' },
+  { value: 'senior', label: 'Senior' },
+  { value: 'lead', label: 'Lead or manager' },
+]
+export const JOB_TYPES: { value: JobType; label: string }[] = [
+  { value: 'full_time', label: 'Full-time' },
+  { value: 'part_time', label: 'Part-time' },
+  { value: 'contract', label: 'Contract' },
+  { value: 'internship', label: 'Internship' },
+]
+
+const labelOf = (
+  list: { value: string; label: string }[],
+  value: string | null,
+): string | null => list.find((o) => o.value === value)?.label ?? null
+
+/** The facts a card can show, only those the posting actually gave. */
+export const factLabels = (m: Match): string[] =>
+  [
+    labelOf(PLACES, m.facts.place),
+    labelOf(WORK_MODES, m.facts.workMode),
+    labelOf(LEVELS, m.facts.level),
+    labelOf(JOB_TYPES, m.facts.jobType),
+  ].filter((v): v is string => v !== null)
 
 /** Whether anything narrows the list (the sort order does not). */
 export const filtersActive = (f: Filters): boolean =>
-  f.query.trim() !== '' || f.fit !== 'any' || f.source !== 'any' || f.days !== 0
+  f.query.trim() !== '' ||
+  f.fit !== 'any' ||
+  f.source !== 'any' ||
+  f.days !== 0 ||
+  f.place !== 'any' ||
+  f.workMode !== 'any' ||
+  f.level !== 'any' ||
+  f.jobType !== 'any' ||
+  f.paid
 
 const DAY = 86_400_000
 const whenOf = (m: Match): number => {
@@ -191,6 +254,13 @@ export function filterMatches(
     if (f.fit !== 'any' && fitBand(m.score) !== f.fit) return false
     if (f.source !== 'any' && m.source !== f.source) return false
     if (f.days !== 0 && now.getTime() - whenOf(m) > f.days * DAY) return false
+    // A fact the posting did not state never matches a filter for it: the list then
+    // holds only jobs that really say so, and the count says how many that is.
+    if (f.place !== 'any' && m.facts.place !== f.place) return false
+    if (f.workMode !== 'any' && m.facts.workMode !== f.workMode) return false
+    if (f.level !== 'any' && m.facts.level !== f.level) return false
+    if (f.jobType !== 'any' && m.facts.jobType !== f.jobType) return false
+    if (f.paid && !m.salary) return false
     if (words.length === 0) return true
     const text = [m.title, m.company, m.location ?? '', ...m.reasons]
       .join(' ')

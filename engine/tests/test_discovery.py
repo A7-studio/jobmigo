@@ -1046,3 +1046,83 @@ def test_another_town_in_the_same_country_is_not_set_aside() -> None:
 
     assert outside_reach("Mombasa", ["Nairobi, Kenya"]) is None
     assert outside_reach("Lagos, Nigeria", ["Nairobi, Kenya"]) is not None
+
+
+# --- facts for the filters ------------------------------------------------------
+
+
+def test_facts_are_only_claimed_when_the_posting_says_them() -> None:
+    from engine.discovery import facts
+
+    blank = facts.facts("Software Engineer", "Nairobi", "We build things.")
+    assert blank == {
+        "workMode": None,
+        "level": None,
+        "jobType": None,
+        "place": "kenya",
+    }
+    full = facts.facts(
+        "Senior Backend Engineer (Remote)",
+        "Worldwide",
+        "Full-time role. We are a payments company.",
+    )
+    assert full == {
+        "workMode": "remote",
+        "level": "senior",
+        "jobType": "full_time",
+        "place": "worldwide",
+    }
+
+
+def test_levels_types_and_modes_read_the_usual_words() -> None:
+    from engine.discovery import facts
+
+    assert facts.level("Senior Manager, Payments") == "lead"
+    assert facts.level("Junior Flutter Developer") == "entry"
+    assert facts.level("Mid-level Designer") == "mid"
+    assert facts.job_type("Marketing Intern", None, "") == "internship"
+    assert facts.job_type("Driver", None, "A part-time position") == "part_time"
+    assert facts.job_type("Consultant", None, "Fixed-term contract, 6 months") == (
+        "contract"
+    )
+    assert facts.work_mode("Analyst", "Nairobi (hybrid)", "") == "hybrid"
+    assert facts.work_mode("Analyst", "Nairobi", "On-site in our office.") == "onsite"
+    # A passing mention deep in the text does not make a job remote.
+    assert facts.work_mode("Analyst", "Nairobi", "x " * 700 + "remote") is None
+
+
+def test_places_group_into_kenya_east_africa_africa_and_the_rest() -> None:
+    from engine.discovery import facts
+
+    assert facts.place("Mombasa") == "kenya"
+    assert facts.place("Kampala, Uganda") == "east_africa"
+    assert facts.place("Africa") == "africa"
+    assert facts.place("Anywhere (Remote)") == "worldwide"
+    assert facts.place("Berlin, Germany") == "elsewhere"
+    assert facts.place(None) is None
+
+
+async def test_the_matches_list_carries_the_facts(app: FastAPI, db_url: str) -> None:
+    from engine.discovery.models import match_out
+    from engine.models import DiscoveryMatch
+
+    row = DiscoveryMatch(
+        id=uuid.uuid4(),
+        user_id=uuid.uuid4(),
+        track_id=uuid.uuid4(),
+        run_id=uuid.uuid4(),
+        source="lever",
+        dedupe_key="k",
+        company="Acme",
+        title="Senior Flutter Engineer",
+        location="Nairobi, Kenya",
+        url="https://example.com/1",
+        description="Full-time. " + LONG,
+        state="new",
+        score=70,
+        reasons=[],
+        found_at=datetime.now(UTC),
+    )
+    out = match_out(row).model_dump(by_alias=True)
+    assert out["facts"]["level"] == "senior"
+    assert out["facts"]["place"] == "kenya"

@@ -44,6 +44,7 @@ const match = (over: Partial<Match> = {}): Match => ({
   filterReason: null,
   foundAt: '2026-11-12T08:00:00',
   snippet: '',
+  facts: { workMode: null, level: null, jobType: null, place: null },
   ...over,
 })
 

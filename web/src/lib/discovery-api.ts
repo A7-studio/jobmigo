@@ -61,6 +61,21 @@ export type Match = {
   filterReason: string | null
   foundAt: string
   snippet: string
+  /** Read from the posting's own words; null when it does not clearly say. */
+  facts: MatchFacts
+}
+
+export type WorkMode = 'remote' | 'hybrid' | 'onsite'
+export type Level = 'entry' | 'mid' | 'senior' | 'lead'
+export type JobType = 'full_time' | 'part_time' | 'contract' | 'internship'
+export type Place =
+  'kenya' | 'east_africa' | 'africa' | 'worldwide' | 'elsewhere'
+
+export type MatchFacts = {
+  workMode: WorkMode | null
+  level: Level | null
+  jobType: JobType | null
+  place: Place | null
 }
 
 const SAFE_CODE = /^[a-z][a-z_]{0,49}$/

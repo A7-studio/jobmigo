@@ -7,6 +7,7 @@ import {
 } from '#/components/ui/icon-button'
 import type { Match } from '#/lib/discovery-api'
 import {
+  factLabels,
   fitBand,
   fitWords,
   postedNote,
@@ -68,6 +69,21 @@ export function MatchCard({
         )}
       </div>
       <p className="text-[13px] text-faint">{meta.join(' · ')}</p>
+      {factLabels(match).length > 0 && (
+        <ul
+          aria-label="Read from the posting"
+          className="flex flex-wrap gap-1.5"
+        >
+          {factLabels(match).map((fact) => (
+            <li
+              key={fact}
+              className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-xs font-semibold text-muted"
+            >
+              {fact}
+            </li>
+          ))}
+        </ul>
+      )}
       {match.filterReason !== null && (
         <p className="rounded-xl bg-neutral-bg px-3 py-2 text-[13px] text-neutral-ink">
           Filtered out: {match.filterReason}
