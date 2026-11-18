@@ -15,6 +15,7 @@ async function main() {
   mountPanel(document, {
     send,
     host: location.hostname,
+    url: location.href,
     fill: (data) => fillForm(document, data),
     resume: () => attachResume(document, location.href, send),
   })

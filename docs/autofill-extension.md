@@ -23,7 +23,11 @@ Phase 0 as built:
   CV for it as a PDF, built as the download button builds it (paid pass; refused while
   statements are flagged). The extension attaches it to the form's resume box and tells
   the person which file, or why it did not (job not saved, no CV yet, needs a pass).
-- Not yet: mark as applied after submit.
+- Phase 1, mark as applied: `POST /api/extension/applied {url}` moves the saved job at
+  that page address to Applied (sets the applied date; never moves a job backwards from
+  interviewing, offer or closed; an unsaved page is "not matched"). The panel offers it
+  as a button the person presses after submitting; it never runs by itself.
+- Not yet: saved-job detection on open (the match is used only by resume and applied).
 
 ## Goal
 

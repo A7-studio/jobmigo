@@ -293,3 +293,28 @@ export async function handleResume(
     return failure(error)
   }
 }
+
+/**
+ * After the person has submitted a form themselves: move the saved job at that page
+ * address to Applied. A page that is not a saved job is a normal answer (matched false).
+ */
+export async function handleApplied(
+  request: Request,
+  deps: ExtensionDeps = {},
+): Promise<Response> {
+  try {
+    const who = await (deps.authenticate ?? authenticate)(request.headers)
+    const body = await readJson(request)
+    if (typeof body.url !== 'string' || body.url.length > 2000) {
+      throw new ValidationFailedError()
+    }
+    const result = await callEngine('/internal/jobs/applied-for-url', {
+      ...engineFor(who, deps),
+      method: 'POST',
+      body: { url: body.url },
+    })
+    return json(result)
+  } catch (error) {
+    return failure(error)
+  }
+}

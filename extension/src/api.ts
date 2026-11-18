@@ -12,6 +12,12 @@ export type ResumeResponse = {
   hasCv?: boolean
   file?: { filename: string; contentType: string; data: string } | null
 }
+export type AppliedResponse = {
+  matched: boolean
+  already?: boolean
+  company?: string | null
+  title?: string | null
+}
 export type Usage = { plan: string; used: number; limit: number; left: number }
 
 export type ApiResult<T> =
@@ -73,6 +79,11 @@ export function createApi(
     usage: () => call<Usage>('/api/extension/usage'),
     resume: (url: string) =>
       call<ResumeResponse>('/api/extension/resume', {
+        method: 'POST',
+        body: JSON.stringify({ url }),
+      }),
+    applied: (url: string) =>
+      call<AppliedResponse>('/api/extension/applied', {
         method: 'POST',
         body: JSON.stringify({ url }),
       }),

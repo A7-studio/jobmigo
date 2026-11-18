@@ -18,6 +18,7 @@ import {
   handlePairing,
   contactLine,
   handleProfile,
+  handleApplied,
   handleResume,
   handleRevoke,
   handleTokens,
@@ -438,6 +439,49 @@ describe('the resume', () => {
     for (const bad of [{}, { url: 5 }, { url: 'x'.repeat(2001) }]) {
       const response = await handleResume(post(bad), {
         authenticate: authAs(ada),
+        fetchFn,
+        env,
+      })
+      expect(response.status).toBe(422)
+    }
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+})
+
+describe('mark as applied', () => {
+  const authAs = async () => ({ ...ada, name: 'Ada', tokenId: 't' })
+  const post = (body: unknown) =>
+    new Request('http://app.test/x', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+
+  it('sends only the page address to the engine', async () => {
+    const fetchFn = vi.fn(async (_url: string, init: RequestInit) => {
+      expect(JSON.parse(init.body as string)).toEqual({
+        url: 'https://boards.greenhouse.io/acme/jobs/1',
+      })
+      return new Response(JSON.stringify({ matched: true, already: false }), {
+        status: 200,
+      })
+    })
+    const response = await handleApplied(
+      post({ url: 'https://boards.greenhouse.io/acme/jobs/1', stage: 'offer' }),
+      { authenticate: authAs, fetchFn, env },
+    )
+    expect(response.status).toBe(200)
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
+  it('refuses a missing token or a bad body before calling the engine', async () => {
+    const fetchFn = vi.fn()
+    expect(
+      (await handleApplied(post({ url: 'https://x.test' }), { fetchFn, env }))
+        .status,
+    ).toBe(401)
+    for (const bad of [{}, { url: 5 }, { url: 'x'.repeat(2001) }]) {
+      const response = await handleApplied(post(bad), {
+        authenticate: authAs,
         fetchFn,
         env,
       })

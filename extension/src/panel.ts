@@ -1,11 +1,12 @@
 import { problemText } from './api'
-import type { Send, Start } from './messages'
+import type { Applied, Send, Start } from './messages'
 import { RESUME_TEXT, SKIP_TEXT } from './types'
 import type { FillData, FillReport, ResumeOutcome } from './types'
 
 export type PanelDeps = {
   send: Send
   host: string
+  url: string
   fill: (data: FillData) => Promise<FillReport>
   resume: () => Promise<ResumeOutcome>
 }
@@ -84,6 +85,25 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
     done({ ...report, resume }, started.data.usage.left)
   }
 
+  /** Only after the person says they submitted: it never runs by itself. */
+  async function markApplied(button: HTMLButtonElement, status: HTMLElement) {
+    button.disabled = true
+    const result = await deps.send<Applied>({ type: 'applied', url: deps.url })
+    if (!result.ok) {
+      button.disabled = false
+      status.textContent = problemText(result.code)
+      return
+    }
+    const { matched, already, title, company } = result.data
+    const job = [title, company].filter(Boolean).join(' at ')
+    status.textContent = !matched
+      ? 'This job is not saved in Jobmigo, so there is nothing to update. Save it there to track it.'
+      : already
+        ? `${job || 'This job'} is already tracked past Saved in Jobmigo. Nothing changed.`
+        : `${job || 'This job'} is now Applied in Jobmigo.`
+    button.remove()
+  }
+
   function done(report: FillReport, left: number) {
     const items: Node[] = [
       el('h2', `Filled ${report.filled.length} fields`),
@@ -109,10 +129,14 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
       items.push(list)
     }
     items.push(el('p', `${left} autofills left this period.`, 'muted'))
+    const status = el('p', '', 'muted')
+    const mark = el('button', 'I submitted it: mark as applied')
+    mark.addEventListener('click', () => void markApplied(mark, status))
     const closeButton = el('button', 'Close', 'quiet')
     closeButton.addEventListener('click', close)
     const row = el('div', '', 'row')
-    row.append(closeButton)
+    row.append(mark, closeButton)
+    items.push(status)
     items.push(row)
     show(...items)
   }

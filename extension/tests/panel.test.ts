@@ -27,6 +27,7 @@ function setup(
   const host = mountPanel(document, {
     send,
     host: 'boards.greenhouse.io',
+    url: 'https://boards.greenhouse.io/acme/jobs/1',
     fill,
     resume,
   })
@@ -135,5 +136,53 @@ describe('the resume line', () => {
     await tick()
     await tick()
     expect(shadow.textContent).toContain('Resume attached: Sam - CV - Acme.pdf')
+  })
+})
+
+describe('mark as applied', () => {
+  async function filled(answer: unknown) {
+    const sent: unknown[] = []
+    const send = (async (request: { type: string }) => {
+      sent.push(request)
+      return request.type === 'applied'
+        ? { ok: true, data: answer }
+        : { ok: true, data: START }
+    }) as Send
+    setup(send)
+    click('Fill this form')
+    await tick()
+    await tick()
+    await tick()
+    return sent
+  }
+
+  it('does nothing until the person says they submitted', async () => {
+    const sent = await filled({ matched: true })
+    expect(sent.some((r) => (r as { type: string }).type === 'applied')).toBe(
+      false,
+    )
+    expect(shadow.textContent).toContain('I submitted it: mark as applied')
+  })
+
+  it('sends the page address and confirms the move', async () => {
+    const sent = await filled({ matched: true, title: 'Dev', company: 'Acme' })
+    click('I submitted it: mark as applied')
+    await tick()
+    expect(sent.at(-1)).toEqual({
+      type: 'applied',
+      url: 'https://boards.greenhouse.io/acme/jobs/1',
+    })
+    expect(shadow.textContent).toContain('Dev at Acme is now Applied')
+  })
+
+  it('says so when the job is not saved or already further on', async () => {
+    await filled({ matched: false })
+    click('I submitted it: mark as applied')
+    await tick()
+    expect(shadow.textContent).toContain('not saved in Jobmigo')
+    await filled({ matched: true, already: true, title: 'Dev' })
+    click('I submitted it: mark as applied')
+    await tick()
+    expect(shadow.textContent).toContain('Nothing changed')
   })
 })

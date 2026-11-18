@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from engine.auth import CurrentUser
 from engine.guest import forbid_guest, spend
 from engine.jobs import evaluating, kitting, preparing, screening, service
+from engine.jobs.applied_for_url import AppliedOut, applied_for_url
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
 from engine.jobs.resume_for_url import ResumeOut, resume_for_url
 from engine.profile.routes import _body, _database
@@ -34,6 +35,16 @@ async def fetch_page(request: Request, user_id: CurrentUser) -> FetchOut:
 async def resume_for_url_route(request: Request, user_id: CurrentUser) -> ResumeOut:
     """The newest CV for the saved job at a page address, as a PDF (paid passes)."""
     return await resume_for_url(
+        user_id=user_id,
+        body=await _body(request, 8 * 1024),
+        database=_database(request),
+    )
+
+
+@router.post("/applied-for-url", dependencies=[Depends(forbid_guest)])
+async def applied_for_url_route(request: Request, user_id: CurrentUser) -> AppliedOut:
+    """Move the saved job at a page address to Applied (never backwards)."""
+    return await applied_for_url(
         user_id=user_id,
         body=await _body(request, 8 * 1024),
         database=_database(request),
