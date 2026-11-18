@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { startCheckout } from '#/lib/billing-api'
-import { PRODUCTS, kes } from '#/lib/pricing'
-import type { ProductId } from '#/lib/pricing'
+import { PRODUCTS, currencyForZone, money, priceOf } from '#/lib/pricing'
+import type { Currency, ProductId } from '#/lib/pricing'
 import { getUsage, planName } from '#/lib/usage-api'
 import { useGuest } from '#/lib/useMe'
 
@@ -18,6 +18,17 @@ const sentence = (code: string) =>
 export function BuyPass() {
   const guest = useGuest()
   const [picked, setPicked] = useState<ProductId | null>(null)
+  // Shillings until the device says it is elsewhere; the person can always switch.
+  const [currency, setCurrency] = useState<Currency>('KES')
+  useEffect(() => {
+    try {
+      setCurrency(
+        currencyForZone(Intl.DateTimeFormat().resolvedOptions().timeZone),
+      )
+    } catch {
+      // keep shillings
+    }
+  }, [])
   const usage = useQuery({
     queryKey: ['usage'],
     queryFn: async () => {
@@ -30,7 +41,7 @@ export function BuyPass() {
   })
   const pay = useMutation({
     mutationFn: async (product: ProductId) => {
-      const result = await startCheckout(product)
+      const result = await startCheckout(product, currency)
       if (!result.ok) throw new Error(result.code)
       return result.data
     },
@@ -73,6 +84,28 @@ export function BuyPass() {
         </p>
       ) : (
         <>
+          <div
+            role="group"
+            aria-label="Pay in"
+            className="mt-3 inline-flex rounded-full border border-border-strong p-0.5"
+          >
+            {(['KES', 'USD'] as const).map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={currency === c}
+                disabled={pay.isPending}
+                onClick={() => setCurrency(c)}
+                className={`min-h-9 rounded-full px-4 text-sm font-bold ${
+                  currency === c
+                    ? 'bg-accent-strong text-white'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                {c === 'KES' ? 'Kenya shillings' : 'US dollars'}
+              </button>
+            ))}
+          </div>
           <ul className="mt-3 grid gap-2 sm:grid-cols-3">
             {PRODUCTS.map((product) => (
               <li key={product.id}>
@@ -91,15 +124,18 @@ export function BuyPass() {
                   <span className="text-sm text-muted">
                     {pay.isPending && picked === product.id
                       ? 'Opening payment…'
-                      : kes(product.kes)}
+                      : money(priceOf(product, currency), currency)}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-faint">
-            Pay by M-Pesa or card. Prices include taxes. Paystack takes the
-            payment, and we never see your card or M-Pesa PIN.
+            {currency === 'KES'
+              ? 'Pay by M-Pesa or card. '
+              : 'Pay by card (M-Pesa works in shillings). '}
+            Prices include taxes. Paystack takes the payment, and we never see
+            your card or M-Pesa PIN.
           </p>
           {pay.isError ? (
             <p role="alert" className="mt-2 text-sm font-bold text-bad-ink">

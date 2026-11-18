@@ -118,6 +118,61 @@ describe('checkout', () => {
     expect(sent.reference).toBe(rows[0].reference)
   })
 
+  it('charges dollars by card alone when the person pays in dollars', async () => {
+    const payFetch = vi.fn(async (_url: string, _init: RequestInit) =>
+      reply({
+        status: true,
+        data: { authorization_url: 'https://checkout.paystack.com/usd' },
+      }),
+    )
+    const response = await handleCheckout(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ product: 'pro30', currency: 'USD' }),
+      }),
+      { env, requireUser: asPerson(), payFetch, db },
+    )
+    expect(response.status).toBe(200)
+    const sent = JSON.parse(String(payFetch.mock.calls[0][1].body))
+    expect(sent).toMatchObject({
+      amount: 1200,
+      currency: 'USD',
+      channels: ['card'],
+    })
+    const rows = await db.select().from(paymentOrder)
+    expect(rows[0]).toMatchObject({ amountMinor: 1200, currency: 'USD' })
+  })
+
+  it('keeps M-Pesa for shillings and refuses a currency we do not sell in', async () => {
+    const payFetch = vi.fn(async (_url: string, _init: RequestInit) =>
+      reply({
+        status: true,
+        data: { authorization_url: 'https://checkout.paystack.com/kes' },
+      }),
+    )
+    const ok = await handleCheckout(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ product: 'week', currency: 'KES' }),
+      }),
+      { env, requireUser: asPerson(), payFetch, db },
+    )
+    expect(ok.status).toBe(200)
+    expect(JSON.parse(String(payFetch.mock.calls[0][1].body))).toMatchObject({
+      amount: 24900,
+      channels: ['mobile_money', 'card'],
+    })
+    const bad = await handleCheckout(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ product: 'week', currency: 'EUR' }),
+      }),
+      { env, requireUser: asPerson(), payFetch, db },
+    )
+    expect(bad.status).toBe(422)
+    expect(payFetch).toHaveBeenCalledTimes(1)
+  })
+
   it('says payments are not on when no key is set', async () => {
     const response = await handleCheckout(
       new Request('http://x.test', {

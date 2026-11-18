@@ -6,8 +6,8 @@ import { paymentOrder } from '../db/schema'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { logger } from '../logger'
-import { amountMinor, productById } from '#/lib/pricing'
-import type { Product } from '#/lib/pricing'
+import { amountMinor, money, productById } from '#/lib/pricing'
+import type { Currency, Product } from '#/lib/pricing'
 import { receiptEmail, sendQuietly } from '../emails'
 import type { EmailProvider } from '../mail'
 import { verifyPayment } from './paystack'
@@ -24,7 +24,6 @@ export type Deps = {
 
 export type Outcome = 'granted' | 'paid' | 'pending' | 'failed' | 'unknown'
 
-const CURRENCY = 'KES'
 // A claimed payment whose grant did not finish is tried again after this long.
 const RETRY_AFTER_MS = 2 * 60 * 1000
 
@@ -32,6 +31,7 @@ export async function createOrder(
   person: { id: string; email: string },
   product: Product,
   db: Db = getDb(),
+  currency: Currency = 'KES',
 ): Promise<Order> {
   const reference = `jm_${randomBytes(12).toString('hex')}`
   const [row] = await db
@@ -42,8 +42,8 @@ export async function createOrder(
       product: product.id,
       plan: product.plan,
       days: product.days,
-      amountMinor: amountMinor(product),
-      currency: CURRENCY,
+      amountMinor: amountMinor(product, currency),
+      currency,
       reference,
     })
     .returning()
@@ -146,7 +146,7 @@ export async function fulfil(
       to: mine.email,
       label: product?.label ?? `${mine.days}-day`,
       days: mine.days,
-      amountKes: mine.amountMinor / 100,
+      price: money(mine.amountMinor / 100, mine.currency),
       reference: mine.reference,
       appUrl: process.env.BETTER_AUTH_URL ?? '',
     }),

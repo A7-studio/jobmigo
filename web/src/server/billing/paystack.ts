@@ -62,6 +62,7 @@ export async function initializePayment(
     currency: string
     reference: string
     callbackUrl: string
+    channels?: string[]
   },
   deps: { fetchFn?: FetchLike; env?: Env } = {},
 ): Promise<{ url: string }> {
@@ -75,7 +76,7 @@ export async function initializePayment(
         currency: input.currency,
         reference: input.reference,
         callback_url: input.callbackUrl,
-        channels: ['mobile_money', 'card'],
+        channels: input.channels ?? ['mobile_money', 'card'],
       }),
     },
     deps,

@@ -29,7 +29,7 @@ describe('emails', () => {
       to: 'a@b.co',
       label: '30 days',
       days: 30,
-      amountKes: 699,
+      price: 'KES 699',
       reference: 'jm_abc',
       appUrl: 'https://jobmigo.test',
     })

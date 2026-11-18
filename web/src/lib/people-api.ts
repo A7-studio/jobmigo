@@ -4,6 +4,7 @@ export type PersonOrder = {
   reference: string
   product: string
   amountMinor: number
+  currency: string
   status: string
   createdAt: string
 }
@@ -21,6 +22,7 @@ export type StuckOrder = {
   email: string
   product: string
   amountMinor: number
+  currency: string
   paidAt: string | null
 }
 

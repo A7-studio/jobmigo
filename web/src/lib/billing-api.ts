@@ -1,5 +1,5 @@
 import type { Result } from './profile-api'
-import type { ProductId } from './pricing'
+import type { Currency, ProductId } from './pricing'
 
 const SAFE_CODE = /^[a-z][a-z_]{0,49}$/
 
@@ -29,8 +29,11 @@ async function post<T>(path: string, body: unknown): Promise<Result<T>> {
 }
 
 /** Where to send the person to pay for a pass. */
-export const startCheckout = (product: ProductId) =>
-  post<{ url: string; reference: string }>('/api/billing/checkout', { product })
+export const startCheckout = (product: ProductId, currency: Currency = 'KES') =>
+  post<{ url: string; reference: string }>('/api/billing/checkout', {
+    product,
+    currency,
+  })
 
 export type PaymentStatus =
   'granted' | 'paid' | 'pending' | 'failed' | 'unknown'

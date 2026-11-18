@@ -75,6 +75,7 @@ export async function handlePeopleSearch(
             reference: paymentOrder.reference,
             product: paymentOrder.product,
             amountMinor: paymentOrder.amountMinor,
+            currency: paymentOrder.currency,
             status: paymentOrder.status,
             createdAt: paymentOrder.createdAt,
           })
@@ -113,6 +114,7 @@ export async function handleStuckOrders(
         email: paymentOrder.email,
         product: paymentOrder.product,
         amountMinor: paymentOrder.amountMinor,
+        currency: paymentOrder.currency,
         paidAt: paymentOrder.paidAt,
       })
       .from(paymentOrder)

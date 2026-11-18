@@ -1,7 +1,6 @@
 import { getEmailProvider } from './mail'
 import type { EmailMessage, EmailProvider } from './mail'
 import { logger } from './logger'
-import { kes } from '#/lib/pricing'
 
 /** HTML-escape anything a person typed before it goes into a message. */
 function esc(value: string): string {
@@ -64,11 +63,12 @@ export function receiptEmail(input: {
   to: string
   label: string
   days: number
-  amountKes: number
+  /** The amount already written in its own currency, such as `KES 699`. */
+  price: string
   reference: string
   appUrl: string
 }): EmailMessage {
-  const price = kes(input.amountKes)
+  const price = input.price
   return {
     to: input.to,
     subject: `Your Jobmigo ${input.label} pass is on`,

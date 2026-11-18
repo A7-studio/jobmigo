@@ -4,7 +4,7 @@ import type { AppUser } from '../identity'
 import { createOrder, fulfil, orderFor } from './orders'
 import type { Deps as OrderDeps } from './orders'
 import { initializePayment, signatureValid } from './paystack'
-import { productById } from '#/lib/pricing'
+import { channelsFor, currencyOf, productById } from '#/lib/pricing'
 
 const MAX_BODY = 64 * 1024
 
@@ -63,11 +63,16 @@ export async function handleCheckout(
         403,
       )
     }
-    const product = productById((await readJson(request)).product)
+    const body = await readJson(request)
+    const product = productById(body.product)
     if (!product) throw new ValidationFailedError()
+    // Absent means shillings (the first release); anything else must be one we sell in.
+    const currency =
+      body.currency === undefined ? 'KES' : currencyOf(body.currency)
+    if (!currency) throw new ValidationFailedError()
     const base = baseUrl(deps)
     if (!base.startsWith('http')) throw new ValidationFailedError()
-    const order = await createOrder(person, product, deps.db)
+    const order = await createOrder(person, product, deps.db, currency)
     const { url } = await initializePayment(
       {
         email: person.email,
@@ -75,6 +80,7 @@ export async function handleCheckout(
         currency: order.currency,
         reference: order.reference,
         callbackUrl: `${base}/billing/return`,
+        channels: channelsFor(currency),
       },
       { fetchFn: deps.payFetch, env: deps.env },
     )

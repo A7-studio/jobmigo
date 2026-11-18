@@ -3,7 +3,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { retryOrder, searchPeople, stuckOrders } from '#/lib/people-api'
-import { kes } from '#/lib/pricing'
+import { money } from '#/lib/pricing'
 import { useMe } from '#/lib/useMe'
 
 export const Route = createFileRoute('/_app/admin/people')({
@@ -102,7 +102,8 @@ function PeoplePage() {
                 className="flex flex-wrap items-center gap-3 py-2 text-sm"
               >
                 <span className="min-w-0 flex-1 break-words">
-                  {o.email} · {kes(o.amountMinor / 100)} · {day(o.paidAt)}
+                  {o.email} · {money(o.amountMinor / 100, o.currency)} ·{' '}
+                  {day(o.paidAt)}
                   <span className="block text-xs text-faint">
                     {o.reference}
                   </span>
@@ -179,8 +180,8 @@ function PeoplePage() {
             <ul className="mt-2 flex flex-col divide-y divide-border text-sm">
               {p.orders.map((o) => (
                 <li key={o.reference} className="py-1.5">
-                  {kes(o.amountMinor / 100)} · {o.product} · {o.status} ·{' '}
-                  {day(o.createdAt)}
+                  {money(o.amountMinor / 100, o.currency)} · {o.product} ·{' '}
+                  {o.status} · {day(o.createdAt)}
                   <span className="block text-xs text-faint">
                     {o.reference}
                   </span>
