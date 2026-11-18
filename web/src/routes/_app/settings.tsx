@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { ApplicationDetailsCard } from '#/components/ApplicationDetailsCard'
 import { BuyPass } from '#/components/BuyPass'
+import { ExtensionCard } from '#/components/ExtensionCard'
 import { UsageCard } from '#/components/UsageCard'
 import { YourData } from '#/components/YourData'
 import { useMe } from '#/lib/useMe'
@@ -150,6 +152,10 @@ function Settings() {
       <BuyPass />
 
       <UsageCard />
+
+      <ApplicationDetailsCard />
+
+      <ExtensionCard />
 
       <YourData />
 

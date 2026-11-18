@@ -218,3 +218,16 @@ export const handleItemDelete = (
       checkId(id)
     },
   )
+
+export const handleDetails = (request: Request, deps: ProfileHttpDeps = {}) =>
+  forward(request, deps, { method: 'GET', path: '/internal/profile/details' })
+
+export const handleDetailsPut = (
+  request: Request,
+  deps: ProfileHttpDeps = {},
+) =>
+  forward(request, deps, {
+    method: 'PUT',
+    path: '/internal/profile/details',
+    withBody: true,
+  })

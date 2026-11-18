@@ -50,6 +50,13 @@
       "when": 1794846561817,
       "tag": "0006_unknown_giant_girl",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794997595144,
+      "tag": "0007_extension",
+      "breakpoints": true
     }
   ]
 }

@@ -258,3 +258,42 @@ export const supportMessage = pgTable(
   },
   (t) => [index('support_message_ticket_idx').on(t.ticketId, t.createdAt)],
 )
+
+/**
+ * A one-time code the signed-in person approves so the browser extension can connect.
+ * Only a hash is kept. A code works once and for a few minutes.
+ */
+export const extensionPairing = pgTable(
+  'extension_pairing',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull().unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('extension_pairing_user_idx').on(t.userId)],
+)
+
+/**
+ * A connected browser extension. The token itself is shown once and never stored, only its
+ * hash. Revoking a token stops it at once; deleting the account removes them all.
+ */
+export const extensionToken = pgTable(
+  'extension_token',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    label: text('label').notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('extension_token_user_idx').on(t.userId)],
+)

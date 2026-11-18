@@ -1,6 +1,25 @@
 # Autofill Chrome extension: scope
 
-Status: proposal, 18 November 2026. Nothing is built.
+Status: 18 November 2026. Decision: **Greenhouse first**, other sites later.
+Phase 0 (foundations) is built; the extension itself is not.
+
+Phase 0 as built:
+
+- Engine: `application_details` table and `GET/PUT /internal/profile/details`
+  (`profile/details.py`); `autofill_event` table, `autofill.py` and
+  `GET /internal/autofill/usage`, `POST /internal/autofill/fills`. Allowance per
+  period: free 3, 7-day 30, 30/90-day 100. Counted outside the model-call ledger,
+  because rule-based filling has no model cost and would skew the plan-cost report.
+- Web: `extension_pairing` and `extension_token` tables (migration 0007; hashes only);
+  `/api/extension/pairing` (cookie, not for guests), `/token` (code to token),
+  `/tokens` and `/tokens/:id` (list and disconnect), and token-authenticated
+  `/profile`, `/usage` and `/fills`. The profile sent to the extension holds only
+  facts the person confirmed or edited.
+- Settings has an "Application details" form and an "Autofill extension" card that
+  makes the connection code. The pairing code is typed into the extension (8 characters,
+  one use, 10 minutes). A browser-to-site hand-off can replace typing later.
+- Not yet: the CV file endpoint for resume attach and the saved-job match
+  (`/api/extension/jobs/match`), both Phase 1.
 
 ## Goal
 
@@ -160,7 +179,7 @@ commitments.
 ## Decisions needed
 
 1. Allowance numbers above, or different ones?
-2. Start with Greenhouse only (fastest) or Greenhouse, Lever and Ashby together?
+2. ~~Greenhouse only or three sites~~: decided, Greenhouse first.
 3. Is the extension a paid-pass feature only, or should the free plan keep a small
    allowance (the proposal gives 3)?
 4. Who creates the Chrome developer account, and under which name?

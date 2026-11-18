@@ -3,12 +3,12 @@ import type { Fact, Kind, Profile } from './profile-view'
 export type Result<T> =
   { ok: true; data: T } | { ok: false; code: string; message: string }
 
-type Deps = { fetchFn?: typeof fetch }
+export type Deps = { fetchFn?: typeof fetch }
 
 const SAFE_CODE = /^[a-z][a-z_]{0,49}$/
 
 /** One call to our own API. An HTTP error becomes `{ ok: false, code }`; it never throws. */
-async function call<T>(
+export async function call<T>(
   path: string,
   init: RequestInit,
   deps: Deps,
@@ -34,7 +34,7 @@ async function call<T>(
   return { ok: false, code, message: 'Request failed.' }
 }
 
-const json = (method: string, body: unknown): RequestInit => ({
+export const json = (method: string, body: unknown): RequestInit => ({
   method,
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),

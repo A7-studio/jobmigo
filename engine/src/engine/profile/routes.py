@@ -8,7 +8,7 @@ from fastapi import APIRouter, Request, Response
 from engine.auth import CurrentUser
 from engine.cv.parse_service import DraftOut
 from engine.db import Database
-from engine.profile import service
+from engine.profile import details, service
 from engine.profile.service import invalid
 
 router = APIRouter()
@@ -51,6 +51,18 @@ async def _body(request: Request, max_bytes: int = MAX_BODY_BYTES) -> dict[str, 
 @router.get("")
 async def read_profile(request: Request, user_id: CurrentUser) -> DraftOut:
     return await service.get_profile(user_id=user_id, database=_database(request))
+
+
+@router.get("/details")
+async def read_details(request: Request, user_id: CurrentUser) -> details.DetailsOut:
+    return await details.get_details(user_id=user_id, database=_database(request))
+
+
+@router.put("/details")
+async def put_details(request: Request, user_id: CurrentUser) -> details.DetailsOut:
+    return await details.put_details(
+        user_id=user_id, body=await _body(request), database=_database(request)
+    )
 
 
 @router.patch("")

@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from engine import quota
+from engine import autofill, quota
 from engine.accounts import delete_account, export_account
 from engine.ai.plan_cost import PlanCostReport, plan_cost_report
 from engine.ai.usage_report import UsageReport, usage_report
@@ -90,6 +90,22 @@ async def delete_my_account(request: Request, user_id: CurrentUser) -> Response:
 async def my_usage(request: Request, user_id: CurrentUser) -> quota.UsageOut:
     """What the caller has used this month against their plan."""
     return await quota.report(request.app.state.database, user_id)
+
+
+@router.get("/autofill/usage", dependencies=[Depends(forbid_guest)])
+async def autofill_usage(
+    request: Request, user_id: CurrentUser
+) -> autofill.AutofillUsage:
+    """Forms the extension may still fill this period."""
+    return await autofill.usage(request.app.state.database, user_id)
+
+
+@router.post("/autofill/fills", status_code=201, dependencies=[Depends(forbid_guest)])
+async def autofill_fill(
+    request: Request, user_id: CurrentUser, body: autofill.FillIn
+) -> autofill.AutofillUsage:
+    """Count one form filled; refused at the limit."""
+    return await autofill.record_fill(request.app.state.database, user_id, body)
 
 
 @router.get("/account/export")

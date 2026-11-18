@@ -824,3 +824,39 @@ class Entitlement(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class ApplicationDetails(Base):
+    """What an application form asks for that a CV does not hold.
+
+    Contact details and the person's own standard answers. Every value is typed by the
+    person; none is guessed. One row per person.
+    """
+
+    __tablename__ = "application_details"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class AutofillEvent(Base):
+    """One form the browser extension filled. Holds only the host, never content."""
+
+    __tablename__ = "autofill_event"
+    __table_args__ = (
+        Index("autofill_event_user_created_idx", "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    host: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

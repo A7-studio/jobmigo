@@ -58,10 +58,16 @@ import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
 import { Route as ApiDiscoveryRunRouteImport } from './routes/api/discovery/run'
 import { Route as ApiDiscoverySettingsRouteImport } from './routes/api/discovery/settings'
+import { Route as ApiExtensionFillsRouteImport } from './routes/api/extension/fills'
+import { Route as ApiExtensionPairingRouteImport } from './routes/api/extension/pairing'
+import { Route as ApiExtensionProfileRouteImport } from './routes/api/extension/profile'
+import { Route as ApiExtensionTokenRouteImport } from './routes/api/extension/token'
+import { Route as ApiExtensionUsageRouteImport } from './routes/api/extension/usage'
 import { Route as ApiJobsIndexRouteImport } from './routes/api/jobs/index'
 import { Route as ApiJobsFetchRouteImport } from './routes/api/jobs/fetch'
 import { Route as ApiProfileIndexRouteImport } from './routes/api/profile/index'
 import { Route as ApiProfileConfirmAllRouteImport } from './routes/api/profile/confirm-all'
+import { Route as ApiProfileDetailsRouteImport } from './routes/api/profile/details'
 import { Route as ApiTracksIndexRouteImport } from './routes/api/tracks/index'
 import { Route as ApiCvIdIndexRouteImport } from './routes/api/cv/$id/index'
 import { Route as ApiCvIdDownloadRouteImport } from './routes/api/cv/$id/download'
@@ -69,6 +75,8 @@ import { Route as ApiCvIdParseRouteImport } from './routes/api/cv/$id/parse'
 import { Route as ApiCvIdProfileRouteImport } from './routes/api/cv/$id/profile'
 import { Route as ApiDiscoveryMatchesIndexRouteImport } from './routes/api/discovery/matches/index'
 import { Route as ApiDiscoveryMatchesIdRouteImport } from './routes/api/discovery/matches/$id'
+import { Route as ApiExtensionTokensIndexRouteImport } from './routes/api/extension/tokens/index'
+import { Route as ApiExtensionTokensIdRouteImport } from './routes/api/extension/tokens/$id'
 import { Route as ApiJobsIdIndexRouteImport } from './routes/api/jobs/$id/index'
 import { Route as ApiJobsIdEvaluateRouteImport } from './routes/api/jobs/$id/evaluate'
 import { Route as ApiJobsIdEvaluationsRouteImport } from './routes/api/jobs/$id/evaluations'
@@ -338,6 +346,31 @@ const ApiDiscoverySettingsRoute = ApiDiscoverySettingsRouteImport.update({
   path: '/api/discovery/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionFillsRoute = ApiExtensionFillsRouteImport.update({
+  id: '/api/extension/fills',
+  path: '/api/extension/fills',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionPairingRoute = ApiExtensionPairingRouteImport.update({
+  id: '/api/extension/pairing',
+  path: '/api/extension/pairing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionProfileRoute = ApiExtensionProfileRouteImport.update({
+  id: '/api/extension/profile',
+  path: '/api/extension/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionTokenRoute = ApiExtensionTokenRouteImport.update({
+  id: '/api/extension/token',
+  path: '/api/extension/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionUsageRoute = ApiExtensionUsageRouteImport.update({
+  id: '/api/extension/usage',
+  path: '/api/extension/usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiJobsIndexRoute = ApiJobsIndexRouteImport.update({
   id: '/api/jobs/',
   path: '/api/jobs/',
@@ -356,6 +389,11 @@ const ApiProfileIndexRoute = ApiProfileIndexRouteImport.update({
 const ApiProfileConfirmAllRoute = ApiProfileConfirmAllRouteImport.update({
   id: '/api/profile/confirm-all',
   path: '/api/profile/confirm-all',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfileDetailsRoute = ApiProfileDetailsRouteImport.update({
+  id: '/api/profile/details',
+  path: '/api/profile/details',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTracksIndexRoute = ApiTracksIndexRouteImport.update({
@@ -392,6 +430,16 @@ const ApiDiscoveryMatchesIndexRoute =
 const ApiDiscoveryMatchesIdRoute = ApiDiscoveryMatchesIdRouteImport.update({
   id: '/api/discovery/matches/$id',
   path: '/api/discovery/matches/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionTokensIndexRoute = ApiExtensionTokensIndexRouteImport.update({
+  id: '/api/extension/tokens/',
+  path: '/api/extension/tokens/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionTokensIdRoute = ApiExtensionTokensIdRouteImport.update({
+  id: '/api/extension/tokens/$id',
+  path: '/api/extension/tokens/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiJobsIdIndexRoute = ApiJobsIdIndexRouteImport.update({
@@ -569,8 +617,14 @@ export interface FileRoutesByFullPath {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/extension/fills': typeof ApiExtensionFillsRoute
+  '/api/extension/pairing': typeof ApiExtensionPairingRoute
+  '/api/extension/profile': typeof ApiExtensionProfileRoute
+  '/api/extension/token': typeof ApiExtensionTokenRoute
+  '/api/extension/usage': typeof ApiExtensionUsageRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
+  '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
@@ -581,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
   '/api/cv/$id/profile': typeof ApiCvIdProfileRoute
   '/api/discovery/matches/$id': typeof ApiDiscoveryMatchesIdRoute
+  '/api/extension/tokens/$id': typeof ApiExtensionTokensIdRoute
   '/api/jobs/$id/evaluate': typeof ApiJobsIdEvaluateRoute
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
@@ -592,6 +647,7 @@ export interface FileRoutesByFullPath {
   '/api/tracks/$id/preferences': typeof ApiTracksIdPreferencesRoute
   '/api/cv/$id/': typeof ApiCvIdIndexRoute
   '/api/discovery/matches/': typeof ApiDiscoveryMatchesIndexRoute
+  '/api/extension/tokens/': typeof ApiExtensionTokensIndexRoute
   '/api/jobs/$id/': typeof ApiJobsIdIndexRoute
   '/api/tracks/$id/': typeof ApiTracksIdIndexRoute
   '/api/jobs/$id/kits/$kitId': typeof ApiJobsIdKitsKitIdRoute
@@ -654,8 +710,14 @@ export interface FileRoutesByTo {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/extension/fills': typeof ApiExtensionFillsRoute
+  '/api/extension/pairing': typeof ApiExtensionPairingRoute
+  '/api/extension/profile': typeof ApiExtensionProfileRoute
+  '/api/extension/token': typeof ApiExtensionTokenRoute
+  '/api/extension/usage': typeof ApiExtensionUsageRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
+  '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/account': typeof ApiAccountIndexRoute
   '/api/cv': typeof ApiCvIndexRoute
   '/api/discovery': typeof ApiDiscoveryIndexRoute
@@ -666,6 +728,7 @@ export interface FileRoutesByTo {
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
   '/api/cv/$id/profile': typeof ApiCvIdProfileRoute
   '/api/discovery/matches/$id': typeof ApiDiscoveryMatchesIdRoute
+  '/api/extension/tokens/$id': typeof ApiExtensionTokensIdRoute
   '/api/jobs/$id/evaluate': typeof ApiJobsIdEvaluateRoute
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
@@ -677,6 +740,7 @@ export interface FileRoutesByTo {
   '/api/tracks/$id/preferences': typeof ApiTracksIdPreferencesRoute
   '/api/cv/$id': typeof ApiCvIdIndexRoute
   '/api/discovery/matches': typeof ApiDiscoveryMatchesIndexRoute
+  '/api/extension/tokens': typeof ApiExtensionTokensIndexRoute
   '/api/jobs/$id': typeof ApiJobsIdIndexRoute
   '/api/tracks/$id': typeof ApiTracksIdIndexRoute
   '/api/jobs/$id/kits/$kitId': typeof ApiJobsIdKitsKitIdRoute
@@ -741,8 +805,14 @@ export interface FileRoutesById {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/extension/fills': typeof ApiExtensionFillsRoute
+  '/api/extension/pairing': typeof ApiExtensionPairingRoute
+  '/api/extension/profile': typeof ApiExtensionProfileRoute
+  '/api/extension/token': typeof ApiExtensionTokenRoute
+  '/api/extension/usage': typeof ApiExtensionUsageRoute
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
+  '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
@@ -753,6 +823,7 @@ export interface FileRoutesById {
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
   '/api/cv/$id/profile': typeof ApiCvIdProfileRoute
   '/api/discovery/matches/$id': typeof ApiDiscoveryMatchesIdRoute
+  '/api/extension/tokens/$id': typeof ApiExtensionTokensIdRoute
   '/api/jobs/$id/evaluate': typeof ApiJobsIdEvaluateRoute
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
@@ -764,6 +835,7 @@ export interface FileRoutesById {
   '/api/tracks/$id/preferences': typeof ApiTracksIdPreferencesRoute
   '/api/cv/$id/': typeof ApiCvIdIndexRoute
   '/api/discovery/matches/': typeof ApiDiscoveryMatchesIndexRoute
+  '/api/extension/tokens/': typeof ApiExtensionTokensIndexRoute
   '/api/jobs/$id/': typeof ApiJobsIdIndexRoute
   '/api/tracks/$id/': typeof ApiTracksIdIndexRoute
   '/api/jobs/$id/kits_/$kitId': typeof ApiJobsIdKitsKitIdRoute
@@ -828,8 +900,14 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/extension/fills'
+    | '/api/extension/pairing'
+    | '/api/extension/profile'
+    | '/api/extension/token'
+    | '/api/extension/usage'
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
+    | '/api/profile/details'
     | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
@@ -840,6 +918,7 @@ export interface FileRouteTypes {
     | '/api/cv/$id/parse'
     | '/api/cv/$id/profile'
     | '/api/discovery/matches/$id'
+    | '/api/extension/tokens/$id'
     | '/api/jobs/$id/evaluate'
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
@@ -851,6 +930,7 @@ export interface FileRouteTypes {
     | '/api/tracks/$id/preferences'
     | '/api/cv/$id/'
     | '/api/discovery/matches/'
+    | '/api/extension/tokens/'
     | '/api/jobs/$id/'
     | '/api/tracks/$id/'
     | '/api/jobs/$id/kits/$kitId'
@@ -913,8 +993,14 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/extension/fills'
+    | '/api/extension/pairing'
+    | '/api/extension/profile'
+    | '/api/extension/token'
+    | '/api/extension/usage'
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
+    | '/api/profile/details'
     | '/api/account'
     | '/api/cv'
     | '/api/discovery'
@@ -925,6 +1011,7 @@ export interface FileRouteTypes {
     | '/api/cv/$id/parse'
     | '/api/cv/$id/profile'
     | '/api/discovery/matches/$id'
+    | '/api/extension/tokens/$id'
     | '/api/jobs/$id/evaluate'
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
@@ -936,6 +1023,7 @@ export interface FileRouteTypes {
     | '/api/tracks/$id/preferences'
     | '/api/cv/$id'
     | '/api/discovery/matches'
+    | '/api/extension/tokens'
     | '/api/jobs/$id'
     | '/api/tracks/$id'
     | '/api/jobs/$id/kits/$kitId'
@@ -999,8 +1087,14 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/extension/fills'
+    | '/api/extension/pairing'
+    | '/api/extension/profile'
+    | '/api/extension/token'
+    | '/api/extension/usage'
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
+    | '/api/profile/details'
     | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
@@ -1011,6 +1105,7 @@ export interface FileRouteTypes {
     | '/api/cv/$id/parse'
     | '/api/cv/$id/profile'
     | '/api/discovery/matches/$id'
+    | '/api/extension/tokens/$id'
     | '/api/jobs/$id/evaluate'
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
@@ -1022,6 +1117,7 @@ export interface FileRouteTypes {
     | '/api/tracks/$id/preferences'
     | '/api/cv/$id/'
     | '/api/discovery/matches/'
+    | '/api/extension/tokens/'
     | '/api/jobs/$id/'
     | '/api/tracks/$id/'
     | '/api/jobs/$id/kits_/$kitId'
@@ -1072,8 +1168,14 @@ export interface RootRouteChildren {
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
+  ApiExtensionFillsRoute: typeof ApiExtensionFillsRoute
+  ApiExtensionPairingRoute: typeof ApiExtensionPairingRoute
+  ApiExtensionProfileRoute: typeof ApiExtensionProfileRoute
+  ApiExtensionTokenRoute: typeof ApiExtensionTokenRoute
+  ApiExtensionUsageRoute: typeof ApiExtensionUsageRoute
   ApiJobsFetchRoute: typeof ApiJobsFetchRoute
   ApiProfileConfirmAllRoute: typeof ApiProfileConfirmAllRoute
+  ApiProfileDetailsRoute: typeof ApiProfileDetailsRoute
   ApiAccountIndexRoute: typeof ApiAccountIndexRoute
   ApiCvIndexRoute: typeof ApiCvIndexRoute
   ApiDiscoveryIndexRoute: typeof ApiDiscoveryIndexRoute
@@ -1084,6 +1186,7 @@ export interface RootRouteChildren {
   ApiCvIdParseRoute: typeof ApiCvIdParseRoute
   ApiCvIdProfileRoute: typeof ApiCvIdProfileRoute
   ApiDiscoveryMatchesIdRoute: typeof ApiDiscoveryMatchesIdRoute
+  ApiExtensionTokensIdRoute: typeof ApiExtensionTokensIdRoute
   ApiJobsIdEvaluateRoute: typeof ApiJobsIdEvaluateRoute
   ApiJobsIdEvaluationsRoute: typeof ApiJobsIdEvaluationsRoute
   ApiJobsIdKitRoute: typeof ApiJobsIdKitRoute
@@ -1095,6 +1198,7 @@ export interface RootRouteChildren {
   ApiTracksIdPreferencesRoute: typeof ApiTracksIdPreferencesRoute
   ApiCvIdIndexRoute: typeof ApiCvIdIndexRoute
   ApiDiscoveryMatchesIndexRoute: typeof ApiDiscoveryMatchesIndexRoute
+  ApiExtensionTokensIndexRoute: typeof ApiExtensionTokensIndexRoute
   ApiJobsIdIndexRoute: typeof ApiJobsIdIndexRoute
   ApiTracksIdIndexRoute: typeof ApiTracksIdIndexRoute
   ApiJobsIdKitsKitIdRoute: typeof ApiJobsIdKitsKitIdRoute
@@ -1457,6 +1561,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDiscoverySettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/fills': {
+      id: '/api/extension/fills'
+      path: '/api/extension/fills'
+      fullPath: '/api/extension/fills'
+      preLoaderRoute: typeof ApiExtensionFillsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/pairing': {
+      id: '/api/extension/pairing'
+      path: '/api/extension/pairing'
+      fullPath: '/api/extension/pairing'
+      preLoaderRoute: typeof ApiExtensionPairingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/profile': {
+      id: '/api/extension/profile'
+      path: '/api/extension/profile'
+      fullPath: '/api/extension/profile'
+      preLoaderRoute: typeof ApiExtensionProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/token': {
+      id: '/api/extension/token'
+      path: '/api/extension/token'
+      fullPath: '/api/extension/token'
+      preLoaderRoute: typeof ApiExtensionTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/usage': {
+      id: '/api/extension/usage'
+      path: '/api/extension/usage'
+      fullPath: '/api/extension/usage'
+      preLoaderRoute: typeof ApiExtensionUsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/jobs/': {
       id: '/api/jobs/'
       path: '/api/jobs'
@@ -1483,6 +1622,13 @@ declare module '@tanstack/react-router' {
       path: '/api/profile/confirm-all'
       fullPath: '/api/profile/confirm-all'
       preLoaderRoute: typeof ApiProfileConfirmAllRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/profile/details': {
+      id: '/api/profile/details'
+      path: '/api/profile/details'
+      fullPath: '/api/profile/details'
+      preLoaderRoute: typeof ApiProfileDetailsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tracks/': {
@@ -1532,6 +1678,20 @@ declare module '@tanstack/react-router' {
       path: '/api/discovery/matches/$id'
       fullPath: '/api/discovery/matches/$id'
       preLoaderRoute: typeof ApiDiscoveryMatchesIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/tokens/': {
+      id: '/api/extension/tokens/'
+      path: '/api/extension/tokens'
+      fullPath: '/api/extension/tokens/'
+      preLoaderRoute: typeof ApiExtensionTokensIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/tokens/$id': {
+      id: '/api/extension/tokens/$id'
+      path: '/api/extension/tokens/$id'
+      fullPath: '/api/extension/tokens/$id'
+      preLoaderRoute: typeof ApiExtensionTokensIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/jobs/$id/': {
@@ -1774,8 +1934,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
+  ApiExtensionFillsRoute: ApiExtensionFillsRoute,
+  ApiExtensionPairingRoute: ApiExtensionPairingRoute,
+  ApiExtensionProfileRoute: ApiExtensionProfileRoute,
+  ApiExtensionTokenRoute: ApiExtensionTokenRoute,
+  ApiExtensionUsageRoute: ApiExtensionUsageRoute,
   ApiJobsFetchRoute: ApiJobsFetchRoute,
   ApiProfileConfirmAllRoute: ApiProfileConfirmAllRoute,
+  ApiProfileDetailsRoute: ApiProfileDetailsRoute,
   ApiAccountIndexRoute: ApiAccountIndexRoute,
   ApiCvIndexRoute: ApiCvIndexRoute,
   ApiDiscoveryIndexRoute: ApiDiscoveryIndexRoute,
@@ -1786,6 +1952,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCvIdParseRoute: ApiCvIdParseRoute,
   ApiCvIdProfileRoute: ApiCvIdProfileRoute,
   ApiDiscoveryMatchesIdRoute: ApiDiscoveryMatchesIdRoute,
+  ApiExtensionTokensIdRoute: ApiExtensionTokensIdRoute,
   ApiJobsIdEvaluateRoute: ApiJobsIdEvaluateRoute,
   ApiJobsIdEvaluationsRoute: ApiJobsIdEvaluationsRoute,
   ApiJobsIdKitRoute: ApiJobsIdKitRoute,
@@ -1797,6 +1964,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTracksIdPreferencesRoute: ApiTracksIdPreferencesRoute,
   ApiCvIdIndexRoute: ApiCvIdIndexRoute,
   ApiDiscoveryMatchesIndexRoute: ApiDiscoveryMatchesIndexRoute,
+  ApiExtensionTokensIndexRoute: ApiExtensionTokensIndexRoute,
   ApiJobsIdIndexRoute: ApiJobsIdIndexRoute,
   ApiTracksIdIndexRoute: ApiTracksIdIndexRoute,
   ApiJobsIdKitsKitIdRoute: ApiJobsIdKitsKitIdRoute,

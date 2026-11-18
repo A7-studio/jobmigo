@@ -35,6 +35,17 @@ function Privacy() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Application details</h2>
+        <p className="text-body">
+          If you choose to add application details (phone, city, links and
+          standard answers such as notice period), we keep them with your
+          account, only for filling forms for you. Every value is one you typed.
+          You can change or empty them at any time, and they are deleted with
+          your account.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Support messages</h2>
         <p className="text-body">
           If you write to support, we keep your messages and our replies with
