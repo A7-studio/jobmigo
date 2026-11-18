@@ -35,7 +35,14 @@ Phase 0 as built:
   (`.ashby-application-form-container`), not a `<form>`; yes/no questions are two buttons,
   pressed only for a plain yes or no from the saved details. Real page fixture; resume
   attaches to `#_systemfield_resume`; the posting address drops `/application`.
-- Not yet: AI-drafted answers, saved-job detection on open (the match is used only by resume and applied).
+- Phase 2, drafted answers: `POST /api/extension/answer {url, question}` -> engine
+  `/internal/jobs/form-answer` finds the saved job, loads confirmed facts and reuses the
+  kit's answer writer and fact checker (`kit_write.write_answers`). Returns text, cited
+  facts and flags. Counts as one "tailor" model call (free 2, 7-day 20, 30/90-day 60 a
+  month; a failed or cached call is free). The panel lists empty long-text questions that
+  the saved details cannot answer; the person presses "Draft an answer", edits, and
+  presses "Use this answer". Nothing is stored, nothing is filled without that click.
+- Not yet: saved-job detection on open (the match is used only by resume and applied).
 
 ## Goal
 

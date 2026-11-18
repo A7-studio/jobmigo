@@ -1,7 +1,7 @@
 import { problemText } from './api'
-import type { Applied, Send, Start } from './messages'
+import type { Answer, Applied, Send, Start } from './messages'
 import { RESUME_TEXT, SKIP_TEXT } from './types'
-import type { FillData, FillReport, ResumeOutcome } from './types'
+import type { FillData, FillReport, OpenQuestion, ResumeOutcome } from './types'
 
 export type PanelDeps = {
   send: Send
@@ -9,6 +9,7 @@ export type PanelDeps = {
   url: string
   fill: (data: FillData) => Promise<FillReport>
   resume: () => Promise<ResumeOutcome>
+  questions?: () => OpenQuestion[]
 }
 
 const CSS = `
@@ -19,8 +20,18 @@ const CSS = `
 h2{margin:0 0 4px;font-size:15px}p{margin:4px 0}.muted{color:#5b5b63;font-size:13px}
 button{font:inherit;font-weight:700;min-height:40px;border-radius:999px;border:1px solid #1f6f5b;background:#1f6f5b;color:#fff;padding:0 16px;cursor:pointer}
 button.quiet{background:#fff;color:#1d1d1f;border-color:#c4c4cc}button:disabled{opacity:.6;cursor:default}
+textarea{font:inherit;width:100%;box-sizing:border-box;min-height:90px;margin-top:6px;padding:8px;border:1px solid #c4c4cc;border-radius:8px}
+.q{border-top:1px solid #e3e3e8;margin-top:8px;padding-top:8px}.ai{font-size:12px;font-weight:700;color:#1f6f5b}.warn{color:#8a4a00;font-size:13px}
 ul{margin:6px 0 0;padding-left:18px}li{margin:2px 0}.row{display:flex;gap:8px;margin-top:10px}
 `
+
+/** What to tell the person when a drafted answer cannot be made. */
+function answerProblem(code: string): string {
+  if (code === 'quota_reached' || code === 'plan_required') {
+    return 'You have used your drafted answers for this month. A pass adds more.'
+  }
+  return problemText(code)
+}
 
 /** Make an element with text; text goes in as text, never as markup. */
 function el<K extends keyof HTMLElementTagNameMap>(
@@ -104,6 +115,76 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
     button.remove()
   }
 
+  /** One open question: the person asks for a draft, edits it, and chooses to use it. */
+  function questionBlock(question: OpenQuestion): Node {
+    const block = el('div', '', 'q')
+    const ask = el('button', 'Draft an answer')
+    const status = el('p', '', 'muted')
+    block.append(el('p', question.label), ask, status)
+    ask.addEventListener('click', () => void draft())
+
+    async function draft() {
+      ask.disabled = true
+      status.textContent = 'Drafting from your confirmed facts…'
+      const result = await deps.send<Answer>({
+        type: 'answer',
+        url: deps.url,
+        question: question.label,
+      })
+      ask.disabled = false
+      if (!result.ok) {
+        status.textContent = answerProblem(result.code)
+        return
+      }
+      const { matched, text, sources, flags } = result.data
+      if (!matched) {
+        status.textContent =
+          'This job is not saved in Jobmigo, so there are no facts to draft from. Save it there first.'
+        return
+      }
+      ask.remove()
+      status.remove()
+      const box = el('textarea')
+      box.value = text ?? ''
+      const note = el('p', 'AI draft. Edit it, then use it.', 'ai')
+      const basis = sources?.length
+        ? el(
+            'p',
+            `Based on: ${sources.map((s) => s.label).join(', ')}`,
+            'muted',
+          )
+        : null
+      const warn = flags?.length
+        ? el(
+            'p',
+            'Check this one: it may not be fully backed by your facts. Fix or remove anything you cannot stand behind.',
+            'warn',
+          )
+        : null
+      const use = el('button', 'Use this answer')
+      const discard = el('button', 'Discard', 'quiet')
+      const row = el('div', '', 'row')
+      row.append(use, discard)
+      use.addEventListener('click', () => {
+        question.use(box.value)
+        use.textContent = 'Added to the form'
+        use.disabled = true
+      })
+      discard.addEventListener('click', () => {
+        status.textContent = ''
+        block.replaceChildren(el('p', question.label), ask, status)
+      })
+      block.append(
+        note,
+        box,
+        ...(basis ? [basis] : []),
+        ...(warn ? [warn] : []),
+        row,
+      )
+    }
+    return block
+  }
+
   function done(report: FillReport, left: number) {
     const items: Node[] = [
       el('h2', `Filled ${report.filled.length} fields`),
@@ -127,6 +208,11 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
         list.append(el('li', `${skipped.label}: ${SKIP_TEXT[skipped.reason]}`))
       }
       items.push(list)
+    }
+    const open = deps.questions?.() ?? []
+    if (open.length > 0) {
+      items.push(el('p', `Open questions (${open.length}):`))
+      for (const question of open) items.push(questionBlock(question))
     }
     items.push(el('p', `${left} autofills left this period.`, 'muted'))
     const status = el('p', '', 'muted')

@@ -73,3 +73,6 @@ export const SKIP_TEXT: Record<SkipReason, string> = {
   no_match: 'The form had no matching choice',
   failed: 'The form did not accept the value',
 }
+
+/** An open-ended question on the form, with a way to put the person's chosen answer in. */
+export type OpenQuestion = { label: string; use: (text: string) => void }

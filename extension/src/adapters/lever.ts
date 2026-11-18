@@ -1,4 +1,4 @@
-import { attachTo, fillControls, scanForm } from './common'
+import { attachTo, openQuestions, fillControls, scanForm } from './common'
 import type { Control } from './common'
 import type { FillData, FillReport } from '../types'
 
@@ -33,3 +33,5 @@ export const attachFile = (
   _field: 'resume' | 'cover_letter',
   file: File,
 ): boolean => attachTo(doc, box(doc), file)
+
+export const questions = (doc: Document) => openQuestions(scan(doc))

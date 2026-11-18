@@ -47,6 +47,10 @@ export async function handle(request: Request): Promise<Reply<unknown>> {
       const result = await api.resume(request.url)
       return result.ok ? { ok: true, data: result.data } : fail(result.code)
     }
+    case 'answer': {
+      const result = await api.answer(request.url, request.question)
+      return result.ok ? { ok: true, data: result.data } : fail(result.code)
+    }
     case 'applied': {
       const result = await api.applied(request.url)
       return result.ok ? { ok: true, data: result.data } : fail(result.code)

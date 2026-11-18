@@ -43,6 +43,14 @@ function Privacy() {
           You can change or empty them at any time, and they are deleted with
           your account.
         </p>
+        <p className="text-body">
+          If you use the browser extension to draft an answer to a question on
+          an application form, and only when you ask for that answer, we send
+          the question, the saved job posting and the profile facts you
+          confirmed to our AI provider, DeepSeek, which returns a draft. We do
+          not read your other tabs, and we never submit anything for you. The
+          draft is shown to you to edit; we do not keep it.
+        </p>
       </section>
 
       <section className="flex flex-col gap-2">

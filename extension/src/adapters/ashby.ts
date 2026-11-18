@@ -1,5 +1,5 @@
 import { answerFor } from '../answers'
-import { fillControls, attachTo, scanForm } from './common'
+import { fillControls, attachTo, openQuestions, scanForm } from './common'
 import type { Control } from './common'
 import type { FillData, FillReport } from '../types'
 
@@ -76,3 +76,5 @@ export const hasResumeBox = (doc: Document) => box(doc) !== null
 
 export const attachFile = (doc: Document, file: File): boolean =>
   attachTo(doc, box(doc), file)
+
+export const questions = (doc: Document) => openQuestions(scan(doc))

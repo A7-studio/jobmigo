@@ -6,6 +6,7 @@ import {
   fillForm,
   findForm,
   isAshbyHost,
+  questions,
   scan,
 } from '../src/adapters/ashby'
 import { attachResume } from '../src/resume'
@@ -140,5 +141,31 @@ describe('the Ashby resume', () => {
     ) as HTMLInputElement
     expect(input.files?.[0]?.name).toBe('cv.pdf')
     expect(attachFile(document, new File(['x'], 'b.pdf'))).toBe(true)
+  })
+})
+
+describe('Ashby open questions', () => {
+  it('lists an empty long text question and puts the chosen answer in', () => {
+    const entry = document.createElement('div')
+    entry.className = 'ashby-application-form-field-entry'
+    entry.innerHTML =
+      '<label for="q1" class="ashby-application-form-question-title">Why do you want to work at Andela?</label><textarea id="q1"></textarea>'
+    document
+      .querySelector('.ashby-application-form-section-container')
+      ?.append(entry)
+    const found = questions(document)
+    expect(found.map((q) => q.label)).toEqual([
+      'Why do you want to work at Andela?',
+    ])
+    found[0]?.use('Because of the mission.')
+    expect((document.getElementById('q1') as HTMLTextAreaElement).value).toBe(
+      'Because of the mission.',
+    )
+    // Once it has text, it is no longer an open question.
+    expect(questions(document)).toEqual([])
+  })
+
+  it('does not offer name, email or sensitive boxes as questions', () => {
+    expect(questions(document)).toEqual([])
   })
 })

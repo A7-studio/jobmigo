@@ -17,6 +17,7 @@ async function main() {
     send,
     host: location.hostname,
     url: site.jobUrl(location.href),
+    questions: () => site.questions(document),
     fill: (data) => site.fillForm(document, data),
     resume: () =>
       attachResume(document, site.jobUrl(location.href), send, site),

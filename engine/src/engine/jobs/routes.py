@@ -8,6 +8,7 @@ from engine.auth import CurrentUser
 from engine.guest import forbid_guest, spend
 from engine.jobs import evaluating, kitting, preparing, screening, service
 from engine.jobs.applied_for_url import AppliedOut, applied_for_url
+from engine.jobs.form_answer import FormAnswerOut, form_answer
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
 from engine.jobs.resume_for_url import ResumeOut, resume_for_url
 from engine.profile.routes import _body, _database
@@ -45,6 +46,16 @@ async def resume_for_url_route(request: Request, user_id: CurrentUser) -> Resume
 async def applied_for_url_route(request: Request, user_id: CurrentUser) -> AppliedOut:
     """Move the saved job at a page address to Applied (never backwards)."""
     return await applied_for_url(
+        user_id=user_id,
+        body=await _body(request, 8 * 1024),
+        database=_database(request),
+    )
+
+
+@router.post("/form-answer", dependencies=[Depends(forbid_guest)])
+async def form_answer_route(request: Request, user_id: CurrentUser) -> FormAnswerOut:
+    """A drafted answer to one question on the application form of a saved job."""
+    return await form_answer(
         user_id=user_id,
         body=await _body(request, 8 * 1024),
         database=_database(request),

@@ -193,3 +193,88 @@ describe('mark as applied', () => {
     expect(shadow.textContent).toContain('Nothing changed')
   })
 })
+
+describe('drafted answers', () => {
+  const QUESTION = 'Why do you want to work at Acme?'
+
+  function withQuestion(answer: unknown) {
+    const used: string[] = []
+    const sent: { type: string; question?: string }[] = []
+    const send = (async (request: { type: string; question?: string }) => {
+      sent.push(request)
+      if (request.type === 'answer') return answer
+      return { ok: true, data: START }
+    }) as Send
+    mountPanel(document, {
+      send,
+      host: 'boards.greenhouse.io',
+      url: 'https://boards.greenhouse.io/acme/jobs/1',
+      fill: async () => REPORT,
+      resume: async () => ({ status: 'not_saved' }),
+      questions: () => [{ label: QUESTION, use: (t) => used.push(t) }],
+    })
+    return { used, sent }
+  }
+  async function open() {
+    click('Fill this form')
+    await tick()
+    await tick()
+    await tick()
+  }
+
+  it('drafts only when asked, shows it as AI with its facts, and uses it only on a click', async () => {
+    const { used, sent } = withQuestion({
+      ok: true,
+      data: {
+        matched: true,
+        text: 'I like payments.',
+        sources: [{ label: 'E1', kind: 'experience' }],
+        flags: [],
+      },
+    })
+    await open()
+    expect(shadow.textContent).toContain(QUESTION)
+    expect(sent.some((r) => r.type === 'answer')).toBe(false)
+    click('Draft an answer')
+    await tick()
+    expect(sent.at(-1)).toMatchObject({ type: 'answer', question: QUESTION })
+    expect(shadow.textContent).toContain('AI draft')
+    expect(shadow.textContent).toContain('Based on: E1')
+    expect(used).toEqual([])
+    const box = shadow.querySelector('textarea') as HTMLTextAreaElement
+    expect(box.value).toBe('I like payments.')
+    box.value = 'I like payments and Kenya.'
+    click('Use this answer')
+    expect(used).toEqual(['I like payments and Kenya.'])
+  })
+
+  it('warns when the fact check flagged the draft', async () => {
+    withQuestion({
+      ok: true,
+      data: {
+        matched: true,
+        text: 'Grew sales 90%.',
+        sources: [],
+        flags: ['unsupported_number'],
+      },
+    })
+    await open()
+    click('Draft an answer')
+    await tick()
+    expect(shadow.textContent).toContain('Check this one')
+  })
+
+  it('explains a plan limit and a job that is not saved', async () => {
+    withQuestion({ ok: false, code: 'quota_reached' })
+    await open()
+    click('Draft an answer')
+    await tick()
+    expect(shadow.textContent).toContain('drafted answers for this month')
+    document.body.innerHTML = ''
+    withQuestion({ ok: true, data: { matched: false } })
+    await open()
+    click('Draft an answer')
+    await tick()
+    expect(shadow.textContent).toContain('not saved in Jobmigo')
+  })
+})

@@ -18,6 +18,13 @@ export type AppliedResponse = {
   company?: string | null
   title?: string | null
 }
+export type AnswerResponse = {
+  matched: boolean
+  text?: string
+  sources?: { label: string; kind: string }[]
+  flags?: string[]
+  numbers?: string[]
+}
 export type Usage = { plan: string; used: number; limit: number; left: number }
 
 export type ApiResult<T> =
@@ -87,6 +94,11 @@ export function createApi(
         method: 'POST',
         body: JSON.stringify({ url }),
       }),
+    answer: (url: string, question: string) =>
+      call<AnswerResponse>('/api/extension/answer', {
+        method: 'POST',
+        body: JSON.stringify({ url, question }),
+      }),
     countFill: (host: string) =>
       call<Usage>('/api/extension/fills', {
         method: 'POST',
@@ -105,6 +117,8 @@ export function problemText(code: string): string {
       return 'You have used this period’s autofills. A pass adds more.'
     case 'plan_required':
       return 'Attaching your CV is part of a paid pass.'
+    case 'no_confirmed_profile':
+      return 'Confirm some of your profile in Jobmigo first.'
     case 'network':
       return 'Could not reach Jobmigo. Check your connection and try again.'
     case 'validation_failed':

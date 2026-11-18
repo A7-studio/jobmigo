@@ -318,3 +318,36 @@ export async function handleApplied(
     return failure(error)
   }
 }
+
+/**
+ * A drafted answer to one open question on the form of a job the person saved. The
+ * engine checks it against confirmed facts; this only passes the page address and the
+ * question through. A free plan's limit or a missing profile come back as the engine's
+ * own refusal.
+ */
+export async function handleAnswer(
+  request: Request,
+  deps: ExtensionDeps = {},
+): Promise<Response> {
+  try {
+    const who = await (deps.authenticate ?? authenticate)(request.headers)
+    const body = await readJson(request)
+    if (
+      typeof body.url !== 'string' ||
+      body.url.length > 2000 ||
+      typeof body.question !== 'string' ||
+      body.question.trim().length < 3 ||
+      body.question.length > 500
+    ) {
+      throw new ValidationFailedError()
+    }
+    const result = await callEngine('/internal/jobs/form-answer', {
+      ...engineFor(who, deps),
+      method: 'POST',
+      body: { url: body.url, question: body.question.trim() },
+    })
+    return json(result)
+  } catch (error) {
+    return failure(error)
+  }
+}

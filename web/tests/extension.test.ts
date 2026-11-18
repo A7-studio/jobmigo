@@ -18,6 +18,7 @@ import {
   handlePairing,
   contactLine,
   handleProfile,
+  handleAnswer,
   handleApplied,
   handleResume,
   handleRevoke,
@@ -481,6 +482,75 @@ describe('mark as applied', () => {
     ).toBe(401)
     for (const bad of [{}, { url: 5 }, { url: 'x'.repeat(2001) }]) {
       const response = await handleApplied(post(bad), {
+        authenticate: authAs,
+        fetchFn,
+        env,
+      })
+      expect(response.status).toBe(422)
+    }
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+})
+
+describe('drafted answers', () => {
+  const authAs = async () => ({ ...ada, name: 'Ada', tokenId: 't' })
+  const post = (body: unknown) =>
+    new Request('http://app.test/x', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  const URL = 'https://boards.greenhouse.io/acme/jobs/1'
+
+  it('sends only the address and the trimmed question to the engine', async () => {
+    const fetchFn = vi.fn(async (_url: string, init: RequestInit) => {
+      expect(JSON.parse(init.body as string)).toEqual({
+        url: URL,
+        question: 'Why us?',
+      })
+      return new Response(JSON.stringify({ matched: true, text: 'x' }), {
+        status: 200,
+      })
+    })
+    const response = await handleAnswer(
+      post({ url: URL, question: '  Why us?  ', docType: 'cv' }),
+      { authenticate: authAs, fetchFn, env },
+    )
+    expect(response.status).toBe(200)
+  })
+
+  it('passes a plan limit through as the engine refusal', async () => {
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ code: 'quota_reached', message: 'Used up.' }),
+          { status: 429 },
+        ),
+    )
+    const response = await handleAnswer(
+      post({ url: URL, question: 'Why us?' }),
+      { authenticate: authAs, fetchFn, env },
+    )
+    expect(response.status).toBe(429)
+  })
+
+  it('refuses a missing token or a bad body before calling the engine', async () => {
+    const fetchFn = vi.fn()
+    expect(
+      (
+        await handleAnswer(post({ url: URL, question: 'Why us?' }), {
+          fetchFn,
+          env,
+        })
+      ).status,
+    ).toBe(401)
+    for (const bad of [
+      {},
+      { url: URL },
+      { url: URL, question: 'hi' },
+      { url: URL, question: 'x'.repeat(501) },
+      { url: 5, question: 'Why us?' },
+    ]) {
+      const response = await handleAnswer(post(bad), {
         authenticate: authAs,
         fetchFn,
         env,

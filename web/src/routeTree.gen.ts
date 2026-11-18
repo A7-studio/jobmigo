@@ -58,6 +58,7 @@ import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
 import { Route as ApiDiscoveryRunRouteImport } from './routes/api/discovery/run'
 import { Route as ApiDiscoverySettingsRouteImport } from './routes/api/discovery/settings'
+import { Route as ApiExtensionAnswerRouteImport } from './routes/api/extension/answer'
 import { Route as ApiExtensionAppliedRouteImport } from './routes/api/extension/applied'
 import { Route as ApiExtensionFillsRouteImport } from './routes/api/extension/fills'
 import { Route as ApiExtensionPairingRouteImport } from './routes/api/extension/pairing'
@@ -348,6 +349,11 @@ const ApiDiscoverySettingsRoute = ApiDiscoverySettingsRouteImport.update({
   path: '/api/discovery/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiExtensionAnswerRoute = ApiExtensionAnswerRouteImport.update({
+  id: '/api/extension/answer',
+  path: '/api/extension/answer',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiExtensionAppliedRoute = ApiExtensionAppliedRouteImport.update({
   id: '/api/extension/applied',
   path: '/api/extension/applied',
@@ -629,6 +635,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
@@ -724,6 +731,7 @@ export interface FileRoutesByTo {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
@@ -821,6 +829,7 @@ export interface FileRoutesById {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
@@ -918,6 +927,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/extension/answer'
     | '/api/extension/applied'
     | '/api/extension/fills'
     | '/api/extension/pairing'
@@ -1013,6 +1023,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/extension/answer'
     | '/api/extension/applied'
     | '/api/extension/fills'
     | '/api/extension/pairing'
@@ -1109,6 +1120,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/extension/answer'
     | '/api/extension/applied'
     | '/api/extension/fills'
     | '/api/extension/pairing'
@@ -1192,6 +1204,7 @@ export interface RootRouteChildren {
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
+  ApiExtensionAnswerRoute: typeof ApiExtensionAnswerRoute
   ApiExtensionAppliedRoute: typeof ApiExtensionAppliedRoute
   ApiExtensionFillsRoute: typeof ApiExtensionFillsRoute
   ApiExtensionPairingRoute: typeof ApiExtensionPairingRoute
@@ -1587,6 +1600,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiDiscoverySettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/extension/answer': {
+      id: '/api/extension/answer'
+      path: '/api/extension/answer'
+      fullPath: '/api/extension/answer'
+      preLoaderRoute: typeof ApiExtensionAnswerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/extension/applied': {
       id: '/api/extension/applied'
       path: '/api/extension/applied'
@@ -1974,6 +1994,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
+  ApiExtensionAnswerRoute: ApiExtensionAnswerRoute,
   ApiExtensionAppliedRoute: ApiExtensionAppliedRoute,
   ApiExtensionFillsRoute: ApiExtensionFillsRoute,
   ApiExtensionPairingRoute: ApiExtensionPairingRoute,

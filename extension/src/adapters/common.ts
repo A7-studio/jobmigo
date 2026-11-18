@@ -1,6 +1,6 @@
 import { answerFor } from '../answers'
 import { setText, visibleText, waitFor } from '../dom'
-import type { FillData, FillReport } from '../types'
+import type { FillData, FillReport, OpenQuestion } from '../types'
 
 export type Control = {
   el: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
@@ -227,4 +227,28 @@ export function attachTo(
   input.dispatchEvent(new Event('input', { bubbles: true }))
   input.dispatchEvent(new Event('change', { bubbles: true }))
   return true
+}
+
+const MIN_QUESTION_CHARS = 12
+
+/**
+ * The open questions: empty text areas whose label the saved details cannot answer and
+ * that are not sensitive or consent boxes. The person asks for a draft of each one.
+ */
+export function openQuestions(controls: Control[]): OpenQuestion[] {
+  const found: OpenQuestion[] = []
+  const blank: FillData = { account: { name: null, email: '' }, details: {} }
+  for (const control of controls) {
+    const el = control.el
+    if (!(el instanceof el.ownerDocument.defaultView!.HTMLTextAreaElement)) {
+      continue
+    }
+    if (el.value.trim() !== '' || control.label.length < MIN_QUESTION_CHARS) {
+      continue
+    }
+    const answer = answerFor(control.label, blank, false)
+    if (answer.kind !== 'skip' || answer.reason !== 'unknown') continue
+    found.push({ label: control.label, use: (text) => setText(el, text) })
+  }
+  return found
 }
