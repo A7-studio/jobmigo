@@ -169,7 +169,7 @@ function JobsPage() {
             onClick={() => setView(option.value)}
             className={`inline-flex min-h-10 items-center rounded-full border px-4 text-[13px] font-semibold ${
               view === option.value
-                ? 'border-ink bg-ink text-white'
+                ? 'border-ink bg-ink text-on-fill'
                 : 'border-border-strong bg-surface text-muted hover:bg-surface-muted'
             }`}
           >

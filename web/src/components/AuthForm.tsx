@@ -282,7 +282,7 @@ export function AuthForm({ mode, google }: { mode: Mode; google: boolean }) {
         <button
           type="submit"
           disabled={busy}
-          className="min-h-12 w-full rounded-full bg-accent-strong px-5 text-base font-bold text-white transition-colors hover:bg-accent-strong-hover disabled:opacity-70"
+          className="min-h-12 w-full rounded-full bg-accent-strong px-5 text-base font-bold text-on-fill transition-colors hover:bg-accent-strong-hover disabled:opacity-70"
         >
           {busy ? copy.busy : copy.submit}
         </button>

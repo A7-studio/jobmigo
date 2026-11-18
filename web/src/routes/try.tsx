@@ -89,7 +89,7 @@ function Page() {
           type="button"
           onClick={() => void start()}
           disabled={busy}
-          className="inline-flex min-h-12 items-center rounded-full bg-accent-strong px-6 text-base font-bold text-white hover:bg-accent-strong-hover disabled:opacity-60"
+          className="inline-flex min-h-12 items-center rounded-full bg-accent-strong px-6 text-base font-bold text-on-fill hover:bg-accent-strong-hover disabled:opacity-60"
         >
           {busy ? 'Starting…' : 'Try it now'}
         </button>

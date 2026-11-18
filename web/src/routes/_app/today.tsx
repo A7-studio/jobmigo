@@ -47,7 +47,7 @@ function Today() {
           type="button"
           onClick={() => void me.refetch()}
           disabled={me.isFetching}
-          className="mt-4 min-h-11 rounded-full bg-accent-strong px-4 font-bold text-white hover:bg-accent-strong-hover disabled:opacity-70"
+          className="mt-4 min-h-11 rounded-full bg-accent-strong px-4 font-bold text-on-fill hover:bg-accent-strong-hover disabled:opacity-70"
         >
           {me.isFetching ? 'Retrying…' : 'Retry'}
         </button>
@@ -71,7 +71,7 @@ function Today() {
         </div>
         <Link
           to="/onboarding"
-          className="inline-flex min-h-11 items-center rounded-full bg-accent-strong px-5 font-bold text-white hover:bg-accent-strong-hover"
+          className="inline-flex min-h-11 items-center rounded-full bg-accent-strong px-5 font-bold text-on-fill hover:bg-accent-strong-hover"
         >
           Open CV page
         </Link>

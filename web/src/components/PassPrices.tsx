@@ -115,7 +115,7 @@ export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
             onClick={() => setCurrency(c)}
             className={`min-h-10 rounded-full px-4 text-sm font-bold ${
               currency === c
-                ? 'bg-accent-strong text-white'
+                ? 'bg-accent-strong text-on-fill'
                 : 'text-muted hover:text-ink'
             }`}
           >

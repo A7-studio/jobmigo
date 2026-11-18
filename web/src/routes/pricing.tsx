@@ -35,7 +35,7 @@ function Pricing() {
       <PassPrices />
       <Link
         to="/try"
-        className="inline-flex min-h-12 items-center self-start rounded-full bg-accent-strong px-6 text-base font-bold text-white hover:bg-accent-strong-hover"
+        className="inline-flex min-h-12 items-center self-start rounded-full bg-accent-strong px-6 text-base font-bold text-on-fill hover:bg-accent-strong-hover"
       >
         Try it free
       </Link>

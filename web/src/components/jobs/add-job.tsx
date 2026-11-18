@@ -209,7 +209,7 @@ export function AddJob({
                   type="submit"
                   disabled={busy}
                   aria-label={reading ? 'Reading the page' : 'Read the page'}
-                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-accent-strong text-white hover:bg-accent-strong-hover disabled:opacity-60"
+                  className="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-accent-strong text-on-fill hover:bg-accent-strong-hover disabled:opacity-60"
                 >
                   <Icon name="arrow-right" size={18} />
                 </button>

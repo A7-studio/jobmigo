@@ -61,7 +61,7 @@ export function Nav() {
       </nav>
       <Link
         to="/try"
-        className="inline-flex min-h-11 items-center rounded-full bg-accent-strong px-3 text-sm font-bold text-white sm:px-4 transition-colors hover:bg-accent-strong-hover"
+        className="inline-flex min-h-11 items-center rounded-full bg-accent-strong px-3 text-sm font-bold text-on-fill sm:px-4 transition-colors hover:bg-accent-strong-hover"
       >
         {/* One flex item, so the space before "free" is not trimmed. */}
         <span>

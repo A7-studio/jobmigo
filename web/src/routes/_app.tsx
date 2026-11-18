@@ -10,6 +10,7 @@ import { NAV_ITEMS } from '#/lib/app-nav'
 import { CelebrationProvider } from '#/lib/celebrations'
 import { NotificationsProvider } from '#/lib/notifications'
 import { useSignOut } from '#/lib/use-sign-out'
+import { ThemeToggle } from '#/components/ThemeToggle'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: async () => {
@@ -102,6 +103,7 @@ function AppShell() {
           >
             {user.name}
           </p>
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => void signOut()}
@@ -142,7 +144,7 @@ function RouteError({ error, reset }: ErrorComponentProps) {
       <button
         type="button"
         onClick={reset}
-        className="mt-4 min-h-11 rounded-full bg-accent-strong px-4 font-bold text-white hover:bg-accent-strong-hover"
+        className="mt-4 min-h-11 rounded-full bg-accent-strong px-4 font-bold text-on-fill hover:bg-accent-strong-hover"
       >
         Try again
       </button>

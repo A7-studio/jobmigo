@@ -456,7 +456,7 @@ function Progress({ profile }: { profile: Profile }) {
               step.done
                 ? 'bg-good-bg text-good-ink'
                 : step.n === '2'
-                  ? 'bg-accent-strong text-white'
+                  ? 'bg-accent-strong text-on-fill'
                   : 'bg-border text-muted'
             }`}
           >

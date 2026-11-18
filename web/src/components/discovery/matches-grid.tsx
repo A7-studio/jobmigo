@@ -294,7 +294,7 @@ export function MatchesGrid({
             />
             <button
               type="submit"
-              className="min-h-9 rounded-full bg-accent-strong px-4 text-[13px] font-bold text-white"
+              className="min-h-9 rounded-full bg-accent-strong px-4 text-[13px] font-bold text-on-fill"
             >
               Save
             </button>

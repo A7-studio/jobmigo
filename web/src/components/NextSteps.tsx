@@ -125,7 +125,7 @@ export function NextStepsBell() {
         {count > 0 ? (
           <span
             aria-hidden="true"
-            className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-accent-strong px-1 text-[11px] leading-5 font-bold text-white"
+            className="absolute -top-1 -right-1 grid min-w-5 place-items-center rounded-full bg-accent-strong px-1 text-[11px] leading-5 font-bold text-on-fill"
           >
             {count > 9 ? '9+' : count}
           </span>

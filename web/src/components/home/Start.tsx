@@ -4,7 +4,7 @@ import { PassPrices } from '#/components/PassPrices'
 import { Reveal } from './Reveal'
 
 const PRIMARY =
-  'inline-flex min-h-12 items-center rounded-full bg-accent-strong px-6 text-base font-bold text-white transition-colors hover:bg-accent-strong-hover'
+  'inline-flex min-h-12 items-center rounded-full bg-accent-strong px-6 text-base font-bold text-on-fill transition-colors hover:bg-accent-strong-hover'
 
 /** The one thing the page asks for: try it with your own CV, before any account. */
 export function TryButton({ children = 'Try it free' }: { children?: string }) {

@@ -23,7 +23,7 @@ export function iconButtonClass(
       : 'size-11 rounded-full'
   const colour =
     tone === 'primary'
-      ? 'border-accent-strong bg-accent-strong text-white hover:bg-accent-strong-hover'
+      ? 'border-accent-strong bg-accent-strong text-on-fill hover:bg-accent-strong-hover'
       : tone === 'danger'
         ? 'border-border-strong bg-surface text-bad-ink hover:bg-surface-muted'
         : tone === 'ghost'
@@ -39,7 +39,7 @@ export function Tip({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute -top-9 left-1/2 z-20 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs font-semibold whitespace-nowrap text-white hidden group-hover:block group-focus-visible:block"
+      className="pointer-events-none absolute -top-9 left-1/2 z-20 -translate-x-1/2 rounded-md bg-ink px-2 py-1 text-xs font-semibold whitespace-nowrap text-on-fill hidden group-hover:block group-focus-visible:block"
     >
       {children}
     </span>

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { Wordmark } from '#/components/Migo'
+import { ThemeToggle } from '#/components/ThemeToggle'
 
 export function Footer({ contactEmail }: { contactEmail: string }) {
   return (
@@ -38,6 +39,7 @@ export function Footer({ contactEmail }: { contactEmail: string }) {
           </a>
         )}
       </nav>
+      <ThemeToggle />
     </footer>
   )
 }

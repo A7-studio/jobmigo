@@ -170,7 +170,7 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
                   onClick={() => toggleRole(role)}
                   className={`${CHIP} ${
                     on
-                      ? 'border-ink bg-ink text-white'
+                      ? 'border-ink bg-ink text-on-fill'
                       : 'border-border-strong bg-surface text-muted hover:bg-surface-muted'
                   }`}
                 >
@@ -190,7 +190,7 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
               key={role}
               type="button"
               onClick={() => toggleRole(role)}
-              className={`${CHIP} w-fit border-ink bg-ink text-white`}
+              className={`${CHIP} w-fit border-ink bg-ink text-on-fill`}
             >
               {role}
               <span className="sr-only"> (tap to remove)</span>
@@ -241,7 +241,7 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
                 onClick={() => toggleMode(mode.value)}
                 className={`${CHIP} ${
                   on
-                    ? 'border-ink bg-ink text-white'
+                    ? 'border-ink bg-ink text-on-fill'
                     : 'border-border-strong bg-surface text-muted hover:bg-surface-muted'
                 }`}
               >

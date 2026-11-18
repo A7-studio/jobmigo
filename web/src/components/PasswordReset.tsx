@@ -8,7 +8,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const INPUT =
   'min-h-12 w-full rounded-md border-[1.5px] border-border-strong bg-surface px-3.5 text-base text-ink aria-[invalid=true]:border-alert'
 const BUTTON =
-  'min-h-12 w-full rounded-full bg-accent-strong px-5 text-base font-bold text-white transition-colors hover:bg-accent-strong-hover disabled:opacity-70'
+  'min-h-12 w-full rounded-full bg-accent-strong px-5 text-base font-bold text-on-fill transition-colors hover:bg-accent-strong-hover disabled:opacity-70'
 
 function Message({ text }: { text: string }) {
   return (

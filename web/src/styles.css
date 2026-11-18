@@ -39,6 +39,7 @@
   --color-neutral-ink: #4a4944;
   --color-series-2: #3d3d3a;
   --color-alert: #b3261e;
+  --color-on-fill: #ffffff;
 
   --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
   --font-sans: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -48,6 +49,42 @@
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-xl: 20px;
+}
+
+/* Dark theme: same tokens, new values. Chosen by the toggle, else by the device. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #151513;
+  --color-surface: #1e1e1b;
+  --color-surface-muted: #262623;
+  --color-surface-sunken: #11110f;
+  --color-border: #34332e;
+  --color-border-strong: #4a4840;
+  --color-ink: #f3f1ea;
+  --color-body: #d8d5ca;
+  --color-muted: #b9b6aa;
+  --color-faint: #a4a196;
+  --color-accent: #d97757;
+  --color-accent-strong: #ee8d6e;
+  --color-accent-strong-hover: #f6a88e;
+  --color-accent-soft: #46291d;
+  --color-accent-soft-ink: #f4bfa9;
+  --color-accent-mid: #8a4a33;
+  --color-accent-light: #5c3526;
+  --color-accent-wash: #2a211c;
+  --color-good-bg: #14392f;
+  --color-good-ink: #8fdcc6;
+  --color-info-bg: #1b2d44;
+  --color-info-ink: #a9c9ee;
+  --color-warn-bg: #43330a;
+  --color-warn-ink: #f2cf82;
+  --color-bad-bg: #4a2020;
+  --color-bad-ink: #f2aaaa;
+  --color-neutral-bg: #2b2a26;
+  --color-neutral-ink: #c9c6ba;
+  --color-series-2: #d8d5ca;
+  --color-alert: #f2928a;
+  --color-on-fill: #1a1a18;
 }
 
 @layer base {
