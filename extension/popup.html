@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jobmigo</title>
+    <style>
+      body{margin:0;width:300px;padding:14px;font:14px/1.4 system-ui,sans-serif;color:#1d1d1f}
+      h1{margin:0 0 6px;font-size:16px}p{margin:6px 0}.muted{color:#5b5b63;font-size:13px}
+      input{box-sizing:border-box;width:100%;min-height:40px;font:inherit;font-family:ui-monospace,monospace;letter-spacing:.15em;text-transform:uppercase;padding:0 10px;border:1.5px solid #8a8a94;border-radius:8px}
+      button{font:inherit;font-weight:700;min-height:40px;margin-top:8px;border-radius:999px;border:1px solid #1f6f5b;background:#1f6f5b;color:#fff;padding:0 16px;cursor:pointer}
+      button.quiet{background:#fff;color:#1d1d1f;border-color:#c4c4cc}.problem{color:#9b1c1c}
+    </style>
+  </head>
+  <body>
+    <h1>Jobmigo autofill</h1>
+    <section id="connect" hidden>
+      <p class="muted">In Jobmigo, open Settings and make a connection code, then type it here.</p>
+      <form id="connect-form">
+        <label for="code" class="muted">Connection code</label>
+        <input id="code" autocomplete="off" maxlength="12" required />
+        <button type="submit">Connect</button>
+      </form>
+      <p id="problem" class="problem" role="alert"></p>
+    </section>
+    <section id="connected" hidden>
+      <p>Connected to your account.</p>
+      <p id="usage" class="muted"></p>
+      <p class="muted">Open a Greenhouse application form to fill it.</p>
+      <button id="disconnect" class="quiet" type="button">Disconnect this browser</button>
+    </section>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
