@@ -198,7 +198,12 @@ export async function handleProfile(
           education: kept(draft.education as Fact[]),
         }
       : null
-    return json({ profile, details, usage })
+    return json({
+      account: { name: who.name, email: who.email },
+      profile,
+      details,
+      usage,
+    })
   } catch (error) {
     return failure(error)
   }

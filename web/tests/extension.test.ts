@@ -257,6 +257,7 @@ describe('the website side', () => {
 describe('the extension side', () => {
   const authAs = (who: { id: string; email: string }) => async () => ({
     ...who,
+    name: 'Ada Lovelace',
     tokenId: 't',
   })
   const reply = (body: unknown, status = 200) =>
@@ -291,11 +292,16 @@ describe('the extension side', () => {
     const body = (await response.json()) as {
       profile: { experiences: { id: string }[]; skills: { id: string }[] }
       details: { city: string }
+      account: { name: string; email: string }
       usage: { left: number }
     }
     expect(body.profile.experiences.map((e) => e.id)).toEqual(['1'])
     expect(body.profile.skills.map((e) => e.id)).toEqual(['3'])
     expect(body.details.city).toBe('Nairobi')
+    expect(body.account).toEqual({
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+    })
     expect(body.usage.left).toBe(2)
   })
 

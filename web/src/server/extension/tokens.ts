@@ -114,7 +114,12 @@ export async function exchangePairing(
   return { token }
 }
 
-export type ExtensionUser = { id: string; email: string; tokenId: string }
+export type ExtensionUser = {
+  id: string
+  email: string
+  name: string | null
+  tokenId: string
+}
 
 /** The person a request's bearer token belongs to. Revoked and unknown tokens are 401. */
 export async function authenticate(
@@ -132,6 +137,7 @@ export async function authenticate(
       tokenId: extensionToken.id,
       userId: user.id,
       email: user.email,
+      name: user.displayName,
       status: user.status,
       lastUsedAt: extensionToken.lastUsedAt,
     })
@@ -157,7 +163,12 @@ export async function authenticate(
       .set({ lastUsedAt: at })
       .where(eq(extensionToken.id, row.tokenId))
   }
-  return { id: row.userId, email: row.email, tokenId: row.tokenId }
+  return {
+    id: row.userId,
+    email: row.email,
+    name: row.name,
+    tokenId: row.tokenId,
+  }
 }
 
 export type ConnectedBrowser = {
