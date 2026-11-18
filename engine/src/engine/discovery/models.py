@@ -81,12 +81,23 @@ class SettingsOut(BaseModel):
     max_age_days: int = Field(serialization_alias="maxAgeDays")
 
 
+# Companies that hire in Kenya or Africa and publish an open job board. A new account
+# starts with these so the local filters have something to show; the person can remove
+# any of them. Mirrors KENYA_BOARDS in the web app.
+KENYA_BOARDS = [
+    "ashby:m-kopa",
+    "greenhouse:moniepoint",
+    "greenhouse:jumia",
+    "lever:apolloagriculture",
+    "ashby:andela",
+]
+
 DEFAULTS = SettingsOut(
     enabled=True,
     run_hour=7,
     timezone="Africa/Nairobi",
     sources=["remotive", "remoteok", "jobicy", "himalayas", "jobgether"],
-    boards=[],
+    boards=list(KENYA_BOARDS),
     extra_terms=[],
     max_age_days=14,
 )

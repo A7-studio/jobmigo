@@ -1126,3 +1126,26 @@ async def test_the_matches_list_carries_the_facts(app: FastAPI, db_url: str) -> 
     out = match_out(row).model_dump(by_alias=True)
     assert out["facts"]["level"] == "senior"
     assert out["facts"]["place"] == "kenya"
+
+
+def test_a_new_account_starts_with_the_kenya_boards() -> None:
+    from engine.discovery.models import DEFAULTS, KENYA_BOARDS
+    from engine.discovery.sources import BOARDS
+
+    assert DEFAULTS.boards == KENYA_BOARDS
+    assert len(KENYA_BOARDS) == 5
+    # Each one is a board kind the engine can read, and is accepted as a setting.
+    assert {item.split(":")[0] for item in KENYA_BOARDS} <= set(BOARDS)
+    from engine.discovery.models import SettingsIn
+
+    SettingsIn.model_validate(
+        {
+            "enabled": True,
+            "runHour": 7,
+            "timezone": "Africa/Nairobi",
+            "sources": ["remotive"],
+            "boards": KENYA_BOARDS,
+            "extraTerms": [],
+            "maxAgeDays": 14,
+        }
+    )
