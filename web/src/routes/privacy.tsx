@@ -66,7 +66,7 @@ function Privacy() {
         <p className="text-body">
           Only when you ask for a drafted answer, we send the question, the
           saved job posting and the profile facts you confirmed to our AI
-          provider, DeepSeek, which returns a draft. The draft is shown to you
+          provider, OpenRouter, which returns a draft. The draft is shown to you
           to edit; we do not keep it. You can disconnect the extension from
           Settings at any time, which stops it working straight away.
         </p>
@@ -136,10 +136,12 @@ function Privacy() {
         </p>
         <p className="text-body">
           Only when you ask us to read your CV into a profile draft, we send the
-          CV text (not the file) to our AI provider, DeepSeek, which returns the
-          draft. We do not send it for any other reason. Our usage records keep
-          counts and costs only, never the text. How DeepSeek handles what it
-          receives is covered by its own privacy policy.
+          CV text (not the file) to our AI provider, OpenRouter, which returns
+          the draft. We do not send it for any other reason. Our usage records
+          keep counts and costs only, never the text. OpenRouter passes the
+          request to the company that runs the AI model. How OpenRouter and that
+          company handle what they receive is covered by their own privacy
+          policies.
         </p>
       </section>
 

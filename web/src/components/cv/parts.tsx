@@ -224,7 +224,7 @@ export function TrustBox() {
     { icon: TRUST_ICON.lock, text: 'Stored privately. Only you can see it.' },
     {
       icon: TRUST_ICON.shield,
-      text: 'When you ask us to build your profile, the text of your CV (not the file) is sent to our AI provider, DeepSeek. Nothing is sent before that.',
+      text: 'When you ask us to build your profile, the text of your CV (not the file) is sent to our AI provider, OpenRouter. Nothing is sent before that.',
     },
     {
       icon: TRUST_ICON.check,
