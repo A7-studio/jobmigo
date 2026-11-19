@@ -1,6 +1,7 @@
 /** Pure rules for getting a job ready: the steps the person watches, and what to say. */
 
 import type { Preparation, PreparationItem } from './prepare-api'
+import { QUOTA_TITLE } from './quota'
 
 export type LoaderStep = { label: string; state: 'done' | 'active' | 'todo' }
 
@@ -73,8 +74,8 @@ export function prepareCopy(code: string | null): Copy {
       }
     case 'quota_reached':
       return {
-        title: 'That is this month’s allowance',
-        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+        title: QUOTA_TITLE,
+        body: "This month's allowance for this is used. It starts again on the 1st, or a pass gives more.",
         action: 'none',
       }
     case 'interrupted':

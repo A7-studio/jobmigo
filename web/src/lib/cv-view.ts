@@ -1,3 +1,4 @@
+import { QUOTA_TITLE } from './quota'
 /** Pure rules for the CV screen: what a file may be, and what each state says. */
 
 export const MAX_CV_BYTES = 5 * 1024 * 1024
@@ -133,8 +134,8 @@ export function copyFor(code: string): Copy {
       }
     case 'quota_reached':
       return {
-        title: 'That is this month’s allowance',
-        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+        title: QUOTA_TITLE,
+        body: "This month's allowance for this is used. It starts again on the 1st, or a pass gives more.",
         retry: false,
         another: false,
       }

@@ -1,6 +1,7 @@
 /** Pure rules for the People and Messages section: words, checks and the copy to clip. */
 
 import type { Channel, Contact, Message, MessageKind } from './research-api'
+import { QUOTA_TITLE } from './quota'
 
 export const KIND_OPTIONS: { value: MessageKind; label: string }[] = [
   { value: 'intro', label: 'Introduce myself' },
@@ -120,8 +121,8 @@ export function researchCopy(code: string): Copy {
       }
     case 'quota_reached':
       return {
-        title: 'That is this month’s allowance',
-        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+        title: QUOTA_TITLE,
+        body: "This month's allowance for this is used. It starts again on the 1st, or a pass gives more.",
       }
     case 'ai_unavailable':
     case 'ai_output_invalid':

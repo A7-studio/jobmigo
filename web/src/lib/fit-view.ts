@@ -7,6 +7,7 @@ import type {
   Importance,
   RequirementStatus,
 } from './jobs-api'
+import { QUOTA_TITLE } from './quota'
 
 const STATUS_WORDS: Record<RequirementStatus, string> = {
   met: 'Evidence found',
@@ -205,8 +206,8 @@ export function fitCopy(code: string): Copy {
       }
     case 'quota_reached':
       return {
-        title: 'That is this month’s allowance',
-        body: "This month's allowance for this is used. It starts again on the 1st, or a paid plan gives more.",
+        title: QUOTA_TITLE,
+        body: "This month's allowance for this is used. It starts again on the 1st, or a pass gives more.",
         action: 'none',
       }
     case 'ai_unavailable':

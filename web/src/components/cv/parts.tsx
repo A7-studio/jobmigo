@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import { Migo } from '#/components/Migo'
+import { QUOTA_TITLE } from '#/lib/quota'
 
 const ICON = {
   fill: 'none',
@@ -80,8 +82,15 @@ export function Problem({
     >
       <h2 className="font-display text-[17px] font-bold text-ink">{title}</h2>
       <p className="text-[13px] leading-relaxed text-muted">{body}</p>
-      {children && (
-        <div className="flex flex-wrap gap-2.5 pt-1">{children}</div>
+      {(children || title === QUOTA_TITLE) && (
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          {title === QUOTA_TITLE ? (
+            <Link to="/settings" hash="plan" className={BTN_PRIMARY}>
+              See the passes
+            </Link>
+          ) : null}
+          {children}
+        </div>
       )}
     </div>
   )
