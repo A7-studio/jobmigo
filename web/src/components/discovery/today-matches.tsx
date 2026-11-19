@@ -122,21 +122,44 @@ export function TodayMatches() {
   return (
     <section
       aria-labelledby="matches-heading"
-      className="mt-8 flex flex-col gap-5"
+      className="mt-6 flex flex-col gap-3"
     >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2
-            id="matches-heading"
-            className="font-display text-2xl font-bold tracking-tight text-ink"
-          >
-            Jobs for you
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            {data?.lastRun
-              ? runSummary(data.lastRun)
-              : 'Run the search to see jobs that fit your profile.'}
-          </p>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2
+          id="matches-heading"
+          className="font-display text-xl font-bold tracking-tight text-ink"
+        >
+          Jobs for you
+        </h2>
+        <p className="text-sm text-muted">
+          {data?.lastRun
+            ? runSummary(data.lastRun)
+            : 'Run the search to see jobs that fit your profile.'}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div
+          role="group"
+          aria-label="Which jobs"
+          className="flex flex-wrap gap-2"
+        >
+          {VIEWS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={view === option.value}
+              onClick={() => setView(option.value)}
+              className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-[13px] font-semibold ${
+                view === option.value
+                  ? 'border-ink bg-ink text-on-fill'
+                  : 'border-border-strong bg-surface text-muted hover:bg-surface-muted'
+              }`}
+            >
+              {option.label}
+              {count(option.value) !== undefined && ` (${count(option.value)})`}
+            </button>
+          ))}
         </div>
         <div className="flex flex-wrap gap-2.5">
           <button
@@ -157,7 +180,11 @@ export function TodayMatches() {
         </div>
       </div>
 
-      <div role="status" aria-live="polite" className="text-sm text-muted">
+      <div
+        role="status"
+        aria-live="polite"
+        className="text-sm text-muted empty:hidden"
+      >
         {notice}
       </div>
       {data?.lastRun && runNote(data.lastRun) !== null && (
@@ -173,29 +200,6 @@ export function TodayMatches() {
           onSaved={() => void refresh()}
         />
       )}
-
-      <div
-        role="group"
-        aria-label="Which jobs"
-        className="flex flex-wrap gap-2.5"
-      >
-        {VIEWS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={view === option.value}
-            onClick={() => setView(option.value)}
-            className={`inline-flex min-h-10 items-center rounded-full border px-4 text-[13px] font-semibold ${
-              view === option.value
-                ? 'border-ink bg-ink text-on-fill'
-                : 'border-border-strong bg-surface text-muted hover:bg-surface-muted'
-            }`}
-          >
-            {option.label}
-            {count(option.value) !== undefined && ` (${count(option.value)})`}
-          </button>
-        ))}
-      </div>
 
       {matches.isPending && (
         <div

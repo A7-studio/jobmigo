@@ -22,7 +22,7 @@ import { MatchCard } from './match-card'
 import type { Decide } from './match-card'
 
 const FIELD =
-  'min-h-11 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink'
+  'min-h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink'
 
 function Pick<T extends string>({
   label,
@@ -36,8 +36,8 @@ function Pick<T extends string>({
   onChange: (next: T | 'any') => void
 }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-bold text-muted">
-      {label}
+    <label className="flex flex-col text-xs font-bold text-muted">
+      <span className="sr-only">{label}</span>
       <select
         className={FIELD}
         value={value}
@@ -111,9 +111,9 @@ export function MatchesGrid({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex min-w-56 flex-1 flex-col gap-1 text-xs font-bold text-muted">
-          Search these jobs
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-w-56 flex-1 flex-col text-xs font-bold text-muted">
+          <span className="sr-only">Search these jobs</span>
           <span className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint">
               <Icon name="search" size={18} />
@@ -127,8 +127,8 @@ export function MatchesGrid({
             />
           </span>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-bold text-muted">
-          Fit
+        <label className="flex flex-col text-xs font-bold text-muted">
+          <span className="sr-only">Fit</span>
           <select
             className={FIELD}
             value={filters.fit}
@@ -140,8 +140,8 @@ export function MatchesGrid({
             <option value="possible">Possible</option>
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-xs font-bold text-muted">
-          Posted
+        <label className="flex flex-col text-xs font-bold text-muted">
+          <span className="sr-only">Posted</span>
           <select
             className={FIELD}
             value={String(filters.days)}
@@ -156,8 +156,8 @@ export function MatchesGrid({
           </select>
         </label>
         {sources.length > 1 ? (
-          <label className="flex flex-col gap-1 text-xs font-bold text-muted">
-            From
+          <label className="flex flex-col text-xs font-bold text-muted">
+            <span className="sr-only">From</span>
             <select
               className={FIELD}
               value={filters.source}
@@ -172,8 +172,8 @@ export function MatchesGrid({
             </select>
           </label>
         ) : null}
-        <label className="flex flex-col gap-1 text-xs font-bold text-muted">
-          Order
+        <label className="flex flex-col text-xs font-bold text-muted">
+          <span className="sr-only">Order</span>
           <select
             className={FIELD}
             value={filters.sort}
@@ -189,7 +189,7 @@ export function MatchesGrid({
           type="button"
           aria-expanded={more}
           onClick={() => setMore((v) => !v)}
-          className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
+          className="inline-flex min-h-10 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
         >
           {more ? 'Fewer filters' : 'More filters'}
         </button>
@@ -200,7 +200,7 @@ export function MatchesGrid({
               setFilters((f) => ({ ...NO_FILTERS, sort: f.sort }))
               setPage(1)
             }}
-            className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
+            className="inline-flex min-h-10 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
           >
             Clear filters
           </button>
@@ -208,7 +208,7 @@ export function MatchesGrid({
       </div>
 
       {more ? (
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Pick
             label="Where"
             value={filters.place}
@@ -249,7 +249,7 @@ export function MatchesGrid({
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 empty:hidden">
         {saved.map((s) => (
           <span
             key={s.name}
