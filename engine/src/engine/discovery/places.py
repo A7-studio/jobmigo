@@ -91,3 +91,63 @@ def nearness(location: str | None, mine: Sequence[str]) -> tuple[int, str] | Non
     if mine_countries & EAST_AFRICA and here & EAST_AFRICA:
         return 6, f"In East Africa ({sorted(here)[0]})"
     return None
+
+
+# A location that says anyone can apply, or that includes Africa where Kenya is.
+OPEN_PLACES = re.compile(
+    r"\b(?:worldwide|anywhere|global|globally|international|africa|african|emea|"
+    r"east africa|sub-saharan|any location|all countries|remote)\b",
+    re.I,
+)
+_PLACE_WORDS = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
+# Words that are not places: a posting location of only these names no place at all.
+_NOT_PLACES = {
+    "remote",
+    "hybrid",
+    "onsite",
+    "site",
+    "office",
+    "only",
+    "work",
+    "from",
+    "home",
+    "on",
+    "in",
+    "or",
+    "of",
+    "and",
+    "the",
+    "to",
+    "at",
+    "for",
+    "wfh",
+    "flexible",
+}
+
+
+def outside_reach(location: str | None, mine: Sequence[str]) -> str | None:
+    """A sentence when the posting's own location leaves the person out.
+
+    The location a feed gives is a statement of who may apply. If it lists places and
+    none is where the person is (or Africa, or "anywhere"), the person cannot take the
+    job, so it is set aside with the reason, not shown as a match. No location, an open
+    one, or no place of the person's own gives no opinion.
+    """
+    where = (location or "").strip()
+    if not where or OPEN_PLACES.search(where):
+        return None
+    wanted = {
+        w.casefold()
+        for place in mine
+        for w in _PLACE_WORDS.findall(place)
+        if w.casefold() not in _NOT_PLACES
+    }
+    if not wanted:
+        return None
+    named = {w.casefold() for w in _PLACE_WORDS.findall(where)} - _NOT_PLACES
+    if not named or named & wanted:
+        return None
+    if countries_in(where) & countries_in(", ".join(mine)):
+        return None  # another town in the person's own country is not a barrier
+    short = where if len(where) <= 60 else where[:57].rstrip(", ") + "…"
+    return f"Only open to people in {short}"

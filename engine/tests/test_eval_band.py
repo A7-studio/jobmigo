@@ -187,3 +187,50 @@ def test_the_region_check() -> None:
         "status": "none_found",
         "region": None,
     }
+
+
+def test_the_region_check_reads_any_country_a_pasted_posting_names() -> None:
+    mine = ["Nairobi, Kenya"]
+    serbia = (
+        "Requirements:\n- Based in Serbia with practical experience managing "
+        "accounting for a Serbian legal entity.\n- Fluent English"
+    )
+    assert region_check("Accountant", None, serbia, None, mine) == {
+        "status": "mismatch",
+        "region": "Serbia",
+    }
+    assert region_check("t", None, "You must be based in Serbia.", None, [])[
+        "status"
+    ] == ("unclear")
+    assert region_check("t", None, "Candidates must be located in Kenya.", None, mine)[
+        "status"
+    ] == ("compatible")
+    for words in [
+        "German residents only.",
+        "Must have the right to work in New Zealand.",
+        "Only open to candidates based in Poland.",
+    ]:
+        assert region_check("t", None, words, None, mine)["status"] == "mismatch"
+
+
+def test_the_region_check_ignores_where_the_company_is() -> None:
+    mine = ["Nairobi, Kenya"]
+    for words in [
+        "Our office is based in Berlin. We hire worldwide.",
+        "Based in Berlin, we build tools for doctors.",
+        "You do not need to be based in Germany.",
+        "Applicants based in Africa only.",
+    ]:
+        assert region_check("t", None, words, None, mine)["status"] != "mismatch"
+
+
+def test_the_region_check_reads_the_location_of_a_pasted_job() -> None:
+    mine = ["Nairobi, Kenya"]
+    assert region_check("t", "Belgrade, Serbia", "Great job.", None, mine) == {
+        "status": "mismatch",
+        "region": "Belgrade, Serbia",
+    }
+    for place in ["Remote", "Worldwide", "Nairobi", "Africa", None]:
+        assert region_check("t", place, "Great job.", None, mine)["status"] == (
+            "none_found"
+        )

@@ -9,6 +9,8 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from engine.discovery.places import OPEN_PLACES, countries_in, outside_reach
+
 _LEGAL_SUFFIXES = {
     "inc",
     "incorporated",
@@ -250,6 +252,69 @@ def stated_work_mode(title: str, location: str | None, description: str) -> str 
     return mode if mode in _MODE_NAME else None
 
 
+# A place name as a posting writes it: one to three capitalised words ("Serbia", "New
+# Zealand", "Bosnia and Herzegovina" is cut at "Bosnia", which still names it).
+_PLACE = r"(?P<place>[A-Z][\w'\u2019-]+(?:[ ][A-Z][\w'\u2019-]+){0,2})"
+# Residency wording for any country, beyond the named regions above. Each needs a word
+# that makes it about the applicant, so "our office is based in Berlin" is not a limit.
+_RESIDENCY = [
+    re.compile(
+        r"(?i:\b(?:must|should|need to|needs to|required to|have to|has to)"
+        r"\s+(?:currently\s+)?(?:be\s+)?(?:based|located|living|residing|resident)"
+        r"\s+in)\s+(?:the\s+)?" + _PLACE
+    ),
+    re.compile(
+        r"(?i:\b(?:candidates?|applicants?)\s+(?:who\s+are\s+|must\s+be\s+)?"
+        r"(?:based|located|living|residing)\s+in)\s+(?:the\s+)?"
+        + _PLACE
+        + r"(?i:\s+only)?"
+    ),
+    re.compile(
+        r"(?i:\bonly\s+(?:open\s+to\s+)?(?:candidates|applicants|residents|people)"
+        r"\s+(?:(?:based|located|living)\s+)?in)\s+(?:the\s+)?" + _PLACE
+    ),
+    re.compile(_PLACE + r"(?i:[ -]based\s+(?:candidates|applicants)\s+only\b)"),
+    re.compile(_PLACE + r"(?i:\s+(?:residents|citizens|nationals)\s+only\b)"),
+    re.compile(
+        r"(?i:\b(?:the\s+)?(?:legal\s+)?right\s+to\s+work\s+in)\s+(?:the\s+)?" + _PLACE
+    ),
+    # A requirement line that starts with the place ("- Based in Serbia with ...").
+    re.compile(
+        r"(?m:^)[ \t]*(?:[-•*·▪\u2013][ \t]*)?(?i:(?:be\s+)?based\s+in)\s+"
+        + _PLACE
+        + r"(?=[ \t]*(?:$|;|\.|\(|[ \t]with\b|[ \t]and\b))"
+    ),
+]
+# Capitalised words that start a sentence but are not places.
+_NOT_A_PLACE = {"our", "one", "a", "an", "any", "this", "your", "office", "person"}
+
+
+def residency(text: str) -> str | None:
+    """A country or city the posting says applicants must live in, or None.
+
+    Wording that is negated ("you do not need to be based in Germany") or that names an
+    open place ("based in Africa", "located in EMEA") says nothing.
+    """
+    for pattern in _RESIDENCY:
+        for found in pattern.finditer(text):
+            before = text[max(0, found.start() - 24) : found.start()]
+            if _NEGATION.search(before) or _NEGATION.search(found.group(0)[:40]):
+                continue
+            place = found.group("place").strip()
+            if place.split()[0].casefold() in _NOT_A_PLACE:
+                continue
+            if OPEN_PLACES.search(place):
+                continue
+            return place
+    return None
+
+
+def _place_is_mine(place: str, mine: str) -> bool:
+    words = {w.casefold() for w in re.findall(r"[^\W\d_]{2,}", place)}
+    have = {w.casefold() for w in re.findall(r"[^\W\d_]{2,}", mine)}
+    return bool(words & have) or bool(countries_in(place) & countries_in(mine))
+
+
 def region_status(
     title: str,
     location: str | None,
@@ -262,6 +327,11 @@ def region_status(
     `none_found`: no clear limit. `unclear`: a limit, but the track has no eligibility
     notes to compare with. `compatible`: a limit the track's notes or locations mention.
     `mismatch`: a limit the track does not mention.
+
+    Besides the named regions, a posting can limit applicants to any country in words
+    ("must be based in Serbia"), or by its location alone when that names only places
+    the person is not in. A job pasted by link has no feed to set it aside for that,
+    so the fit check has to say it here.
     """
     text = f"{title}\n{location or ''}\n{description}"
     limits = [
@@ -270,6 +340,16 @@ def region_status(
         if _stated(says, text, region=True)
     ]
     if not limits:
+        mine_text = "\n".join([eligibility or "", *locations])
+        place = residency(f"{title}\n{description}")
+        if place:
+            if not mine_text.strip():
+                return "unclear", place
+            if _place_is_mine(place, mine_text):
+                return "compatible", place
+            return "mismatch", place
+        if outside_reach(location, locations):
+            return "mismatch", (location or "").strip()
         return "none_found", None
     if not (eligibility or "").strip():
         return "unclear", limits[0][0]
