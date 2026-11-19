@@ -103,7 +103,6 @@ function AppShell() {
           >
             {user.name}
           </p>
-          <ThemeToggle />
           <button
             type="button"
             onClick={() => void signOut()}
@@ -114,7 +113,8 @@ function AppShell() {
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 max-md:pb-24 md:p-8">
-        <div className="mb-2 flex justify-end">
+        <div className="mb-2 flex items-center justify-end gap-2">
+          <ThemeToggle />
           <NextStepsBell />
         </div>
         <GuestBanner />
