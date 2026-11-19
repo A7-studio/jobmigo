@@ -43,13 +43,32 @@ function Privacy() {
           You can change or empty them at any time, and they are deleted with
           your account.
         </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Browser extension</h2>
         <p className="text-body">
-          If you use the browser extension to draft an answer to a question on
-          an application form, and only when you ask for that answer, we send
-          the question, the saved job posting and the profile facts you
-          confirmed to our AI provider, DeepSeek, which returns a draft. We do
-          not read your other tabs, and we never submit anything for you. The
-          draft is shown to you to edit; we do not keep it.
+          The Jobmigo autofill extension has one purpose: filling job
+          application forms from your Jobmigo profile. It runs only on the
+          application pages of Greenhouse, Lever and Ashby, and only reads the
+          form on the page you opened. It does not read your other tabs, your
+          browsing history or any other site, and it never submits a form for
+          you.
+        </p>
+        <p className="text-body">
+          When you connect it, the extension keeps a connection key on your
+          device. When you press Fill, it gets your application details and
+          confirmed facts from your account. When you ask for your CV or mark a
+          job as applied, it sends us the page address so we can find the job
+          you saved. We count each form filled for your allowance, and keep
+          nothing else from the page.
+        </p>
+        <p className="text-body">
+          Only when you ask for a drafted answer, we send the question, the
+          saved job posting and the profile facts you confirmed to our AI
+          provider, DeepSeek, which returns a draft. The draft is shown to you
+          to edit; we do not keep it. You can disconnect the extension from
+          Settings at any time, which stops it working straight away.
         </p>
       </section>
 

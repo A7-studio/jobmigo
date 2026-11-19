@@ -13,6 +13,13 @@ const LEVER = [
 // Ashby's form lives on the /application page of a posting.
 const ASHBY = ['https://jobs.ashbyhq.com/*/application*']
 
+const ICONS = {
+  16: 'icons/icon-16.png',
+  32: 'icons/icon-32.png',
+  48: 'icons/icon-48.png',
+  128: 'icons/icon-128.png',
+}
+
 /** @param {string} base the Jobmigo site this build talks to, without a trailing slash */
 export const makeManifest = (base) => ({
   manifest_version: 3,
@@ -20,10 +27,16 @@ export const makeManifest = (base) => ({
   version: '0.1.0',
   description:
     'Fill job application forms from your confirmed Jobmigo profile. You review and submit.',
+  icons: ICONS,
+  homepage_url: base,
   permissions: ['storage'],
   host_permissions: [`${base}/*`],
   background: { service_worker: 'background.js', type: 'module' },
-  action: { default_popup: 'popup.html', default_title: 'Jobmigo autofill' },
+  action: {
+    default_popup: 'popup.html',
+    default_title: 'Jobmigo autofill',
+    default_icon: ICONS,
+  },
   content_scripts: [
     {
       matches: [...GREENHOUSE, ...LEVER, ...ASHBY],

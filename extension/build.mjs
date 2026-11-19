@@ -19,6 +19,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     define: { JOBMIGO_URL: JSON.stringify(base) },
   })
   cpSync('popup.html', 'dist/popup.html')
+  cpSync('icons', 'dist/icons', { recursive: true })
   writeFileSync(
     'dist/manifest.json',
     JSON.stringify(makeManifest(base), null, 2),
