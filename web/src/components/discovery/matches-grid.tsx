@@ -345,20 +345,22 @@ export function MatchesGrid({
       {view.pages > 1 ? (
         <nav
           aria-label="Pages of jobs"
-          className="flex items-center justify-center gap-3"
+          className="-mt-1 flex items-center justify-center gap-1"
         >
           <IconButton
             small
+            tone="ghost"
             icon="chevron-left"
             label="Previous page"
             disabled={view.page === 1}
             onClick={() => setPage(view.page - 1)}
           />
-          <span className="text-sm font-semibold text-ink">
+          <span className="text-[13px] text-muted">
             Page {view.page} of {view.pages}
           </span>
           <IconButton
             small
+            tone="ghost"
             icon="chevron-right"
             label="Next page"
             disabled={view.page === view.pages}
