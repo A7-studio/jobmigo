@@ -29,11 +29,20 @@ async function post<T>(path: string, body: unknown): Promise<Result<T>> {
 }
 
 /** Where to send the person to pay for a pass. */
-export const startCheckout = (product: ProductId, currency: Currency = 'KES') =>
+export const startCheckout = (
+  product: ProductId,
+  currency: Currency = 'KES',
+  promo?: string,
+) =>
   post<{ url: string; reference: string }>('/api/billing/checkout', {
     product,
     currency,
+    ...(promo ? { promo } : {}),
   })
+
+/** Whether a promo code works for this person, and how much it takes off. */
+export const checkPromo = (code: string) =>
+  post<{ code: string; percentOff: number }>('/api/billing/promo', { code })
 
 export type PaymentStatus =
   'granted' | 'paid' | 'pending' | 'failed' | 'unknown'

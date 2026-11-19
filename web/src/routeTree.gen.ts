@@ -49,11 +49,13 @@ import { Route as ApiAdminOrdersRouteImport } from './routes/api/admin/orders'
 import { Route as ApiAdminPassesRouteImport } from './routes/api/admin/passes'
 import { Route as ApiAdminPeopleRouteImport } from './routes/api/admin/people'
 import { Route as ApiAdminPlanCostRouteImport } from './routes/api/admin/plan-cost'
+import { Route as ApiAdminPromosRouteImport } from './routes/api/admin/promos'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
 import { Route as ApiAdminTicketsRouteImport } from './routes/api/admin/tickets'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
 import { Route as ApiBillingConfirmRouteImport } from './routes/api/billing/confirm'
+import { Route as ApiBillingPromoRouteImport } from './routes/api/billing/promo'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
@@ -73,6 +75,8 @@ import { Route as ApiJobsFetchRouteImport } from './routes/api/jobs/fetch'
 import { Route as ApiProfileIndexRouteImport } from './routes/api/profile/index'
 import { Route as ApiProfileConfirmAllRouteImport } from './routes/api/profile/confirm-all'
 import { Route as ApiProfileDetailsRouteImport } from './routes/api/profile/details'
+import { Route as ApiReferralIndexRouteImport } from './routes/api/referral/index'
+import { Route as ApiReferralClaimRouteImport } from './routes/api/referral/claim'
 import { Route as ApiTracksIndexRouteImport } from './routes/api/tracks/index'
 import { Route as ApiCvIdIndexRouteImport } from './routes/api/cv/$id/index'
 import { Route as ApiCvIdDownloadRouteImport } from './routes/api/cv/$id/download'
@@ -306,6 +310,11 @@ const ApiAdminPlanCostRoute = ApiAdminPlanCostRouteImport.update({
   path: '/api/admin/plan-cost',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminPromosRoute = ApiAdminPromosRouteImport.update({
+  id: '/api/admin/promos',
+  path: '/api/admin/promos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminTelegramSearchRoute = ApiAdminTelegramSearchRouteImport.update({
   id: '/api/admin/telegram-search',
   path: '/api/admin/telegram-search',
@@ -329,6 +338,11 @@ const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
 const ApiBillingConfirmRoute = ApiBillingConfirmRouteImport.update({
   id: '/api/billing/confirm',
   path: '/api/billing/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingPromoRoute = ApiBillingPromoRouteImport.update({
+  id: '/api/billing/promo',
+  path: '/api/billing/promo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBillingWebhookRoute = ApiBillingWebhookRouteImport.update({
@@ -424,6 +438,16 @@ const ApiProfileConfirmAllRoute = ApiProfileConfirmAllRouteImport.update({
 const ApiProfileDetailsRoute = ApiProfileDetailsRouteImport.update({
   id: '/api/profile/details',
   path: '/api/profile/details',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReferralIndexRoute = ApiReferralIndexRouteImport.update({
+  id: '/api/referral/',
+  path: '/api/referral/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReferralClaimRoute = ApiReferralClaimRouteImport.update({
+  id: '/api/referral/claim',
+  path: '/api/referral/claim',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTracksIndexRoute = ApiTracksIndexRouteImport.update({
@@ -640,11 +664,13 @@ export interface FileRoutesByFullPath {
   '/api/admin/passes': typeof ApiAdminPassesRoute
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
+  '/api/admin/promos': typeof ApiAdminPromosRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -660,11 +686,13 @@ export interface FileRoutesByFullPath {
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
+  '/api/referral/claim': typeof ApiReferralClaimRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
   '/api/jobs/': typeof ApiJobsIndexRoute
   '/api/profile/': typeof ApiProfileIndexRoute
+  '/api/referral/': typeof ApiReferralIndexRoute
   '/api/tracks/': typeof ApiTracksIndexRoute
   '/api/cv/$id/download': typeof ApiCvIdDownloadRoute
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
@@ -738,11 +766,13 @@ export interface FileRoutesByTo {
   '/api/admin/passes': typeof ApiAdminPassesRoute
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
+  '/api/admin/promos': typeof ApiAdminPromosRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -758,11 +788,13 @@ export interface FileRoutesByTo {
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
+  '/api/referral/claim': typeof ApiReferralClaimRoute
   '/api/account': typeof ApiAccountIndexRoute
   '/api/cv': typeof ApiCvIndexRoute
   '/api/discovery': typeof ApiDiscoveryIndexRoute
   '/api/jobs': typeof ApiJobsIndexRoute
   '/api/profile': typeof ApiProfileIndexRoute
+  '/api/referral': typeof ApiReferralIndexRoute
   '/api/tracks': typeof ApiTracksIndexRoute
   '/api/cv/$id/download': typeof ApiCvIdDownloadRoute
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
@@ -838,11 +870,13 @@ export interface FileRoutesById {
   '/api/admin/passes': typeof ApiAdminPassesRoute
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
+  '/api/admin/promos': typeof ApiAdminPromosRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -858,11 +892,13 @@ export interface FileRoutesById {
   '/api/jobs/fetch': typeof ApiJobsFetchRoute
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
+  '/api/referral/claim': typeof ApiReferralClaimRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
   '/api/jobs/': typeof ApiJobsIndexRoute
   '/api/profile/': typeof ApiProfileIndexRoute
+  '/api/referral/': typeof ApiReferralIndexRoute
   '/api/tracks/': typeof ApiTracksIndexRoute
   '/api/cv/$id/download': typeof ApiCvIdDownloadRoute
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
@@ -938,11 +974,13 @@ export interface FileRouteTypes {
     | '/api/admin/passes'
     | '/api/admin/people'
     | '/api/admin/plan-cost'
+    | '/api/admin/promos'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
+    | '/api/billing/promo'
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -958,11 +996,13 @@ export interface FileRouteTypes {
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
     | '/api/profile/details'
+    | '/api/referral/claim'
     | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
     | '/api/jobs/'
     | '/api/profile/'
+    | '/api/referral/'
     | '/api/tracks/'
     | '/api/cv/$id/download'
     | '/api/cv/$id/parse'
@@ -1036,11 +1076,13 @@ export interface FileRouteTypes {
     | '/api/admin/passes'
     | '/api/admin/people'
     | '/api/admin/plan-cost'
+    | '/api/admin/promos'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
+    | '/api/billing/promo'
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1056,11 +1098,13 @@ export interface FileRouteTypes {
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
     | '/api/profile/details'
+    | '/api/referral/claim'
     | '/api/account'
     | '/api/cv'
     | '/api/discovery'
     | '/api/jobs'
     | '/api/profile'
+    | '/api/referral'
     | '/api/tracks'
     | '/api/cv/$id/download'
     | '/api/cv/$id/parse'
@@ -1135,11 +1179,13 @@ export interface FileRouteTypes {
     | '/api/admin/passes'
     | '/api/admin/people'
     | '/api/admin/plan-cost'
+    | '/api/admin/promos'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
+    | '/api/billing/promo'
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1155,11 +1201,13 @@ export interface FileRouteTypes {
     | '/api/jobs/fetch'
     | '/api/profile/confirm-all'
     | '/api/profile/details'
+    | '/api/referral/claim'
     | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
     | '/api/jobs/'
     | '/api/profile/'
+    | '/api/referral/'
     | '/api/tracks/'
     | '/api/cv/$id/download'
     | '/api/cv/$id/parse'
@@ -1221,11 +1269,13 @@ export interface RootRouteChildren {
   ApiAdminPassesRoute: typeof ApiAdminPassesRoute
   ApiAdminPeopleRoute: typeof ApiAdminPeopleRoute
   ApiAdminPlanCostRoute: typeof ApiAdminPlanCostRoute
+  ApiAdminPromosRoute: typeof ApiAdminPromosRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
   ApiAdminTicketsRoute: typeof ApiAdminTicketsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
   ApiBillingConfirmRoute: typeof ApiBillingConfirmRoute
+  ApiBillingPromoRoute: typeof ApiBillingPromoRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
@@ -1241,11 +1291,13 @@ export interface RootRouteChildren {
   ApiJobsFetchRoute: typeof ApiJobsFetchRoute
   ApiProfileConfirmAllRoute: typeof ApiProfileConfirmAllRoute
   ApiProfileDetailsRoute: typeof ApiProfileDetailsRoute
+  ApiReferralClaimRoute: typeof ApiReferralClaimRoute
   ApiAccountIndexRoute: typeof ApiAccountIndexRoute
   ApiCvIndexRoute: typeof ApiCvIndexRoute
   ApiDiscoveryIndexRoute: typeof ApiDiscoveryIndexRoute
   ApiJobsIndexRoute: typeof ApiJobsIndexRoute
   ApiProfileIndexRoute: typeof ApiProfileIndexRoute
+  ApiReferralIndexRoute: typeof ApiReferralIndexRoute
   ApiTracksIndexRoute: typeof ApiTracksIndexRoute
   ApiCvIdDownloadRoute: typeof ApiCvIdDownloadRoute
   ApiCvIdParseRoute: typeof ApiCvIdParseRoute
@@ -1563,6 +1615,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminPlanCostRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/promos': {
+      id: '/api/admin/promos'
+      path: '/api/admin/promos'
+      fullPath: '/api/admin/promos'
+      preLoaderRoute: typeof ApiAdminPromosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/telegram-search': {
       id: '/api/admin/telegram-search'
       path: '/api/admin/telegram-search'
@@ -1596,6 +1655,13 @@ declare module '@tanstack/react-router' {
       path: '/api/billing/confirm'
       fullPath: '/api/billing/confirm'
       preLoaderRoute: typeof ApiBillingConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/promo': {
+      id: '/api/billing/promo'
+      path: '/api/billing/promo'
+      fullPath: '/api/billing/promo'
+      preLoaderRoute: typeof ApiBillingPromoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/billing/webhook': {
@@ -1729,6 +1795,20 @@ declare module '@tanstack/react-router' {
       path: '/api/profile/details'
       fullPath: '/api/profile/details'
       preLoaderRoute: typeof ApiProfileDetailsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/referral/': {
+      id: '/api/referral/'
+      path: '/api/referral'
+      fullPath: '/api/referral/'
+      preLoaderRoute: typeof ApiReferralIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/referral/claim': {
+      id: '/api/referral/claim'
+      path: '/api/referral/claim'
+      fullPath: '/api/referral/claim'
+      preLoaderRoute: typeof ApiReferralClaimRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/tracks/': {
@@ -2027,11 +2107,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPassesRoute: ApiAdminPassesRoute,
   ApiAdminPeopleRoute: ApiAdminPeopleRoute,
   ApiAdminPlanCostRoute: ApiAdminPlanCostRoute,
+  ApiAdminPromosRoute: ApiAdminPromosRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
   ApiAdminTicketsRoute: ApiAdminTicketsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
   ApiBillingConfirmRoute: ApiBillingConfirmRoute,
+  ApiBillingPromoRoute: ApiBillingPromoRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
@@ -2047,11 +2129,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJobsFetchRoute: ApiJobsFetchRoute,
   ApiProfileConfirmAllRoute: ApiProfileConfirmAllRoute,
   ApiProfileDetailsRoute: ApiProfileDetailsRoute,
+  ApiReferralClaimRoute: ApiReferralClaimRoute,
   ApiAccountIndexRoute: ApiAccountIndexRoute,
   ApiCvIndexRoute: ApiCvIndexRoute,
   ApiDiscoveryIndexRoute: ApiDiscoveryIndexRoute,
   ApiJobsIndexRoute: ApiJobsIndexRoute,
   ApiProfileIndexRoute: ApiProfileIndexRoute,
+  ApiReferralIndexRoute: ApiReferralIndexRoute,
   ApiTracksIndexRoute: ApiTracksIndexRoute,
   ApiCvIdDownloadRoute: ApiCvIdDownloadRoute,
   ApiCvIdParseRoute: ApiCvIdParseRoute,

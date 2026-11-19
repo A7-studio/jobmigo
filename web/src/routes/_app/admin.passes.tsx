@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { PromoCodesAdmin } from '#/components/PromoCodesAdmin'
 import { grantPass, lookupPerson } from '#/lib/passes-api'
 import type { PassPlan, Person } from '#/lib/passes-api'
 import { planName } from '#/lib/usage-api'
@@ -241,6 +242,8 @@ function PassesPage() {
           ) : null}
         </form>
       ) : null}
+
+      <PromoCodesAdmin />
     </div>
   )
 }

@@ -1,16 +1,27 @@
-import { NotFoundError, ValidationFailedError, toResult } from '../errors'
+import {
+  NotFoundError,
+  TooManyRequestsError,
+  ValidationFailedError,
+  toResult,
+} from '../errors'
+import { createRateLimiter } from '../rate-limit'
+import type { RateLimiter } from '../rate-limit'
 import { requireUser } from '../identity'
 import type { AppUser } from '../identity'
 import { createOrder, fulfil, orderFor } from './orders'
 import type { Deps as OrderDeps } from './orders'
 import { initializePayment, signatureValid } from './paystack'
+import { usablePromo } from './promos'
 import { channelsFor, currencyOf, productById } from '#/lib/pricing'
 
 const MAX_BODY = 64 * 1024
+// Enough to fix a typo or two; too few to guess codes.
+const promoTries = createRateLimiter({ max: 10, windowMs: 15 * 60 * 1000 })
 
 export type BillingDeps = OrderDeps & {
   requireUser?: (headers: Headers) => Promise<AppUser & { guest?: boolean }>
   baseUrl?: string
+  promoLimiter?: RateLimiter
 }
 
 function json(body: unknown, status = 200): Response {
@@ -50,6 +61,13 @@ function baseUrl(deps: BillingDeps): string {
   )
 }
 
+function tryPromo(code: unknown, userId: string, deps: BillingDeps) {
+  if (!(deps.promoLimiter ?? promoTries).take(userId)) {
+    throw new TooManyRequestsError()
+  }
+  return usablePromo(code, userId, deps.db)
+}
+
 /** Start paying for a pass. Needs an account: a guest has nothing to attach it to. */
 export async function handleCheckout(
   request: Request,
@@ -72,7 +90,11 @@ export async function handleCheckout(
     if (!currency) throw new ValidationFailedError()
     const base = baseUrl(deps)
     if (!base.startsWith('http')) throw new ValidationFailedError()
-    const order = await createOrder(person, product, deps.db, currency)
+    const promo =
+      body.promo === undefined || body.promo === ''
+        ? null
+        : await tryPromo(body.promo, person.id, deps)
+    const order = await createOrder(person, product, deps.db, currency, promo)
     const { url } = await initializePayment(
       {
         email: person.email,
@@ -85,6 +107,30 @@ export async function handleCheckout(
       { fetchFn: deps.payFetch, env: deps.env },
     )
     return json({ url, reference: order.reference })
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/** Check a promo code before paying, so the page can show the new prices. */
+export async function handlePromoCheck(
+  request: Request,
+  deps: BillingDeps = {},
+): Promise<Response> {
+  try {
+    const person = await (deps.requireUser ?? requireUser)(request.headers)
+    if (person.guest) {
+      return json(
+        { code: 'account_required', message: 'Create a free account first.' },
+        403,
+      )
+    }
+    const promo = await tryPromo(
+      (await readJson(request)).code,
+      person.id,
+      deps,
+    )
+    return json({ code: promo.code, percentOff: promo.percentOff })
   } catch (error) {
     return failure(error)
   }

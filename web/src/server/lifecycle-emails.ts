@@ -121,3 +121,25 @@ export function winBackEmail(input: {
     ),
   }
 }
+
+/** Sent to the person whose invite link someone used, once that friend buys a pass. */
+export function referralRewardEmail(input: {
+  to: string
+  name: string | null
+  days: number
+  appUrl: string
+}): EmailMessage {
+  const name = first(input.name)
+  const line = `Someone you invited bought their first Jobmigo pass, so we added ${input.days} days to yours. Thank you for sharing Jobmigo.`
+  return {
+    to: input.to,
+    subject: `${input.days} days added to your pass`,
+    text: `Hi ${name},\n\n${line}\n\nSee your plan: ${input.appUrl}/settings#plan`,
+    html: shell(
+      p(`Hi ${esc(name)},`) +
+        p(esc(line)) +
+        button(`${input.appUrl}/settings#plan`, 'See your plan'),
+      'You get this because someone joined Jobmigo from your invite link.',
+    ),
+  }
+}

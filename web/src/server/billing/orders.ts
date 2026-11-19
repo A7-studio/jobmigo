@@ -11,7 +11,10 @@ import { amountMinor, money, productById } from '#/lib/pricing'
 import type { Currency, Product } from '#/lib/pricing'
 import { receiptEmail, sendQuietly } from '../emails'
 import type { EmailProvider } from '../mail'
+import { rewardReferral } from '../referrals'
 import { verifyPayment } from './paystack'
+import { countUse, discounted } from './promos'
+import type { Promo } from './promos'
 
 export type Order = typeof paymentOrder.$inferSelect
 export type Deps = {
@@ -33,8 +36,11 @@ export async function createOrder(
   product: Product,
   db: Db = getDb(),
   currency: Currency = 'KES',
+  promo: Pick<Promo, 'code' | 'percentOff'> | null = null,
 ): Promise<Order> {
   const reference = `jm_${randomBytes(12).toString('hex')}`
+  const full = amountMinor(product, currency)
+  const charged = promo ? discounted(full, promo.percentOff, currency) : full
   const [row] = await db
     .insert(paymentOrder)
     .values({
@@ -43,9 +49,11 @@ export async function createOrder(
       product: product.id,
       plan: product.plan,
       days: product.days,
-      amountMinor: amountMinor(product, currency),
+      amountMinor: charged,
       currency,
       reference,
+      promoCode: promo?.code ?? null,
+      discountMinor: full - charged,
     })
     .returning()
   return row
@@ -141,11 +149,13 @@ export async function fulfil(
     .set({ status: 'granted', grantedAt: new Date() })
     .where(eq(paymentOrder.id, mine.id))
   // Only the call that claimed the order gets here, so the receipt and event go out once.
+  if (mine.promoCode) await countUse(mine.promoCode, db)
   track(mine.userId, 'pass_bought', {
     plan: mine.plan,
     days: mine.days,
     currency: mine.currency,
     amount: mine.amountMinor / 100,
+    promo: mine.promoCode !== null,
   })
   const product = productById(mine.product)
   await sendQuietly(
@@ -158,6 +168,11 @@ export async function fulfil(
       appUrl: process.env.BETTER_AUTH_URL ?? '',
     }),
     deps.mail,
+  )
+  // A first pass bought from an invite link adds days for both people.
+  await rewardReferral(
+    { userId: mine.userId, plan: mine.plan },
+    { db, fetchFn: deps.fetchFn, env: deps.env, mail: deps.mail },
   )
   return 'granted'
 }

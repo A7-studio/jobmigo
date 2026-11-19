@@ -296,13 +296,27 @@ CI, a container registry, error tracking (Sentry), metrics, a second server, a m
 database and a staging environment. They are later work; none is needed for the
 waitlist launch.
 
+## Invites and promo codes
+
+- **Invites.** Each person's link is `https://usejobmigo.com/?ref=CODE` (Settings, "Invite a
+  friend"). The code is kept in the visitor's browser for 30 days and claimed when they make
+  an account (accounts older than 7 days cannot claim). When the friend's first pass payment
+  is granted, the friend's pass gets 7 more days and the inviter's running pass gets 7 more
+  (or a 7-day pass if they have none), at most 10 rewards per inviter. The inviter gets an
+  email. Rows are in `referral`; if a reward fails, the log says `referral reward failed` and
+  staff add the days from Admin, Passes.
+- **Promo codes.** Staff with `users.write` make them in Admin, Passes, Promo codes: 1 to 90%
+  off, an optional limit on uses and an end date. A use counts when the payment is granted,
+  and each person can use a code once. Checking codes is limited to 10 tries per 15 minutes
+  per person. The order keeps `promo_code` and `discount_minor`.
+
 ## Lifecycle emails
 
 The web server sends welcome, daily-jobs, pass-ending and win-back emails from a loop that
 runs once an hour (`web/src/server/lifecycle.ts`). Each is recorded in `email_log`, so it
 goes once. They need `RESEND_API_KEY` and `MAIL_FROM`; locally they print to the dev log.
 To pause them on a server, set `LIFECYCLE_EMAILS=off` and restart the web container.
-Migration `0008_lifecycle_emails` must be applied (`npm run db:migrate`).
+Migrations `0008_lifecycle_emails` and `0009_referrals_promos` must be applied (`npm run db:migrate`).
 
 ## Error alerts and product events
 

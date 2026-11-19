@@ -3,6 +3,7 @@ import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Celebration } from '#/components/Celebration'
 import { GuestBanner } from '#/components/GuestBanner'
 import { NextStepsBell } from '#/components/NextSteps'
+import { InviteRef } from '#/components/InviteRef'
 import { Notifications } from '#/components/Notifications'
 import { PreparationWatcher } from '#/components/PreparationWatcher'
 import { getSession } from '#/lib/auth.functions'
@@ -121,6 +122,7 @@ function AppShell() {
         <Outlet />
       </main>
       <PreparationWatcher />
+      <InviteRef claim={user.isAnonymous !== true} />
       <Notifications />
       <Celebration />
     </div>

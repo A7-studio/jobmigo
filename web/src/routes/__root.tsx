@@ -8,6 +8,7 @@ import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { BrowserAlerts } from '#/components/BrowserAlerts'
+import { InviteRef } from '#/components/InviteRef'
 import { THEME_SCRIPT } from '#/lib/theme'
 import appCss from '../styles.css?url'
 
@@ -57,6 +58,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body>
         {children}
         <BrowserAlerts />
+        <InviteRef />
         <TanStackDevtools
           config={{
             position: 'bottom-right',

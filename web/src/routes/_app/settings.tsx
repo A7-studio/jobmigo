@@ -5,6 +5,7 @@ import { ApplicationDetailsCard } from '#/components/ApplicationDetailsCard'
 import { BuyPass } from '#/components/BuyPass'
 import { EmailPrefsCard } from '#/components/EmailPrefsCard'
 import { ExtensionCard } from '#/components/ExtensionCard'
+import { InviteCard } from '#/components/InviteCard'
 import { UsageCard } from '#/components/UsageCard'
 import { YourData } from '#/components/YourData'
 import { useMe } from '#/lib/useMe'
@@ -151,6 +152,8 @@ function Settings() {
       </section>
 
       <BuyPass />
+
+      <InviteCard />
 
       <UsageCard />
 

@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { startCheckout } from '#/lib/billing-api'
-import { PRODUCTS, currencyForZone, money, priceOf } from '#/lib/pricing'
+import { checkPromo, startCheckout } from '#/lib/billing-api'
+import {
+  PRODUCTS,
+  amountMinor,
+  currencyForZone,
+  discounted,
+  money,
+  priceOf,
+} from '#/lib/pricing'
 import type { Currency, ProductId } from '#/lib/pricing'
 import { getUsage, planName } from '#/lib/usage-api'
 import { useGuest } from '#/lib/useMe'
@@ -12,7 +19,11 @@ const sentence = (code: string) =>
     ? 'Payments are not open yet. Please check back soon.'
     : code === 'account_required'
       ? 'Create a free account first.'
-      : 'We could not start the payment. Nothing was charged. Try again.'
+      : code === 'promo_invalid'
+        ? 'That code does not work. Check it, or pay the full price.'
+        : code === 'too_many_requests'
+          ? 'Too many tries. Wait a few minutes and try again.'
+          : 'We could not start the payment. Nothing was charged. Try again.'
 
 /** Buy a pass: pick how long, pay by M-Pesa or card on Paystack, and come back. */
 export function BuyPass() {
@@ -20,6 +31,12 @@ export function BuyPass() {
   const [picked, setPicked] = useState<ProductId | null>(null)
   // Shillings until the device says it is elsewhere; the person can always switch.
   const [currency, setCurrency] = useState<Currency>('KES')
+  const [codeOpen, setCodeOpen] = useState(false)
+  const [codeText, setCodeText] = useState('')
+  const [promo, setPromo] = useState<{
+    code: string
+    percentOff: number
+  } | null>(null)
   useEffect(() => {
     try {
       setCurrency(
@@ -41,13 +58,21 @@ export function BuyPass() {
   })
   const pay = useMutation({
     mutationFn: async (product: ProductId) => {
-      const result = await startCheckout(product, currency)
+      const result = await startCheckout(product, currency, promo?.code)
       if (!result.ok) throw new Error(result.code)
       return result.data
     },
     onSuccess: (data) => {
       window.location.assign(data.url)
     },
+  })
+  const check = useMutation({
+    mutationFn: async (code: string) => {
+      const result = await checkPromo(code)
+      if (!result.ok) throw new Error(result.code)
+      return result.data
+    },
+    onSuccess: (data) => setPromo(data),
   })
   const current = usage.data
   const onPass = current && current.plan !== 'free'
@@ -122,14 +147,86 @@ export function BuyPass() {
                     {product.label}
                   </span>
                   <span className="text-sm text-muted">
-                    {pay.isPending && picked === product.id
-                      ? 'Opening payment…'
-                      : money(priceOf(product, currency), currency)}
+                    {pay.isPending && picked === product.id ? (
+                      'Opening payment…'
+                    ) : promo ? (
+                      <>
+                        <s className="text-faint">
+                          {money(priceOf(product, currency), currency)}
+                        </s>{' '}
+                        <span className="font-bold text-ink">
+                          {money(
+                            discounted(
+                              amountMinor(product, currency),
+                              promo.percentOff,
+                              currency,
+                            ) / 100,
+                            currency,
+                          )}
+                        </span>
+                      </>
+                    ) : (
+                      money(priceOf(product, currency), currency)
+                    )}
                   </span>
                 </button>
               </li>
             ))}
           </ul>
+          {promo ? (
+            <p className="mt-2 text-sm text-ink">
+              Code <span className="font-bold">{promo.code}</span>:{' '}
+              {promo.percentOff}% off.{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setPromo(null)
+                  setCodeText('')
+                }}
+                className="min-h-9 font-bold text-accent-soft-ink underline"
+              >
+                Remove
+              </button>
+            </p>
+          ) : codeOpen ? (
+            <form
+              className="mt-2 flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (codeText.trim()) check.mutate(codeText.trim())
+              }}
+            >
+              <input
+                autoFocus
+                value={codeText}
+                maxLength={24}
+                aria-label="Promo code"
+                placeholder="Promo code"
+                onChange={(e) => setCodeText(e.target.value)}
+                className="min-h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm uppercase text-ink"
+              />
+              <button
+                type="submit"
+                disabled={check.isPending}
+                className="min-h-10 rounded-full border border-border-strong px-4 text-sm font-bold text-ink hover:bg-surface-muted disabled:opacity-70"
+              >
+                {check.isPending ? 'Checking…' : 'Apply'}
+              </button>
+              {check.isError ? (
+                <p role="alert" className="basis-full text-sm text-bad-ink">
+                  {sentence(check.error.message)}
+                </p>
+              ) : null}
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCodeOpen(true)}
+              className="mt-2 min-h-9 text-sm font-bold text-accent-soft-ink underline"
+            >
+              Have a promo code?
+            </button>
+          )}
           <p className="mt-2 text-xs text-faint">
             {currency === 'KES'
               ? 'Pay by M-Pesa or card. '

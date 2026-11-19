@@ -47,6 +47,18 @@ function Privacy() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Invites and promo codes</h2>
+        <p className="text-body">
+          If you open Jobmigo from someone&apos;s invite link, your browser
+          keeps their invite code for up to 30 days. When you make an account,
+          we note who invited you. If you then buy a pass, we add days to both
+          passes and email the person who invited you that someone they invited
+          bought a pass (not your name or email). If you use a promo code, we
+          keep it with your order to show the price you paid.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Application details</h2>
         <p className="text-body">
           If you choose to add application details (phone, city, links and

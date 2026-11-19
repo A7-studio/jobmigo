@@ -27,6 +27,7 @@ const COLUMNS: Record<string, string[]> = {
     'status',
     'email_digest',
     'email_news',
+    'referral_code',
     'created_at',
     'updated_at',
   ],

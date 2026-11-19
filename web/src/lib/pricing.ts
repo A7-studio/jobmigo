@@ -37,12 +37,28 @@ export const amountMinor = (
   currency: Currency = 'KES',
 ): number => priceOf(product, currency) * 100
 
+/**
+ * The price after a share is taken off, in the smallest unit. Shillings round down to a
+ * whole shilling and dollars to a cent, so the price reads cleanly and the person never
+ * gets less off than the code says.
+ */
+export function discounted(
+  fullMinor: number,
+  percentOff: number,
+  currency: Currency,
+): number {
+  const after = (fullMinor * (100 - percentOff)) / 100
+  return currency === 'KES' ? Math.floor(after / 100) * 100 : Math.floor(after)
+}
+
 export const kes = (value: number): string =>
   `KES ${value.toLocaleString('en-US')}`
 
 /** An amount in the currency it was paid in. */
 export const money = (value: number, currency: string): string =>
-  currency === 'USD' ? `$${value.toLocaleString('en-US')}` : kes(value)
+  currency === 'USD'
+    ? `$${value.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2 })}`
+    : kes(value)
 
 /** M-Pesa only works in shillings, so dollar payments are by card alone. */
 export const channelsFor = (currency: Currency): ('mobile_money' | 'card')[] =>

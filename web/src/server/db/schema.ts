@@ -33,6 +33,8 @@ export const user = pgTable(
     // Lifecycle emails the person can switch off. Receipts and pass reminders always go.
     emailDigest: boolean('email_digest').notNull().default(true),
     emailNews: boolean('email_news').notNull().default(true),
+    // The person's own invite code, made the first time they open their invite link.
+    referralCode: text('referral_code').unique(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -209,6 +211,9 @@ export const paymentOrder = pgTable(
     currency: text('currency').notNull(),
     reference: text('reference').notNull().unique(),
     status: text('status').notNull().default('pending'),
+    // A promo code used on this order, and how much it took off (smallest unit).
+    promoCode: text('promo_code'),
+    discountMinor: integer('discount_minor').notNull().default(0),
     providerId: text('provider_id'),
     paidAt: timestamp('paid_at', { withTimezone: true }),
     grantedAt: timestamp('granted_at', { withTimezone: true }),
@@ -318,4 +323,50 @@ export const emailLog = pgTable(
     sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex('email_log_once_uniq').on(t.userId, t.kind, t.key)],
+)
+
+/**
+ * Someone who joined from another person's invite link. When they buy their first pass,
+ * both get extra days, once (`rewardedAt`).
+ */
+export const referral = pgTable(
+  'referral',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    referrerId: uuid('referrer_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    referredId: uuid('referred_id')
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    rewardedAt: timestamp('rewarded_at', { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('referral_referrer_idx').on(t.referrerId),
+    check('ck_referral_not_self', sql`${t.referrerId} <> ${t.referredId}`),
+  ],
+)
+
+/**
+ * A code staff make that takes a share off a pass at checkout. Counted when a payment is
+ * granted, so an abandoned checkout does not use it up. One use per person.
+ */
+export const promoCode = pgTable(
+  'promo_code',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    code: text('code').notNull().unique(),
+    percentOff: integer('percent_off').notNull(),
+    maxUses: integer('max_uses'),
+    usedCount: integer('used_count').notNull().default(0),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    active: boolean('active').notNull().default(true),
+    note: text('note').notNull().default(''),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('ck_promo_code_percent', sql`${t.percentOff} between 1 and 90`),
+  ],
 )
