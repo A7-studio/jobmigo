@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   index,
+  uniqueIndex,
   integer,
   jsonb,
   pgTable,
@@ -29,6 +30,9 @@ export const user = pgTable(
     locale: text('locale').notNull().default('en'),
     timezone: text('timezone').notNull().default('Africa/Nairobi'),
     status: text('status').notNull().default('active'),
+    // Lifecycle emails the person can switch off. Receipts and pass reminders always go.
+    emailDigest: boolean('email_digest').notNull().default(true),
+    emailNews: boolean('email_news').notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -296,4 +300,22 @@ export const extensionToken = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index('extension_token_user_idx').on(t.userId)],
+)
+
+/**
+ * One lifecycle email sent, so each is sent once: `kind` (welcome, digest, pass_ending,
+ * win_back) and a `key` that makes it unique (the day, or the pass end date).
+ */
+export const emailLog = pgTable(
+  'email_log',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    key: text('key').notNull(),
+    sentAt: timestamp('sent_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('email_log_once_uniq').on(t.userId, t.kind, t.key)],
 )

@@ -6,6 +6,7 @@ import { tanstackStartCookies } from 'better-auth/tanstack-start'
 import { getDb } from '#/server/db/client'
 import { resetEmail, sendQuietly, verifyEmail } from '#/server/emails'
 import { linkGuest, startGuestSweeper, sweepGuests } from '#/server/guests'
+import { startLifecycleMailer } from '#/server/lifecycle'
 import {
   authAccount,
   authSession,
@@ -99,3 +100,4 @@ export const auth = betterAuth({
 })
 
 startGuestSweeper()
+startLifecycleMailer()

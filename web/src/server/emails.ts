@@ -3,7 +3,7 @@ import type { EmailMessage, EmailProvider } from './mail'
 import { logger } from './logger'
 
 /** HTML-escape anything a person typed before it goes into a message. */
-function esc(value: string): string {
+export function esc(value: string): string {
   return value
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -11,14 +11,14 @@ function esc(value: string): string {
     .replace(/"/g, '&quot;')
 }
 
-function shell(body: string, footer: string): string {
+export function shell(body: string, footer: string): string {
   return `<!doctype html><html><body style="margin:0;background:#FAF9F5;font-family:Arial,Helvetica,sans-serif;color:#1A1A18"><div style="max-width:520px;margin:0 auto;padding:32px 20px"><p style="font-size:22px;font-weight:700;margin:0 0 20px">job<span style="color:#B04A27">migo</span></p>${body}<p style="font-size:12px;color:#5E5D59;margin-top:28px">${footer} Jobmigo, a product of A7Studio.</p></div></body></html>`
 }
 
-const p = (text: string) =>
+export const p = (text: string) =>
   `<p style="font-size:16px;line-height:1.6">${text}</p>`
 
-const button = (href: string, label: string) =>
+export const button = (href: string, label: string) =>
   `<p style="margin:24px 0"><a href="${esc(href)}" style="background:#B04A27;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:12px;display:inline-block">${esc(label)}</a></p>`
 
 const IGNORE = 'If this was not you, ignore this email and nothing will happen.'

@@ -25,6 +25,8 @@ const COLUMNS: Record<string, string[]> = {
     'locale',
     'timezone',
     'status',
+    'email_digest',
+    'email_news',
     'created_at',
     'updated_at',
   ],

@@ -57,6 +57,13 @@
       "when": 1794997595144,
       "tag": "0007_extension",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795051190747,
+      "tag": "0008_lifecycle_emails",
+      "breakpoints": true
     }
   ]
 }

@@ -32,6 +32,7 @@ import { Route as AppTodayRouteImport } from './routes/_app/today'
 import { Route as ApiPreparationsRouteImport } from './routes/api/preparations'
 import { Route as ApiSupportRouteImport } from './routes/api/support'
 import { Route as ApiUsageRouteImport } from './routes/api/usage'
+import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
@@ -58,6 +59,7 @@ import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
 import { Route as ApiDiscoveryRunRouteImport } from './routes/api/discovery/run'
 import { Route as ApiDiscoverySettingsRouteImport } from './routes/api/discovery/settings'
+import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
 import { Route as ApiExtensionAnswerRouteImport } from './routes/api/extension/answer'
 import { Route as ApiExtensionAppliedRouteImport } from './routes/api/extension/applied'
 import { Route as ApiExtensionFillsRouteImport } from './routes/api/extension/fills'
@@ -219,6 +221,11 @@ const ApiUsageRoute = ApiUsageRouteImport.update({
   path: '/api/usage',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
+  id: '/email/unsubscribe',
+  path: '/email/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WaitlistConfirmRoute = WaitlistConfirmRouteImport.update({
   id: '/waitlist/confirm',
   path: '/waitlist/confirm',
@@ -347,6 +354,11 @@ const ApiDiscoveryRunRoute = ApiDiscoveryRunRouteImport.update({
 const ApiDiscoverySettingsRoute = ApiDiscoverySettingsRouteImport.update({
   id: '/api/discovery/settings',
   path: '/api/discovery/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEmailUnsubscribeRoute = ApiEmailUnsubscribeRouteImport.update({
+  id: '/api/email/unsubscribe',
+  path: '/api/email/unsubscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExtensionAnswerRoute = ApiExtensionAnswerRouteImport.update({
@@ -612,6 +624,7 @@ export interface FileRoutesByFullPath {
   '/api/preparations': typeof ApiPreparationsRoute
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
+  '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
@@ -635,6 +648,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
@@ -708,6 +722,7 @@ export interface FileRoutesByTo {
   '/api/preparations': typeof ApiPreparationsRoute
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
+  '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
@@ -731,6 +746,7 @@ export interface FileRoutesByTo {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
@@ -806,6 +822,7 @@ export interface FileRoutesById {
   '/api/preparations': typeof ApiPreparationsRoute
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
+  '/email/unsubscribe': typeof EmailUnsubscribeRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
@@ -829,6 +846,7 @@ export interface FileRoutesById {
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
+  '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
@@ -904,6 +922,7 @@ export interface FileRouteTypes {
     | '/api/preparations'
     | '/api/support'
     | '/api/usage'
+    | '/email/unsubscribe'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
@@ -927,6 +946,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/email/unsubscribe'
     | '/api/extension/answer'
     | '/api/extension/applied'
     | '/api/extension/fills'
@@ -1000,6 +1020,7 @@ export interface FileRouteTypes {
     | '/api/preparations'
     | '/api/support'
     | '/api/usage'
+    | '/email/unsubscribe'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
@@ -1023,6 +1044,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/email/unsubscribe'
     | '/api/extension/answer'
     | '/api/extension/applied'
     | '/api/extension/fills'
@@ -1097,6 +1119,7 @@ export interface FileRouteTypes {
     | '/api/preparations'
     | '/api/support'
     | '/api/usage'
+    | '/email/unsubscribe'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/_app/admin/ai'
@@ -1120,6 +1143,7 @@ export interface FileRouteTypes {
     | '/api/billing/webhook'
     | '/api/discovery/run'
     | '/api/discovery/settings'
+    | '/api/email/unsubscribe'
     | '/api/extension/answer'
     | '/api/extension/applied'
     | '/api/extension/fills'
@@ -1188,6 +1212,7 @@ export interface RootRouteChildren {
   ApiPreparationsRoute: typeof ApiPreparationsRoute
   ApiSupportRoute: typeof ApiSupportRoute
   ApiUsageRoute: typeof ApiUsageRoute
+  EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
   ApiAccountExportRoute: typeof ApiAccountExportRoute
@@ -1204,6 +1229,7 @@ export interface RootRouteChildren {
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
+  ApiEmailUnsubscribeRoute: typeof ApiEmailUnsubscribeRoute
   ApiExtensionAnswerRoute: typeof ApiExtensionAnswerRoute
   ApiExtensionAppliedRoute: typeof ApiExtensionAppliedRoute
   ApiExtensionFillsRoute: typeof ApiExtensionFillsRoute
@@ -1418,6 +1444,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiUsageRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/email/unsubscribe': {
+      id: '/email/unsubscribe'
+      path: '/email/unsubscribe'
+      fullPath: '/email/unsubscribe'
+      preLoaderRoute: typeof EmailUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/waitlist/confirm': {
       id: '/waitlist/confirm'
       path: '/waitlist/confirm'
@@ -1598,6 +1631,13 @@ declare module '@tanstack/react-router' {
       path: '/api/discovery/settings'
       fullPath: '/api/discovery/settings'
       preLoaderRoute: typeof ApiDiscoverySettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/email/unsubscribe': {
+      id: '/api/email/unsubscribe'
+      path: '/api/email/unsubscribe'
+      fullPath: '/api/email/unsubscribe'
+      preLoaderRoute: typeof ApiEmailUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/extension/answer': {
@@ -1978,6 +2018,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPreparationsRoute: ApiPreparationsRoute,
   ApiSupportRoute: ApiSupportRoute,
   ApiUsageRoute: ApiUsageRoute,
+  EmailUnsubscribeRoute: EmailUnsubscribeRoute,
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
   ApiAccountExportRoute: ApiAccountExportRoute,
@@ -1994,6 +2035,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
+  ApiEmailUnsubscribeRoute: ApiEmailUnsubscribeRoute,
   ApiExtensionAnswerRoute: ApiExtensionAnswerRoute,
   ApiExtensionAppliedRoute: ApiExtensionAppliedRoute,
   ApiExtensionFillsRoute: ApiExtensionFillsRoute,

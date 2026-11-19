@@ -35,6 +35,18 @@ function Privacy() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Emails to your account</h2>
+        <p className="text-body">
+          Besides sign-in emails and receipts, we send a welcome when you join,
+          a reminder before a pass ends, a daily email when the search finds new
+          jobs for you, and now and then a note such as one a week after a pass
+          ends. You can switch off the daily email and the notes in Settings or
+          from the link in each one. We keep a record of which of these we sent,
+          so none is sent twice; it is deleted with your account.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">Application details</h2>
         <p className="text-body">
           If you choose to add application details (phone, city, links and

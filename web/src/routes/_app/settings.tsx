@@ -3,6 +3,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { ApplicationDetailsCard } from '#/components/ApplicationDetailsCard'
 import { BuyPass } from '#/components/BuyPass'
+import { EmailPrefsCard } from '#/components/EmailPrefsCard'
 import { ExtensionCard } from '#/components/ExtensionCard'
 import { UsageCard } from '#/components/UsageCard'
 import { YourData } from '#/components/YourData'
@@ -154,6 +155,8 @@ function Settings() {
       <UsageCard />
 
       <ApplicationDetailsCard />
+
+      <EmailPrefsCard />
 
       <ExtensionCard />
 

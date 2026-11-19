@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from engine import autofill, quota
+from engine import autofill, lifecycle, quota
 from engine.accounts import delete_account, export_account
 from engine.ai.plan_cost import PlanCostReport, plan_cost_report
 from engine.ai.usage_report import UsageReport, usage_report
@@ -114,3 +114,11 @@ async def export_my_account(
 ) -> dict[str, object]:
     """Everything held for the caller, as one document."""
     return await export_account(user_id=user_id, database=request.app.state.database)
+
+
+@router.get("/lifecycle", dependencies=[Depends(forbid_guest)])
+async def my_lifecycle(
+    request: Request, user_id: CurrentUser
+) -> lifecycle.LifecycleOut:
+    """Pass dates and the last day's new matches, for the web server's emails."""
+    return await lifecycle.summary(request.app.state.database, user_id)

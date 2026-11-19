@@ -295,3 +295,11 @@ note in its feature.
 CI, a container registry, error tracking (Sentry), metrics, a second server, a managed
 database and a staging environment. They are later work; none is needed for the
 waitlist launch.
+
+## Lifecycle emails
+
+The web server sends welcome, daily-jobs, pass-ending and win-back emails from a loop that
+runs once an hour (`web/src/server/lifecycle.ts`). Each is recorded in `email_log`, so it
+goes once. They need `RESEND_API_KEY` and `MAIL_FROM`; locally they print to the dev log.
+To pause them on a server, set `LIFECYCLE_EMAILS=off` and restart the web container.
+Migration `0008_lifecycle_emails` must be applied (`npm run db:migrate`).
