@@ -539,3 +539,71 @@ async def test_an_input_that_cannot_be_hashed_exactly_is_rejected(
             env=ENV,
             provider=Fake(),
         )
+
+
+PAID_ENV = {
+    **ENV,
+    "AI_PAID_CHEAP_MODEL": "deepseek/model-fast",
+    "AI_PAID_CHEAP_PRICE": "3,6",
+}
+
+
+async def test_a_running_pass_gets_the_paid_model(
+    database: Database, db_url: str
+) -> None:
+    from engine import quota
+
+    free, paying = uuid.uuid4(), uuid.uuid4()
+    await quota.grant_pass(database, paying, quota.GrantIn(plan="pro", days=30))
+    for user, model in [(free, "model-a"), (paying, "model-fast")]:
+        fake = Fake(reply('{"name": "Ada"}'))
+        await run_task(
+            TASK,
+            {"text": "Ada"},
+            user_id=user,
+            database=database,
+            env=PAID_ENV,
+            provider=fake,
+        )
+        assert fake.calls[0].model == model
+        assert (await events(db_url, user))[0]["model"] == model
+
+
+async def test_without_a_paid_model_a_pass_uses_the_tier_model(
+    database: Database,
+) -> None:
+    from engine import quota
+
+    paying = uuid.uuid4()
+    await quota.grant_pass(database, paying, quota.GrantIn(plan="week", days=7))
+    fake = Fake(reply('{"name": "Ada"}'))
+    await run_task(
+        TASK, {"text": "Ada"}, user_id=paying, database=database, env=ENV, provider=fake
+    )
+    assert fake.calls[0].model == "model-a"
+
+
+async def test_a_down_paid_model_falls_back_to_the_tier_model(
+    database: Database, db_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from engine import quota
+    from engine.ai import gateway
+
+    paying = uuid.uuid4()
+    await quota.grant_pass(database, paying, quota.GrantIn(plan="pro", days=30))
+    fakes = {
+        "model-fast": Fake(AiUnavailableError()),
+        "model-a": Fake(reply('{"name": "Ada"}')),
+    }
+    monkeypatch.setattr(
+        gateway, "create_provider", lambda setting, env=None: fakes[setting.model]
+    )
+    result = await run_task(
+        TASK, {"text": "Ada"}, user_id=paying, database=database, env=PAID_ENV
+    )
+    assert result.output.name == "Ada"
+    rows = await events(db_url, paying)
+    assert [(r["model"], r["outcome"]) for r in rows] == [
+        ("model-fast", "failed"),
+        ("model-a", "ok"),
+    ]

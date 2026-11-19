@@ -296,6 +296,23 @@ CI, a container registry, error tracking (Sentry), metrics, a second server, a m
 database and a staging environment. They are later work; none is needed for the
 waitlist launch.
 
+## Faster AI for paid passes
+
+Optional. While someone's pass is running, their AI calls use these instead of
+`AI_CHEAP_MODEL` / `AI_STRONG_MODEL`. Unset means everyone shares the same models.
+
+| Variable | Example |
+| --- | --- |
+| `AI_PAID_CHEAP_MODEL` | `openrouter/<fast-model-id>` |
+| `AI_PAID_CHEAP_PRICE` | `0.10,0.40` (USD per million tokens in, out) |
+| `AI_PAID_STRONG_MODEL` | `openrouter/<fast-model-id>` |
+| `AI_PAID_STRONG_PRICE` | `0.30,1.20` |
+
+The same provider key is used (for OpenRouter, `OPENROUTER_API_KEY`). If the paid model
+fails to answer, that call falls back to the normal model once, so a paying person still
+gets a result. Each call is recorded with the model that answered, so the AI cost page
+shows the split. CV reading at upload still uses `AI_CHEAP_MODEL` for everyone.
+
 ## Invites and promo codes
 
 - **Invites.** Each person's link is `https://usejobmigo.com/?ref=CODE` (Settings, "Invite a

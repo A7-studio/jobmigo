@@ -23,7 +23,14 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine import quota
-from engine.ai.config import Env, ModelSetting, cost_usd, create_provider, read_tier
+from engine.ai.config import (
+    Env,
+    ModelSetting,
+    cost_usd,
+    create_provider,
+    read_paid_tier,
+    read_tier,
+)
 from engine.ai.errors import (
     AiInputInvalidError,
     AiOutputInvalidError,
@@ -213,6 +220,28 @@ class _Slot:
             self._pending.pop(self.key, None)
 
 
+@dataclass(frozen=True)
+class _Chosen(ModelSetting):
+    paid: bool = False
+
+
+async def _setting_for(
+    task: AiTask[Any, Any],
+    user_id: uuid.UUID,
+    database: Database,
+    env: Env | None,
+) -> _Chosen:
+    """The tier's model, or its faster paid model while the person's pass runs."""
+    paid = read_paid_tier(task.tier, env)
+    if paid is not None:
+        async with AsyncSession(database.engine) as session:
+            plan = await quota.plan_of(session, user_id)
+        if plan != "free":
+            return _Chosen(paid.provider, paid.model, paid.price, paid=True)
+    base = read_tier(task.tier, env)
+    return _Chosen(base.provider, base.model, base.price)
+
+
 async def run_task[I: BaseModel, O: BaseModel](
     task: AiTask[I, O],
     raw_input: object,
@@ -254,7 +283,8 @@ async def _run_task[I: BaseModel, O: BaseModel](
     except ValidationError:
         raise AiInputInvalidError from None
 
-    setting = read_tier(task.tier, env)
+    setting = await _setting_for(task, user_id, database, env)
+    fallback = read_tier(task.tier, env) if setting.paid else None
     model_id = f"{setting.provider}/{setting.model}"
     try:
         key = cache_key_for(
@@ -334,7 +364,43 @@ async def _run_task[I: BaseModel, O: BaseModel](
                 cache_hit=False,
                 outcome="failed",
             )
-            raise
+            if fallback is None or provider is not None:
+                raise
+            # The paid model is down: answer with everyone's model rather than fail.
+            log.warning(
+                "paid model unavailable, using the tier model",
+                extra={"task": task.name, "model": setting.model},
+            )
+            setting = _Chosen(fallback.provider, fallback.model, fallback.price)
+            fallback = None
+            adapter = create_provider(setting, env)
+            base = _Ledger(
+                user_id=user_id,
+                workflow=task.workflow,
+                provider=setting.provider,
+                model=setting.model,
+                prompt_version=task.prompt_version,
+            )
+            try:
+                response = await adapter.complete(
+                    AiRequest(
+                        model=setting.model,
+                        system=system,
+                        user=message,
+                        timeout_s=task.timeout_s,
+                    )
+                )
+            except AiUnavailableError:
+                await _record(
+                    database,
+                    base,
+                    tokens_in=0,
+                    tokens_out=0,
+                    cost=Decimal(0),
+                    cache_hit=False,
+                    outcome="failed",
+                )
+                raise
         event_id = await _record(
             database,
             base,

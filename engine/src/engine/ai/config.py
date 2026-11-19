@@ -84,14 +84,24 @@ class ModelSetting:
 
 _MODEL_VAR: dict[Tier, str] = {"cheap": "AI_CHEAP_MODEL", "strong": "AI_STRONG_MODEL"}
 _PRICE_VAR: dict[Tier, str] = {"cheap": "AI_CHEAP_PRICE", "strong": "AI_STRONG_PRICE"}
+# Optional faster models for people on a running pass. Unset means everyone shares the
+# tier's model above.
+_PAID_MODEL_VAR: dict[Tier, str] = {
+    "cheap": "AI_PAID_CHEAP_MODEL",
+    "strong": "AI_PAID_STRONG_MODEL",
+}
+_PAID_PRICE_VAR: dict[Tier, str] = {
+    "cheap": "AI_PAID_CHEAP_PRICE",
+    "strong": "AI_PAID_STRONG_PRICE",
+}
 _MICRO = Decimal("0.000001")
 
 
-def _parse_price(tier: Tier, raw: str | None) -> Price | None:
+def _parse_price(var: str, raw: str | None) -> Price | None:
     if raw is None or not raw.strip():
         return None
     problem = AiNotConfiguredError(
-        f'{_PRICE_VAR[tier]} must look like "inputUsdPerMillion,outputUsdPerMillion".'
+        f'{var} must look like "inputUsdPerMillion,outputUsdPerMillion".'
     )
     parts = [part.strip() for part in raw.split(",")]
     if len(parts) != 2:
@@ -108,6 +118,16 @@ def _parse_price(tier: Tier, raw: str | None) -> Price | None:
     return Price(numbers[0], numbers[1])
 
 
+def _setting(model_var: str, price_var: str, raw: str, source: Env) -> ModelSetting:
+    provider, _, model = raw.partition("/")
+    if not model or provider not in PROVIDERS:
+        raise AiNotConfiguredError(
+            f'{model_var} must look like "provider/model-id" with a '
+            f"provider from: {', '.join(PROVIDERS)}."
+        )
+    return ModelSetting(provider, model, _parse_price(price_var, source.get(price_var)))
+
+
 def read_tier(tier: Tier, env: Env | None = None) -> ModelSetting:
     """Read one tier's model setting from the environment, or fail visibly."""
     source = os.environ if env is None else env
@@ -117,15 +137,16 @@ def read_tier(tier: Tier, env: Env | None = None) -> ModelSetting:
             f"AI is not configured: set {_MODEL_VAR[tier]} "
             '(for example "deepseek/<model-id>").'
         )
-    provider, _, model = raw.partition("/")
-    if not model or provider not in PROVIDERS:
-        raise AiNotConfiguredError(
-            f'{_MODEL_VAR[tier]} must look like "provider/model-id" with a '
-            f"provider from: {', '.join(PROVIDERS)}."
-        )
-    return ModelSetting(
-        provider, model, _parse_price(tier, source.get(_PRICE_VAR[tier]))
-    )
+    return _setting(_MODEL_VAR[tier], _PRICE_VAR[tier], raw, source)
+
+
+def read_paid_tier(tier: Tier, env: Env | None = None) -> ModelSetting | None:
+    """The faster model for people on a pass, or None when none is set."""
+    source = os.environ if env is None else env
+    raw = (source.get(_PAID_MODEL_VAR[tier]) or "").strip()
+    if not raw:
+        return None
+    return _setting(_PAID_MODEL_VAR[tier], _PAID_PRICE_VAR[tier], raw, source)
 
 
 def create_provider(
