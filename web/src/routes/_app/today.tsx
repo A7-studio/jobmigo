@@ -62,15 +62,20 @@ function Today() {
       <h1 className="text-3xl font-semibold">Hi, {name}</h1>
       <TodayQueue />
       <TodayMatches />
-      <p className="mt-6 mb-4 text-sm text-muted">
-        Need to update your CV?{' '}
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
+        <div>
+          <h2 className="text-sm font-semibold text-ink">Your CV</h2>
+          <p className="text-sm text-muted">
+            Upload it, or check on the profile draft Migo made from it.
+          </p>
+        </div>
         <Link
           to="/onboarding"
-          className="inline-flex min-h-11 items-center font-bold text-accent-strong underline"
+          className="inline-flex min-h-10 items-center rounded-full border border-border-strong px-4 text-sm font-bold text-ink hover:bg-surface-muted"
         >
           Open CV page
         </Link>
-      </p>
+      </div>
     </div>
   )
 }

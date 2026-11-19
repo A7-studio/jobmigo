@@ -55,8 +55,7 @@ function Pick<T extends string>({
 }
 
 /**
- * The jobs the search found, as a grid that scrolls by itself, with a search box, filters
- * and pages. The page around it stays put, so the rest of Today is never pushed away.
+ * The jobs the search found, as a grid with a search box, filters and pages.
  */
 export function MatchesGrid({
   matches,
@@ -102,9 +101,14 @@ export function MatchesGrid({
   const view = paginate(narrowed, page)
   const sources = sourcesIn(matches)
 
-  // A new page starts at the top of the grid.
+  // A new page starts at the top of the grid (not on first load).
+  const firstPage = useRef(true)
   useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 })
+    if (firstPage.current) {
+      firstPage.current = false
+      return
+    }
+    scroller.current?.scrollIntoView({ block: 'start' })
   }, [view.page])
 
   const active = filtersActive(filters)
@@ -325,8 +329,7 @@ export function MatchesGrid({
           ref={scroller}
           role="region"
           aria-label="Jobs for you"
-          tabIndex={0}
-          className="max-h-[70vh] overflow-y-auto rounded-2xl pr-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+          className="scroll-mt-4"
         >
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
             {view.items.map((m, i) => (

@@ -19,7 +19,7 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
       }}
       aria-label="Dark mode"
       title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface text-lg text-ink hover:bg-surface-muted ${className}`}
+      className={`inline-flex size-11 items-center justify-center text-xl text-muted hover:text-ink ${className}`}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
     </button>
