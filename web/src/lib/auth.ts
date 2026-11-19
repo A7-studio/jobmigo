@@ -7,6 +7,7 @@ import { getDb } from '#/server/db/client'
 import { resetEmail, sendQuietly, verifyEmail } from '#/server/emails'
 import { linkGuest, startGuestSweeper, sweepGuests } from '#/server/guests'
 import { startLifecycleMailer } from '#/server/lifecycle'
+import { startServerAlerts } from '#/server/alerts'
 import {
   authAccount,
   authSession,
@@ -99,5 +100,6 @@ export const auth = betterAuth({
   ],
 })
 
+startServerAlerts()
 startGuestSweeper()
 startLifecycleMailer()

@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine import alerts
 from engine.db import Database
 from engine.discovery import service
 from engine.discovery.models import DEFAULTS
@@ -114,6 +115,7 @@ async def loop(
                 serpapi_key=serpapi_key,
                 reliefweb_appname=reliefweb_appname,
             )
-        except Exception:
+        except Exception as error:
             log.warning("discovery tick failed")
+            alerts.capture(error)
         await asyncio.sleep(TICK_SECONDS)

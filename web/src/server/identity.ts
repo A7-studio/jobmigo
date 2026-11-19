@@ -1,4 +1,5 @@
 import { eq, sql } from 'drizzle-orm'
+import { track } from './analytics'
 import { getDb } from './db/client'
 import type { Db } from './db/client'
 import { role, rolePermission, staffMember, user } from './db/schema'
@@ -31,7 +32,7 @@ export async function resolveUser(
   if (!email)
     throw new UnauthorizedError('Your session is not valid. Sign in again.')
 
-  await db
+  const created = await db
     .insert(user)
     .values({
       authSubject: session.user.id,
@@ -39,6 +40,14 @@ export async function resolveUser(
       displayName: session.user.name.trim() || null,
     })
     .onConflictDoNothing()
+    .returning({ id: user.id })
+  const fresh = created.at(0)
+  if (fresh) {
+    track(
+      fresh.id,
+      session.user.isAnonymous === true ? 'guest_started' : 'signed_up',
+    )
+  }
 
   const rows: AppUser[] = await db
     .select()

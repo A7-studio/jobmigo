@@ -1,3 +1,5 @@
+import { track } from '../analytics'
+import type { Event } from '../analytics'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { NotFoundError, ValidationFailedError, toResult } from '../errors'
@@ -98,6 +100,8 @@ export type Call = {
   status?: number
   /** How long to wait for the engine; slow AI routes need far more than the default. */
   timeoutMs?: number
+  /** A product event to record when the call succeeds. */
+  event?: Event
 }
 
 export async function forward(
@@ -121,6 +125,7 @@ export async function forward(
       fetchFn: deps.fetchFn,
       env: deps.env,
     })
+    if (call.event) track(user.id, call.event, { guest: user.guest === true })
     if (result === undefined) return new Response(null, { status: 204 })
     return json(result, call.status ?? 200)
   } catch (error) {

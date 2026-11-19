@@ -6,6 +6,7 @@ import time
 from fastapi import Request, Response
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 
+from engine import alerts
 from engine.errors import internal_error_response
 from engine.jsonlog import accept_request_id, request_id
 
@@ -39,6 +40,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                     "unhandled error",
                     extra={"error": type(error).__name__, "where": where},
                 )
+                alerts.capture(error)
                 response = internal_error_response()
             response.headers["x-request-id"] = rid
             log.info(

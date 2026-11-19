@@ -128,6 +128,24 @@ function Privacy() {
       </section>
 
       <section className="flex flex-col gap-2">
+        <h2 className="text-xl font-semibold">Errors and usage counts</h2>
+        <p className="text-body">
+          When something breaks, we send the kind of error and where in our code
+          it happened to Sentry, so we can fix it. We remove error messages,
+          what you typed, page details and anything that names you before it is
+          sent.
+        </p>
+        <p className="text-body">
+          To see which parts of Jobmigo help people, we send PostHog a short
+          note when you do certain things, such as making an account, checking
+          your fit for a job or buying a pass. Each note holds the kind of
+          action, the time, your account number (not your name or email) and,
+          for a purchase, the pass and amount. We do not use tracking cookies or
+          follow you across pages or other sites.
+        </p>
+      </section>
+
+      <section className="flex flex-col gap-2">
         <h2 className="text-xl font-semibold">People to contact</h2>
         <p className="text-body">
           When you ask for people to contact at a company, we send only the

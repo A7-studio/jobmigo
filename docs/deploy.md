@@ -303,3 +303,17 @@ runs once an hour (`web/src/server/lifecycle.ts`). Each is recorded in `email_lo
 goes once. They need `RESEND_API_KEY` and `MAIL_FROM`; locally they print to the dev log.
 To pause them on a server, set `LIFECYCLE_EMAILS=off` and restart the web container.
 Migration `0008_lifecycle_emails` must be applied (`npm run db:migrate`).
+
+## Error alerts and product events
+
+All optional; without them nothing is sent.
+
+| Variable | Where | What |
+|---|---|---|
+| `SENTRY_DSN` | web and engine | Server errors to Sentry (type and stack only, scrubbed) |
+| `SENTRY_DSN_BROWSER` | web | Browser crashes; can be a separate Sentry project |
+| `POSTHOG_KEY` | web | Product events: signed_up, guest_started, cv_uploaded, fit_checked, kit_written, pass_bought, extension_connected, form_filled |
+| `POSTHOG_HOST` | web | Defaults to `https://eu.i.posthog.com` |
+
+Events are sent from the server with the account id only, no cookies and no person
+profiles. Build funnels in PostHog from `signed_up` to `pass_bought`.

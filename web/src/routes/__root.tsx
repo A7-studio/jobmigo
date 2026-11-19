@@ -7,6 +7,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
+import { BrowserAlerts } from '#/components/BrowserAlerts'
 import { THEME_SCRIPT } from '#/lib/theme'
 import appCss from '../styles.css?url'
 
@@ -55,6 +56,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
+        <BrowserAlerts />
         <TanStackDevtools
           config={{
             position: 'bottom-right',

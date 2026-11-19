@@ -1,3 +1,4 @@
+import { track } from '../analytics'
 import { randomBytes } from 'node:crypto'
 import { and, eq, isNull, lt, or } from 'drizzle-orm'
 import { getDb } from '../db/client'
@@ -139,7 +140,13 @@ export async function fulfil(
     .update(paymentOrder)
     .set({ status: 'granted', grantedAt: new Date() })
     .where(eq(paymentOrder.id, mine.id))
-  // Only the call that claimed the order gets here, so the receipt goes out once.
+  // Only the call that claimed the order gets here, so the receipt and event go out once.
+  track(mine.userId, 'pass_bought', {
+    plan: mine.plan,
+    days: mine.days,
+    currency: mine.currency,
+    amount: mine.amountMinor / 100,
+  })
   const product = productById(mine.product)
   await sendQuietly(
     receiptEmail({

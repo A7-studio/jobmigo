@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from engine import alerts
 from engine.config import Settings, load_settings
 from engine.cv.parse_service import ParseJobs, sweep_interrupted
 from engine.db import Database
@@ -25,6 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the app. Fails fast, naming the variable, if configuration is wrong."""
     settings = settings or load_settings()
     configure_logging(settings.log_level)
+    alerts.init(settings.sentry_dsn, settings.environment)
 
     database = Database(settings.database_url)
     parse_jobs = ParseJobs(database)

@@ -1,3 +1,4 @@
+import { track } from '../analytics'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { CvTooLargeError, NotFoundError, toResult } from '../errors'
@@ -94,6 +95,7 @@ export async function handleUpload(
         },
         timeoutMs: UPLOAD_TIMEOUT_MS,
       })
+      track(user.id, 'cv_uploaded', { guest: user.guest === true })
       return json(created, 201)
     } catch (error) {
       // Cutting the stream makes the engine call fail; that is the user's file, not an outage.

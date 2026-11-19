@@ -34,6 +34,9 @@ class Settings(BaseModel):
     reliefweb_appname: str | None = Field(default=None, repr=False)
     # Optional. Without it, contacts are added by hand; it is never logged.
     hunter_api_key: str | None = Field(default=None, repr=False)
+    # Optional. Error alerts to Sentry; without it nothing is sent.
+    sentry_dsn: str | None = Field(default=None, repr=False)
+    environment: str = "local"
 
     @field_validator("log_level", mode="before")
     @classmethod

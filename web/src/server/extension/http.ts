@@ -1,3 +1,4 @@
+import { track } from '../analytics'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import {
@@ -239,6 +240,7 @@ export async function handleFill(
       method: 'POST',
       body: { host: body.host },
     })
+    track(who.id, 'form_filled', { host: body.host })
     return json(result, 201)
   } catch (error) {
     return failure(error)

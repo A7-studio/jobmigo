@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto'
 import { and, asc, desc, eq, gt, isNull, lt, or, sql } from 'drizzle-orm'
+import { track } from '../analytics'
 import { getDb } from '../db/client'
 import type { Db } from '../db/client'
 import { extensionPairing, extensionToken, user } from '../db/schema'
@@ -111,6 +112,7 @@ export async function exchangePairing(
       .set({ revokedAt: at })
       .where(eq(extensionToken.id, old.id))
   }
+  track(owner.userId, 'extension_connected')
   return { token }
 }
 

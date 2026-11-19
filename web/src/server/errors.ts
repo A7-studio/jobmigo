@@ -1,3 +1,4 @@
+import { captureError } from './alerts'
 import { logger } from './logger'
 
 export type ErrorResult = { status: number; code: string; message: string }
@@ -67,6 +68,7 @@ export function toResult(error: unknown): ErrorResult {
   if (error instanceof DomainError) {
     return { status: error.status, code: error.code, message: error.message }
   }
+  captureError(error)
   logger.error('unhandled error', {
     error: error instanceof Error ? error.name : typeof error,
   })
