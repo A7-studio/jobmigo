@@ -333,7 +333,7 @@ The web server sends welcome, daily-jobs, pass-ending and win-back emails from a
 runs once an hour (`web/src/server/lifecycle.ts`). Each is recorded in `email_log`, so it
 goes once. They need `RESEND_API_KEY` and `MAIL_FROM`; locally they print to the dev log.
 To pause them on a server, set `LIFECYCLE_EMAILS=off` and restart the web container.
-Migrations `0008_lifecycle_emails` and `0009_referrals_promos` must be applied (`npm run db:migrate`).
+Web migrations `0008_lifecycle_emails` and `0009_referrals_promos` and engine migration `0028_myjobmag` must be applied (`npm run db:migrate`).
 
 ## Error alerts and product events
 

@@ -10,6 +10,7 @@ export type SourceName =
   | 'serpapi'
   | 'jobgether'
   | 'reliefweb'
+  | 'myjobmag'
 export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered'
 
 export type DiscoverySettings = {

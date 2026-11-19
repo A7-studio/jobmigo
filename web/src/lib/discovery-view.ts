@@ -27,6 +27,11 @@ export const SOURCES: { name: SourceName; label: string; note: string }[] = [
     note: 'Remote jobs open to Kenya and Africa',
   },
   {
+    name: 'myjobmag',
+    label: 'MyJobMag',
+    note: 'New jobs in Kenya, all fields',
+  },
+  {
     name: 'reliefweb',
     label: 'ReliefWeb',
     note: 'NGO, UN and development jobs in your country',
@@ -50,6 +55,7 @@ const SOURCE_LABELS: Record<string, string> = {
   serpapi: 'Google Jobs',
   jobgether: 'Jobgether',
   reliefweb: 'ReliefWeb',
+  myjobmag: 'MyJobMag',
   ashby: 'Ashby',
   greenhouse: 'Greenhouse',
   lever: 'Lever',

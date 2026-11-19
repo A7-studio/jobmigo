@@ -522,7 +522,16 @@ class KitVersion(Base):
     )
 
 
-SOURCES = ("remotive", "remoteok", "jobicy", "himalayas", "serpapi", "jobgether")
+SOURCES = (
+    "remotive",
+    "remoteok",
+    "jobicy",
+    "himalayas",
+    "serpapi",
+    "jobgether",
+    "reliefweb",
+    "myjobmag",
+)
 
 
 class DiscoverySetting(Base):
@@ -534,7 +543,7 @@ class DiscoverySetting(Base):
         CheckConstraint("max_age_days between 1 and 60", name="ck_discovery_max_age"),
         CheckConstraint(
             "sources <@ array['remotive', 'remoteok', 'jobicy', 'himalayas', "
-            "'serpapi', 'jobgether']",
+            "'serpapi', 'jobgether', 'reliefweb', 'myjobmag']",
             name="ck_discovery_sources",
         ),
     )

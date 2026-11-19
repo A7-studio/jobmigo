@@ -12,10 +12,12 @@ import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote
 
 import httpx
+from defusedxml import ElementTree
 
 TIMEOUT_SECONDS = 20.0
 # The whole answer, not one read: a feed that drips bytes cannot hold a run for long.
@@ -35,6 +37,7 @@ SOURCE_NAMES = {
     "reliefweb": "ReliefWeb",
     "serpapi": "Google Jobs",
     "jobgether": "Jobgether",
+    "myjobmag": "MyJobMag",
 }
 _TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}", re.I)
 
@@ -67,7 +70,10 @@ async def http_get(url: str) -> Any:
             asyncio.timeout(TOTAL_SECONDS),
             httpx.AsyncClient(
                 timeout=TIMEOUT_SECONDS,
-                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                headers={
+                    "User-Agent": USER_AGENT,
+                    "Accept": "application/json, application/rss+xml;q=0.9",
+                },
                 follow_redirects=False,
             ) as client,
             client.stream("GET", url) as response,
@@ -79,6 +85,10 @@ async def http_get(url: str) -> Any:
                 body.extend(chunk)
                 if len(body) > MAX_BYTES:
                     raise FeedError("sent more than the size limit")
+            kind = response.headers.get("content-type", "")
+        # An RSS feed comes back as raw bytes for its reader to parse.
+        if "xml" in kind:
+            return bytes(body)
         return json.loads(bytes(body))
     except FeedError:
         raise
@@ -490,12 +500,79 @@ async def jobgether(get: Getter, terms: Sequence[str]) -> list[Posting]:
     return out
 
 
+MYJOBMAG_FEED = "https://www.myjobmag.co.ke/jobsxml.xml"
+# "Accountant at Acme Ltd": the role, then the employer after the last " at ".
+_ROLE_AT = re.compile(r"^(?P<title>.+?)\s+at\s+(?P<company>[^@]+)$", re.I)
+# Posts that bundle several roles under one heading name no single job to match.
+_BUNDLE = re.compile(
+    r"^(?:vacant positions|job openings|job vacancies|vacancies|"
+    r"various positions|multiple positions|recruitment|jobs)\b",
+    re.I,
+)
+
+
+def _rss_when(value: str | None) -> datetime | None:
+    """An RSS date ("Thu, 19 Nov 2026 09:00:34 GMT"), or None."""
+    try:
+        moment = parsedate_to_datetime((value or "").strip())
+    except (TypeError, ValueError, IndexError):
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+async def myjobmag(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    """MyJobMag Kenya's public RSS feed of its newest jobs.
+
+    The feed cannot be searched, so every recent job comes back and the matching rules
+    decide which fit. Each item gives the role and employer in its title and a short
+    note about the employer; the full posting is on the link.
+    """
+    del terms  # one feed for everyone
+    data = await get(MYJOBMAG_FEED)
+    if not isinstance(data, bytes):
+        raise FeedError("did not send its RSS feed")
+    if b"<!DOCTYPE" in data[:2048] or b"<!ENTITY" in data:
+        raise FeedError("sent a feed we will not read")
+    try:
+        root = ElementTree.fromstring(data)
+    except ElementTree.ParseError:
+        raise FeedError("sent a feed we could not read") from None
+    out: list[Posting] = []
+    for item in root.iter("item"):
+        heading = _text(item.findtext("title"))
+        link = _text(item.findtext("link"))
+        found = _ROLE_AT.match(heading)
+        if not (found and link.startswith("https://www.myjobmag.co.ke/")):
+            continue
+        title = found.group("title").strip()
+        if _BUNDLE.match(title):
+            continue
+        industry = _text(item.findtext("industry"))
+        note = _text(item.findtext("description"))
+        out.append(
+            Posting(
+                "myjobmag",
+                found.group("company").strip(),
+                title,
+                "Kenya",
+                link,
+                "\n".join(p for p in [title, industry, note] if p),
+                _rss_when(item.findtext("pubDate")),
+                markup=False,
+            )
+        )
+        if len(out) >= PER_FEED_LIMIT:
+            break
+    return out
+
+
 FEEDS = {
     "remotive": remotive,
     "remoteok": remoteok,
     "jobicy": jobicy,
     "himalayas": himalayas,
     "jobgether": jobgether,
+    "myjobmag": myjobmag,
 }
 BOARDS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}
 

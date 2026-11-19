@@ -20,7 +20,14 @@ from engine.discovery.sources import parse_board
 from engine.models import DiscoveryMatch, DiscoveryRun, DiscoverySetting
 
 SourceName = Literal[
-    "remotive", "remoteok", "jobicy", "himalayas", "serpapi", "jobgether", "reliefweb"
+    "remotive",
+    "remoteok",
+    "jobicy",
+    "himalayas",
+    "serpapi",
+    "jobgether",
+    "reliefweb",
+    "myjobmag",
 ]
 Term = Annotated[
     str, BeforeValidator(_clean), StringConstraints(min_length=1, max_length=40)
@@ -96,7 +103,7 @@ DEFAULTS = SettingsOut(
     enabled=True,
     run_hour=7,
     timezone="Africa/Nairobi",
-    sources=["remotive", "remoteok", "jobicy", "himalayas", "jobgether"],
+    sources=["remotive", "remoteok", "jobicy", "himalayas", "jobgether", "myjobmag"],
     boards=list(KENYA_BOARDS),
     extra_terms=[],
     max_age_days=14,

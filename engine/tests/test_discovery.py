@@ -1149,3 +1149,45 @@ def test_a_new_account_starts_with_the_kenya_boards() -> None:
             "maxAgeDays": 14,
         }
     )
+
+
+MYJOBMAG_RSS = b"""<?xml version="1.0" encoding="iso-8859-1"?>
+<rss version="2.0"><channel><title>MyJobMag</title>
+<item><title><![CDATA[Flutter Developer at Acme Fintech Ltd]]></title>
+<industry><![CDATA[ICT / Computer]]></industry>
+<link><![CDATA[https://www.myjobmag.co.ke/jobs/flutter-developer-at-acme]]></link>
+<pubDate>Thu, 19 Nov 2026 09:00:34 GMT</pubDate>
+<description><![CDATA[Acme builds payments for M-Pesa users.]]></description></item>
+<item><title><![CDATA[Vacant Positions at Big Bank]]></title>
+<link><![CDATA[https://www.myjobmag.co.ke/jobs/vacant-positions-at-big-bank]]></link>
+</item>
+<item><title><![CDATA[Driver at Elsewhere]]></title>
+<link><![CDATA[https://evil.example/jobs/driver]]></link></item>
+</channel></rss>"""
+
+
+async def test_myjobmag_reads_its_rss_feed_of_kenyan_jobs() -> None:
+    async def get(url: str) -> bytes:
+        assert url == sources.MYJOBMAG_FEED
+        return MYJOBMAG_RSS
+
+    postings, problems = await sources.collect(["myjobmag"], [], ["flutter"], get)
+    assert problems == []
+    assert len(postings) == 1  # the bundle post and the foreign link are left out
+    posting = postings[0]
+    assert (posting.title, posting.company, posting.location) == (
+        "Flutter Developer",
+        "Acme Fintech Ltd",
+        "Kenya",
+    )
+    assert posting.posted_at is not None and posting.posted_at.day == 19
+    assert "M-Pesa" in posting.html
+
+
+async def test_myjobmag_refuses_a_feed_with_entities() -> None:
+    async def get(url: str) -> bytes:
+        return b'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY a "x">]><rss></rss>'
+
+    postings, problems = await sources.collect(["myjobmag"], [], [], get)
+    assert postings == []
+    assert problems and "MyJobMag" in problems[0]
