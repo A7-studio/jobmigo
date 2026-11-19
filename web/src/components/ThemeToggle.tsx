@@ -17,10 +17,11 @@ export function ThemeToggle({ className = '' }: { className?: string }) {
         applyTheme(next)
         setTheme(next)
       }}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-border-strong bg-surface px-3 font-bold text-ink hover:bg-surface-muted ${className}`}
+      aria-label="Dark mode"
+      title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className={`inline-flex size-11 items-center justify-center rounded-full border border-border-strong bg-surface text-lg text-ink hover:bg-surface-muted ${className}`}
     >
       <span aria-hidden="true">{dark ? '☀' : '☾'}</span>
-      {dark ? 'Light mode' : 'Dark mode'}
     </button>
   )
 }
