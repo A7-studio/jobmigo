@@ -6,6 +6,7 @@ import { paymentOrder } from '#/server/db/schema'
 import {
   handleCheckout,
   handleConfirm,
+  handleOrders,
   handleWebhook,
 } from '#/server/billing/http'
 import { createOrder, fulfil } from '#/server/billing/orders'
@@ -185,6 +186,24 @@ describe('checkout', () => {
     expect(await response.json()).toMatchObject({
       code: 'billing_not_configured',
     })
+    expect(await db.select().from(paymentOrder)).toEqual([])
+  })
+
+  it('leaves no order behind when Paystack will not open a payment', async () => {
+    const response = await handleCheckout(
+      new Request('http://x.test', {
+        method: 'POST',
+        body: JSON.stringify({ product: 'pro30' }),
+      }),
+      {
+        env,
+        requireUser: asPerson(),
+        db,
+        payFetch: vi.fn(async () => reply({ status: false }, 400)),
+      },
+    )
+    expect(response.status).toBeGreaterThanOrEqual(400)
+    expect(await db.select().from(paymentOrder)).toEqual([])
   })
 })
 
@@ -213,7 +232,11 @@ describe('turning a payment into a pass', () => {
     })
     const put = fetchFn.mock.calls[0]
     expect(String(put[0])).toContain(`/internal/admin/pass/${PERSON.id}`)
-    expect(JSON.parse(String(put[1].body))).toEqual({ plan: 'week', days: 7 })
+    expect(JSON.parse(String(put[1].body))).toEqual({
+      plan: 'week',
+      days: 7,
+      paid: true,
+    })
   })
 
   it('gives nothing when the amount or currency is not ours', async () => {
@@ -318,5 +341,52 @@ describe('confirm and webhook', () => {
     )
     expect(response.status).toBe(200)
     expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('payment history', () => {
+  it('lists only the person’s own finished or recent payments', async () => {
+    const mine = await createOrder(PERSON, week, db)
+    const old = await createOrder(PERSON, week, db)
+    await db
+      .update(paymentOrder)
+      .set({ createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000) })
+      .where(eq(paymentOrder.reference, old.reference))
+    const failed = await createOrder(PERSON, week, db)
+    await db
+      .update(paymentOrder)
+      .set({
+        status: 'failed',
+        createdAt: new Date(Date.now() - 3 * 60 * 60 * 1000),
+      })
+      .where(eq(paymentOrder.reference, failed.reference))
+    await createOrder(
+      { id: '9f2b8c1e-7d4a-4c19-9a55-0b6f1d2e3a99', email: 'b@example.com' },
+      week,
+      db,
+    )
+    const response = await handleOrders(new Request('http://x.test'), {
+      env,
+      requireUser: asPerson(),
+      db,
+    })
+    expect(response.status).toBe(200)
+    const { orders } = (await response.json()) as {
+      orders: { reference: string; status: string }[]
+    }
+    expect(orders.map((o) => o.reference)).toEqual([
+      mine.reference,
+      failed.reference,
+    ])
+  })
+
+  it('gives a guest an empty list', async () => {
+    await createOrder(PERSON, week, db)
+    const response = await handleOrders(new Request('http://x.test'), {
+      env,
+      requireUser: asPerson(true),
+      db,
+    })
+    expect(await response.json()).toEqual({ orders: [] })
   })
 })

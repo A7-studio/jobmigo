@@ -88,11 +88,11 @@ export function passEndingEmail(input: {
   return {
     to: input.to,
     subject: 'Your Jobmigo pass ends soon',
-    text: `Hi ${name},\n\n${body}\n\nSee the passes: ${input.appUrl}/settings#plan`,
+    text: `Hi ${name},\n\n${body}\n\nSee the passes: ${input.appUrl}/billing`,
     html: shell(
       p(`Hi ${esc(name)},`) +
         p(esc(body)) +
-        button(`${input.appUrl}/settings#plan`, 'See the passes'),
+        button(`${input.appUrl}/billing`, 'See the passes'),
       'You get this once per pass, because it is about to end.',
     ),
   }
@@ -134,11 +134,11 @@ export function referralRewardEmail(input: {
   return {
     to: input.to,
     subject: `${input.days} days added to your pass`,
-    text: `Hi ${name},\n\n${line}\n\nSee your plan: ${input.appUrl}/settings#plan`,
+    text: `Hi ${name},\n\n${line}\n\nSee your plan: ${input.appUrl}/billing`,
     html: shell(
       p(`Hi ${esc(name)},`) +
         p(esc(line)) +
-        button(`${input.appUrl}/settings#plan`, 'See your plan'),
+        button(`${input.appUrl}/billing`, 'See your plan'),
       'You get this because someone joined Jobmigo from your invite link.',
     ),
   }

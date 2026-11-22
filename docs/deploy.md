@@ -302,6 +302,26 @@ CI, a container registry, error tracking (Sentry), metrics, a second server, a m
 database and a staging environment. They are later work; none is needed for the
 waitlist launch.
 
+## Payments (Paystack)
+
+People buy passes on **Plan and billing** (`/billing`). The price cards on the home page and
+Pricing link there. Paying happens on Paystack's own page, then the person comes back to
+`/billing/return`, which confirms the payment and turns the pass on.
+
+1. Paystack dashboard, Settings, API Keys & Webhooks. Copy the **secret** key into
+   `PAYSTACK_SECRET_KEY`: `sk_live_...` on production, `sk_test_...` on staging and on your
+   laptop (in `../.env`). Without it every pay button says "Payments are not open yet."
+2. On the same page set the **Webhook URL** to `https://usejobmigo.com/api/billing/webhook`
+   (and the staging address on the test side). The webhook turns the pass on even when
+   someone closes the tab after paying. Requests without Paystack's signature are refused.
+3. Callback URL: leave it empty; each payment sends its own (`PUBLIC_URL` + `/billing/return`).
+4. Test with Paystack's test cards and test M-Pesa numbers on staging before going live
+   (**verify** the current test numbers in Paystack's docs).
+
+A pass bought while another is running adds its days to the end, at the bigger of the two
+plans, so a payment is never refused. Staff grants in Admin, Passes still refuse a smaller
+pass over a running bigger one.
+
 ## Faster AI for paid passes
 
 Optional. While someone's pass is running, their AI calls use these instead of

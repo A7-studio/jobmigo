@@ -262,7 +262,11 @@ describe('invites', () => {
       init.body ? JSON.parse(String(init.body)) : null,
     ])
     expect(calls).toEqual([
-      [`/internal/admin/pass/${bea.id}`, 'PUT', { plan: 'pro', days: 30 }],
+      [
+        `/internal/admin/pass/${bea.id}`,
+        'PUT',
+        { plan: 'pro', days: 30, paid: true },
+      ],
       [`/internal/admin/pass/${bea.id}`, 'PUT', { plan: 'pro', days: 7 }],
       [`/internal/admin/pass/${ada.id}`, 'GET', null],
       [`/internal/admin/pass/${ada.id}`, 'PUT', { plan: 'week', days: 7 }],

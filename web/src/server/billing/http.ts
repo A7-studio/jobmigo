@@ -8,9 +8,9 @@ import { createRateLimiter } from '../rate-limit'
 import type { RateLimiter } from '../rate-limit'
 import { requireUser } from '../identity'
 import type { AppUser } from '../identity'
-import { createOrder, fulfil, orderFor } from './orders'
+import { createOrder, dropOrder, fulfil, orderFor, ordersOf } from './orders'
 import type { Deps as OrderDeps } from './orders'
-import { initializePayment, signatureValid } from './paystack'
+import { initializePayment, secretKey, signatureValid } from './paystack'
 import { usablePromo } from './promos'
 import { channelsFor, currencyOf, productById } from '#/lib/pricing'
 
@@ -90,22 +90,31 @@ export async function handleCheckout(
     if (!currency) throw new ValidationFailedError()
     const base = baseUrl(deps)
     if (!base.startsWith('http')) throw new ValidationFailedError()
+    // Before any order is made: with payments switched off there is nothing to record.
+    secretKey(deps.env)
     const promo =
       body.promo === undefined || body.promo === ''
         ? null
         : await tryPromo(body.promo, person.id, deps)
     const order = await createOrder(person, product, deps.db, currency, promo)
-    const { url } = await initializePayment(
-      {
-        email: person.email,
-        amountMinor: order.amountMinor,
-        currency: order.currency,
-        reference: order.reference,
-        callbackUrl: `${base}/billing/return`,
-        channels: channelsFor(currency),
-      },
-      { fetchFn: deps.payFetch, env: deps.env },
-    )
+    let url: string
+    try {
+      ;({ url } = await initializePayment(
+        {
+          email: person.email,
+          amountMinor: order.amountMinor,
+          currency: order.currency,
+          reference: order.reference,
+          callbackUrl: `${base}/billing/return`,
+          channels: channelsFor(currency),
+        },
+        { fetchFn: deps.payFetch, env: deps.env },
+      ))
+    } catch (error) {
+      // Paystack never opened a payment for it, so it is not a payment to list.
+      await dropOrder(order.id, deps.db)
+      throw error
+    }
     return json({ url, reference: order.reference })
   } catch (error) {
     return failure(error)
@@ -131,6 +140,20 @@ export async function handlePromoCheck(
       deps,
     )
     return json({ code: promo.code, percentOff: promo.percentOff })
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/** The person's own payments, for the billing page. */
+export async function handleOrders(
+  request: Request,
+  deps: BillingDeps = {},
+): Promise<Response> {
+  try {
+    const person = await (deps.requireUser ?? requireUser)(request.headers)
+    if (person.guest) return json({ orders: [] })
+    return json({ orders: await ordersOf(person.id, deps.db) })
   } catch (error) {
     return failure(error)
   }

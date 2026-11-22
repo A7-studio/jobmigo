@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { Link } from '@tanstack/react-router'
 import { PRODUCTS, currencyForZone, money, priceOf } from '#/lib/pricing'
-import type { Currency, Product } from '#/lib/pricing'
+import type { Currency, Product, ProductId } from '#/lib/pricing'
 
 type Tier = {
   name: string
+  product?: Product
   free?: boolean
   badge?: string
   points: string[]
@@ -74,17 +77,38 @@ function savings(currency: Currency): string {
  * Kenya or when the device's place is unknown; anyone can switch. M-Pesa only works in
  * shillings, which the note under the prices says.
  */
-export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
-  const [currency, setCurrency] = useState<Currency>('KES')
+export function PassPrices({
+  id = 'pass-prices',
+  currency: shown,
+  onCurrency,
+  action = publicAction,
+  price,
+  picked,
+  disabled = false,
+}: {
+  id?: string
+  /** Set with `onCurrency` when the page owns the currency (the billing page). */
+  currency?: Currency
+  onCurrency?: (currency: Currency) => void
+  /** What each card offers: a link to start, or a pay button. */
+  action?: (product: Product | null, currency: Currency) => ReactNode
+  /** Replaces a pass's price, for example with a promo code applied. */
+  price?: (product: Product, currency: Currency) => ReactNode
+  /** The pass the person came to buy, drawn out. */
+  picked?: ProductId
+  disabled?: boolean
+}) {
+  const [own, setOwn] = useState<Currency>('KES')
+  const currency = shown ?? own
+  const setCurrency = onCurrency ?? setOwn
   useEffect(() => {
+    if (shown) return
     try {
-      setCurrency(
-        currencyForZone(Intl.DateTimeFormat().resolvedOptions().timeZone),
-      )
+      setOwn(currencyForZone(Intl.DateTimeFormat().resolvedOptions().timeZone))
     } catch {
       // keep shillings
     }
-  }, [])
+  }, [shown])
 
   const tiers: (Tier & { price: string; note: string })[] = [
     {
@@ -94,6 +118,7 @@ export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
     },
     ...PRODUCTS.map((p) => ({
       name: p.label,
+      product: p,
       ...POINTS[p.id],
       price: money(priceOf(p, currency), currency),
       note: perDay(p, currency) + (p.id === 'pro90' ? savings(currency) : ''),
@@ -112,6 +137,7 @@ export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
             key={c}
             type="button"
             aria-pressed={currency === c}
+            disabled={disabled}
             onClick={() => setCurrency(c)}
             className={`min-h-10 rounded-full px-4 text-sm font-bold ${
               currency === c
@@ -128,7 +154,9 @@ export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
           <li
             key={tier.name}
             className={`flex flex-col gap-3 rounded-xl border bg-surface p-5 ${
-              tier.badge ? 'border-accent-strong shadow-md' : 'border-border'
+              (picked ? tier.product?.id === picked : tier.badge)
+                ? 'border-accent-strong shadow-md'
+                : 'border-border'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -140,7 +168,9 @@ export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
               ) : null}
             </div>
             <p className="font-display text-3xl font-bold text-ink">
-              {tier.price}
+              {tier.product && price
+                ? price(tier.product, currency)
+                : tier.price}
             </p>
             <p className="text-sm text-muted">{tier.note}</p>
             <ul className="flex flex-col gap-1.5 text-sm text-body">
@@ -156,6 +186,9 @@ export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
                 </li>
               ))}
             </ul>
+            <div className="mt-auto pt-1">
+              {action(tier.product ?? null, currency)}
+            </div>
           </li>
         ))}
       </ul>
@@ -166,5 +199,31 @@ export function PassPrices({ id = 'pass-prices' }: { id?: string }) {
         Prices include taxes. Nothing renews on its own.
       </p>
     </div>
+  )
+}
+
+const CARD_LINK =
+  'inline-flex min-h-11 w-full items-center justify-center rounded-full px-5 font-bold'
+
+/** On public pages: start free, or go to the billing page with the pass chosen. */
+function publicAction(product: Product | null, currency: Currency): ReactNode {
+  if (!product) {
+    return (
+      <Link
+        to="/try"
+        className={`${CARD_LINK} border border-border-strong text-ink hover:bg-surface-muted`}
+      >
+        Start free
+      </Link>
+    )
+  }
+  return (
+    <Link
+      to="/billing"
+      search={{ plan: product.id, currency }}
+      className={`${CARD_LINK} bg-accent-strong text-on-fill hover:bg-accent-strong-hover`}
+    >
+      Get {product.label}
+    </Link>
   )
 }

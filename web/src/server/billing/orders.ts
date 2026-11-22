@@ -1,6 +1,6 @@
 import { track } from '../analytics'
 import { randomBytes } from 'node:crypto'
-import { and, eq, isNull, lt, or } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm'
 import { getDb } from '../db/client'
 import type { Db } from '../db/client'
 import { paymentOrder } from '../db/schema'
@@ -75,7 +75,8 @@ async function grant(order: Order, deps: Deps): Promise<boolean> {
     await callEngine(`/internal/admin/pass/${order.userId}`, {
       userId: order.userId,
       method: 'PUT',
-      body: { plan: order.plan, days: order.days },
+      // Bought: the engine adds the days and never refuses them.
+      body: { plan: order.plan, days: order.days, paid: true },
       fetchFn: deps.fetchFn,
       env: deps.env,
     })
@@ -175,4 +176,68 @@ export async function fulfil(
     { db, fetchFn: deps.fetchFn, env: deps.env, mail: deps.mail },
   )
   return 'granted'
+}
+
+/** Remove an order that never reached Paystack. Only one still pending is removed. */
+export async function dropOrder(id: string, db: Db = getDb()): Promise<void> {
+  await db
+    .delete(paymentOrder)
+    .where(and(eq(paymentOrder.id, id), eq(paymentOrder.status, 'pending')))
+}
+
+/** A payment as the person sees it in their history. */
+export type PaymentRow = {
+  reference: string
+  product: string
+  days: number
+  amountMinor: number
+  discountMinor: number
+  currency: string
+  promoCode: string | null
+  status: 'granted' | 'paid' | 'pending' | 'failed'
+  createdAt: string
+  paidAt: string | null
+}
+
+// A started payment that never finished is noise after an hour.
+const PENDING_SHOWN_MS = 60 * 60 * 1000
+
+/** The person's own payments, newest first: finished ones, and any started in the last hour. */
+export async function ordersOf(
+  userId: string,
+  db: Db = getDb(),
+  now: Date = new Date(),
+): Promise<PaymentRow[]> {
+  const rows = await db
+    .select()
+    .from(paymentOrder)
+    .where(
+      and(
+        eq(paymentOrder.userId, userId),
+        or(
+          inArray(paymentOrder.status, ['granted', 'paid', 'failed']),
+          and(
+            eq(paymentOrder.status, 'pending'),
+            gt(
+              paymentOrder.createdAt,
+              new Date(now.getTime() - PENDING_SHOWN_MS),
+            ),
+          ),
+        ),
+      ),
+    )
+    .orderBy(desc(paymentOrder.createdAt))
+    .limit(24)
+  return rows.map((o) => ({
+    reference: o.reference,
+    product: o.product,
+    days: o.days,
+    amountMinor: o.amountMinor,
+    discountMinor: o.discountMinor,
+    currency: o.currency,
+    promoCode: o.promoCode,
+    status: o.status as PaymentRow['status'],
+    createdAt: o.createdAt.toISOString(),
+    paidAt: o.paidAt ? o.paidAt.toISOString() : null,
+  }))
 }

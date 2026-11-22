@@ -71,10 +71,13 @@ export function AuthForm({
   mode,
   google,
   googleError,
+  next: returnTo,
 }: {
   mode: Mode
   google: boolean
   googleError?: string
+  /** A page on this site to return to, already checked by the route. */
+  next?: string
 }) {
   const copy = COPY[mode]
   const navigate = useNavigate()
@@ -128,7 +131,11 @@ export function AuthForm({
           : await authClient.signIn.email({ email, password })
       if (error) return fail(serverMessage(error.code, mode))
       queryClient.clear()
-      await navigate({ to: mode === 'sign-up' ? '/onboarding' : LANDING_PATH })
+      if (returnTo) await navigate({ href: returnTo })
+      else
+        await navigate({
+          to: mode === 'sign-up' ? '/onboarding' : LANDING_PATH,
+        })
     } catch {
       fail({
         form: 'Could not reach the server. Check your connection and try again.',
@@ -145,8 +152,10 @@ export function AuthForm({
     try {
       const { error } = await authClient.signIn.social({
         provider: 'google',
-        callbackURL: LANDING_PATH,
-        errorCallbackURL: `/${mode}`,
+        callbackURL: returnTo ?? LANDING_PATH,
+        errorCallbackURL: returnTo
+          ? `/${mode}?next=${encodeURIComponent(returnTo)}`
+          : `/${mode}`,
       })
       // On success the browser is already leaving for Google, so keep the spinner.
       if (!error) return
@@ -324,7 +333,11 @@ export function AuthForm({
 
       <p className="text-[13px] leading-normal text-faint">
         {copy.switchText}{' '}
-        <Link to={copy.switchTo} className="font-bold text-accent-strong">
+        <Link
+          to={copy.switchTo}
+          search={returnTo ? { next: returnTo } : {}}
+          className="font-bold text-accent-strong"
+        >
           {copy.switchLink}
         </Link>
       </p>

@@ -284,7 +284,7 @@ export function KitStep({
               Go to your profile
             </Link>
           ) : copy.action === 'plans' ? (
-            <Link to="/settings" hash="plan" className={BTN_PRIMARY}>
+            <Link to="/billing" className={BTN_PRIMARY}>
               See the passes
             </Link>
           ) : copy.action === 'reload' ? (
@@ -1059,8 +1059,7 @@ function ExportSection({
           <p className="text-muted">{refusal.body}</p>
           {refusal.action === 'plans' ? (
             <Link
-              to="/settings"
-              hash="plan"
+              to="/billing"
               className="mt-2 inline-flex min-h-11 items-center font-bold text-accent-soft-ink underline"
             >
               See the passes

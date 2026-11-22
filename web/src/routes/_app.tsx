@@ -14,9 +14,12 @@ import { useSignOut } from '#/lib/use-sign-out'
 import { ThemeToggle } from '#/components/ThemeToggle'
 
 export const Route = createFileRoute('/_app')({
-  beforeLoad: async () => {
+  beforeLoad: async ({ location }) => {
     const session = await getSession()
-    if (!session) throw redirect({ to: '/sign-in' })
+    // Come back to the page that was asked for, such as a pass picked on Pricing.
+    if (!session) {
+      throw redirect({ to: '/sign-in', search: { next: location.href } })
+    }
     return { user: session.user }
   },
   component: AppShell,

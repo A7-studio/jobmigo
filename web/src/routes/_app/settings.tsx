@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { ApplicationDetailsCard } from '#/components/ApplicationDetailsCard'
-import { BuyPass } from '#/components/BuyPass'
 import { EmailPrefsCard } from '#/components/EmailPrefsCard'
 import { ExtensionCard } from '#/components/ExtensionCard'
 import { InviteCard } from '#/components/InviteCard'
@@ -170,7 +169,17 @@ function Settings() {
         </Link>
       </section>
 
-      <BuyPass />
+      <section aria-labelledby="plan" className={CARD}>
+        <h2 id="plan" className="font-display text-lg font-bold text-ink">
+          Plan and billing
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          See your plan, buy or add days to a pass, and find your payments.
+        </p>
+        <Link to="/billing" className={`${BTN_PRIMARY} mt-3`}>
+          Open plan and billing
+        </Link>
+      </section>
 
       {guest ? null : <InviteCard />}
 

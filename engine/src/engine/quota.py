@@ -151,6 +151,9 @@ class GrantIn(BaseModel):
     plan: Literal["free", "week", "pro"]
     # How long the pass lasts from now, or from its end when it is still running.
     days: int = Field(default=30, ge=1, le=400)
+    # A bought pass: its days always add to the end of a running one, at the bigger of
+    # the two plans, so money paid is never refused. Staff grants leave this off.
+    paid: bool = False
 
 
 def plan_rank(plan: str) -> int:
@@ -187,30 +190,38 @@ async def grant_pass(
             and plan_rank(row.plan) > 0
             and (row.until is None or row.until > moment)
         )
-        if running and row is not None and plan_rank(grant.plan) < plan_rank(row.plan):
-            raise ApiError(
-                409,
-                "pass_running",
-                f"They are on a {row.plan} pass that is still running. End it first "
-                "if you want to give them a smaller one.",
-            )
+        plan: str = grant.plan
+        if running and row is not None and plan_rank(plan) < plan_rank(row.plan):
+            if not grant.paid:
+                raise ApiError(
+                    409,
+                    "pass_running",
+                    f"They are on a {row.plan} pass that is still running. End it "
+                    "first if you want to give them a smaller one.",
+                )
+            plan = row.plan  # a smaller pass bought adds its days to the bigger one
+        same = running and row is not None and row.plan == plan
         start = moment
-        if running and row is not None and row.plan == grant.plan and row.until:
+        # Same plan extends; a bought upgrade keeps the days that were left.
+        if (
+            running
+            and row is not None
+            and row.until is not None
+            and (same or grant.paid)
+        ):
             start = row.until
         until = start + timedelta(days=grant.days)
         if row is None:
             session.add(
-                Entitlement(
-                    user_id=user_id, plan=grant.plan, until=until, updated_at=moment
-                )
+                Entitlement(user_id=user_id, plan=plan, until=until, updated_at=moment)
             )
         else:
-            row.plan = grant.plan
+            row.plan = plan
             row.until = until
-            # The same pass extended keeps its start; a different one starts now.
-            if not (running and row.plan == grant.plan and start != moment):
+            # The same pass extended keeps its allowance period; a new plan starts now.
+            if not same:
                 row.updated_at = moment
-    return PassOut(plan=grant.plan, until=until)
+    return PassOut(plan=plan, until=until)
 
 
 class UsageItem(_Camel):

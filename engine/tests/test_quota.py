@@ -201,6 +201,32 @@ async def test_a_smaller_pass_never_replaces_one_that_is_still_running(
     assert upgraded.plan == "pro"
 
 
+async def test_a_bought_pass_is_never_refused_and_keeps_the_days_left(
+    database: Database,
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    # On a 30-day pass, buying 7 days adds 7 days to it, still on pro.
+    await quota.grant_pass(database, USER, quota.GrantIn(plan="pro", days=30), now=now)
+    smaller = await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="week", days=7, paid=True), now=now
+    )
+    assert smaller.plan == "pro"
+    assert smaller.until == now + timedelta(days=37)
+    # On a 7-day pass, buying 30 days upgrades now and keeps the week's days left.
+    await quota.grant_pass(database, OTHER, quota.GrantIn(plan="week", days=7), now=now)
+    later = now + timedelta(days=2)
+    upgraded = await quota.grant_pass(
+        database, OTHER, quota.GrantIn(plan="pro", days=30, paid=True), now=later
+    )
+    assert upgraded.plan == "pro"
+    assert upgraded.until == now + timedelta(days=37)
+    async with AsyncSession(database.engine) as session:
+        # The bigger allowance starts on the day of the upgrade.
+        assert await quota.period_start(session, OTHER, later) == later
+
+
 async def test_requests_at_the_same_time_cannot_all_use_the_last_of_the_allowance(
     db_url: str, database: Database
 ) -> None:

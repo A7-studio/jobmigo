@@ -43,7 +43,9 @@ export function Stepper() {
           key={label}
           aria-current={index === 0 ? 'step' : undefined}
           className={`flex items-center gap-2.5 rounded-full px-3.5 py-2 text-[13px] font-bold ${
-            index === 0 ? 'bg-accent-strong text-on-fill' : 'bg-border text-muted'
+            index === 0
+              ? 'bg-accent-strong text-on-fill'
+              : 'bg-border text-muted'
           }`}
         >
           <span className="font-extrabold">{index + 1}</span>
@@ -85,7 +87,7 @@ export function Problem({
       {(children || title === QUOTA_TITLE) && (
         <div className="flex flex-wrap gap-2.5 pt-1">
           {title === QUOTA_TITLE ? (
-            <Link to="/settings" hash="plan" className={BTN_PRIMARY}>
+            <Link to="/billing" className={BTN_PRIMARY}>
               See the passes
             </Link>
           ) : null}

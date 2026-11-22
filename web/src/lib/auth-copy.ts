@@ -19,3 +19,17 @@ export function greetingName(full: string | null | undefined): string | null {
   if (name.includes('@')) return name.split('@')[0] ?? null
   return name.split(/\s+/)[0] ?? null
 }
+
+/**
+ * A page on this site to return to after signing in, or undefined. Only a plain path is
+ * accepted, so a crafted link cannot send someone to another site.
+ */
+export function safeNext(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || raw.length > 300) return undefined
+  if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) {
+    return undefined
+  }
+  // Line breaks and other control characters have no place in an address.
+  if ([...raw].some((c) => c.charCodeAt(0) < 32)) return undefined
+  return raw
+}

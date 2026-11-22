@@ -40,6 +40,7 @@ import { Route as AppAdminPassesRouteImport } from './routes/_app/admin.passes'
 import { Route as AppAdminPeopleRouteImport } from './routes/_app/admin.people'
 import { Route as AppAdminSupportRouteImport } from './routes/_app/admin.support'
 import { Route as AppAdminTelegramRouteImport } from './routes/_app/admin.telegram'
+import { Route as AppBillingIndexRouteImport } from './routes/_app/billing.index'
 import { Route as AppBillingReturnRouteImport } from './routes/_app/billing.return'
 import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
 import { Route as ApiAccountIndexRouteImport } from './routes/api/account/index'
@@ -55,6 +56,7 @@ import { Route as ApiAdminTicketsRouteImport } from './routes/api/admin/tickets'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBillingCheckoutRouteImport } from './routes/api/billing/checkout'
 import { Route as ApiBillingConfirmRouteImport } from './routes/api/billing/confirm'
+import { Route as ApiBillingOrdersRouteImport } from './routes/api/billing/orders'
 import { Route as ApiBillingPromoRouteImport } from './routes/api/billing/promo'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
@@ -265,6 +267,11 @@ const AppAdminTelegramRoute = AppAdminTelegramRouteImport.update({
   path: '/admin/telegram',
   getParentRoute: () => AppRoute,
 } as any)
+const AppBillingIndexRoute = AppBillingIndexRouteImport.update({
+  id: '/billing/',
+  path: '/billing/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppBillingReturnRoute = AppBillingReturnRouteImport.update({
   id: '/billing/return',
   path: '/billing/return',
@@ -338,6 +345,11 @@ const ApiBillingCheckoutRoute = ApiBillingCheckoutRouteImport.update({
 const ApiBillingConfirmRoute = ApiBillingConfirmRouteImport.update({
   id: '/api/billing/confirm',
   path: '/api/billing/confirm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingOrdersRoute = ApiBillingOrdersRouteImport.update({
+  id: '/api/billing/orders',
+  path: '/api/billing/orders',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBillingPromoRoute = ApiBillingPromoRouteImport.update({
@@ -670,6 +682,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
@@ -687,6 +700,7 @@ export interface FileRoutesByFullPath {
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/referral/claim': typeof ApiReferralClaimRoute
+  '/billing/': typeof AppBillingIndexRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
@@ -772,6 +786,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
@@ -789,6 +804,7 @@ export interface FileRoutesByTo {
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/referral/claim': typeof ApiReferralClaimRoute
+  '/billing': typeof AppBillingIndexRoute
   '/api/account': typeof ApiAccountIndexRoute
   '/api/cv': typeof ApiCvIndexRoute
   '/api/discovery': typeof ApiDiscoveryIndexRoute
@@ -876,6 +892,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/billing/checkout': typeof ApiBillingCheckoutRoute
   '/api/billing/confirm': typeof ApiBillingConfirmRoute
+  '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
@@ -893,6 +910,7 @@ export interface FileRoutesById {
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/referral/claim': typeof ApiReferralClaimRoute
+  '/_app/billing/': typeof AppBillingIndexRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
   '/api/discovery/': typeof ApiDiscoveryIndexRoute
@@ -980,6 +998,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
+    | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
     | '/api/discovery/run'
@@ -997,6 +1016,7 @@ export interface FileRouteTypes {
     | '/api/profile/confirm-all'
     | '/api/profile/details'
     | '/api/referral/claim'
+    | '/billing/'
     | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
@@ -1082,6 +1102,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
+    | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
     | '/api/discovery/run'
@@ -1099,6 +1120,7 @@ export interface FileRouteTypes {
     | '/api/profile/confirm-all'
     | '/api/profile/details'
     | '/api/referral/claim'
+    | '/billing'
     | '/api/account'
     | '/api/cv'
     | '/api/discovery'
@@ -1185,6 +1207,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/billing/checkout'
     | '/api/billing/confirm'
+    | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
     | '/api/discovery/run'
@@ -1202,6 +1225,7 @@ export interface FileRouteTypes {
     | '/api/profile/confirm-all'
     | '/api/profile/details'
     | '/api/referral/claim'
+    | '/_app/billing/'
     | '/api/account/'
     | '/api/cv/'
     | '/api/discovery/'
@@ -1275,6 +1299,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBillingCheckoutRoute: typeof ApiBillingCheckoutRoute
   ApiBillingConfirmRoute: typeof ApiBillingConfirmRoute
+  ApiBillingOrdersRoute: typeof ApiBillingOrdersRoute
   ApiBillingPromoRoute: typeof ApiBillingPromoRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
@@ -1552,6 +1577,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminTelegramRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/billing/': {
+      id: '/_app/billing/'
+      path: '/billing'
+      fullPath: '/billing/'
+      preLoaderRoute: typeof AppBillingIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/billing/return': {
       id: '/_app/billing/return'
       path: '/billing/return'
@@ -1655,6 +1687,13 @@ declare module '@tanstack/react-router' {
       path: '/api/billing/confirm'
       fullPath: '/api/billing/confirm'
       preLoaderRoute: typeof ApiBillingConfirmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing/orders': {
+      id: '/api/billing/orders'
+      path: '/api/billing/orders'
+      fullPath: '/api/billing/orders'
+      preLoaderRoute: typeof ApiBillingOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/billing/promo': {
@@ -2060,6 +2099,7 @@ interface AppRouteChildren {
   AppAdminTelegramRoute: typeof AppAdminTelegramRoute
   AppBillingReturnRoute: typeof AppBillingReturnRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
+  AppBillingIndexRoute: typeof AppBillingIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -2077,6 +2117,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminTelegramRoute: AppAdminTelegramRoute,
   AppBillingReturnRoute: AppBillingReturnRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
+  AppBillingIndexRoute: AppBillingIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -2113,6 +2154,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBillingCheckoutRoute: ApiBillingCheckoutRoute,
   ApiBillingConfirmRoute: ApiBillingConfirmRoute,
+  ApiBillingOrdersRoute: ApiBillingOrdersRoute,
   ApiBillingPromoRoute: ApiBillingPromoRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,

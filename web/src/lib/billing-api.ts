@@ -50,3 +50,34 @@ export type PaymentStatus =
 /** Ask whether a payment has gone through, and give the pass if it has. */
 export const confirmPayment = (reference: string) =>
   post<{ status: PaymentStatus }>('/api/billing/confirm', { reference })
+
+export type PaymentRow = {
+  reference: string
+  product: string
+  days: number
+  amountMinor: number
+  discountMinor: number
+  currency: string
+  promoCode: string | null
+  status: 'granted' | 'paid' | 'pending' | 'failed'
+  createdAt: string
+  paidAt: string | null
+}
+
+/** The person's own payments, newest first. */
+export async function listOrders(): Promise<Result<{ orders: PaymentRow[] }>> {
+  try {
+    const response = await fetch('/api/billing/orders', {
+      credentials: 'same-origin',
+    })
+    if (!response.ok) {
+      return { ok: false, code: 'unexpected', message: 'Request failed.' }
+    }
+    return {
+      ok: true,
+      data: (await response.json()) as { orders: PaymentRow[] },
+    }
+  } catch {
+    return { ok: false, code: 'network', message: 'Network error.' }
+  }
+}

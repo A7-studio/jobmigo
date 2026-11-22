@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { googleMessage, greetingName } from '#/lib/auth-copy'
+import { googleMessage, greetingName, safeNext } from '#/lib/auth-copy'
 
 describe('googleMessage', () => {
   it('says nothing without an error', () => {
@@ -27,5 +27,26 @@ describe('greetingName', () => {
     expect(greetingName('Anonymous')).toBeNull()
     expect(greetingName('  ')).toBeNull()
     expect(greetingName(null)).toBeNull()
+  })
+})
+
+describe('safeNext', () => {
+  it('keeps a path on this site', () => {
+    expect(safeNext('/billing?plan=pro30&currency=KES')).toBe(
+      '/billing?plan=pro30&currency=KES',
+    )
+  })
+  it('refuses anything that could leave the site', () => {
+    for (const bad of [
+      'https://evil.test',
+      '//evil.test',
+      '/\\evil.test',
+      'billing',
+      '/x\nLocation: https://evil.test',
+      42,
+      undefined,
+    ]) {
+      expect(safeNext(bad)).toBeUndefined()
+    }
   })
 })

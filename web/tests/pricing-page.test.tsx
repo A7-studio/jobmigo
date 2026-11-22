@@ -5,7 +5,8 @@ import { PassPrices } from '#/components/PassPrices'
 
 describe('pricing page content', () => {
   it('shows the free plan and every pass in shillings first', () => {
-    const html = renderToStaticMarkup(<PassPrices />)
+    // The card buttons are router links; the text is what this checks.
+    const html = renderToStaticMarkup(<PassPrices action={() => null} />)
     for (const text of [
       'Free',
       '7 days',
