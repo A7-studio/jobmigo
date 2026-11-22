@@ -869,3 +869,45 @@ class AutofillEvent(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class WhatsappContact(Base):
+    """A person's WhatsApp number for job alerts, and whether they agreed to them.
+
+    One row per person. `pending` until they type back the code we sent, then
+    `verified`; `stopped` when they opt out (the number is kept so they can turn it
+    back on). A number can be verified on one account only.
+    """
+
+    __tablename__ = "whatsapp_contact"
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('pending', 'verified', 'stopped')",
+            name="whatsapp_contact_status_check",
+        ),
+        Index(
+            "whatsapp_contact_phone_verified_idx",
+            "phone",
+            unique=True,
+            postgresql_where=text("status <> 'pending'"),
+        ),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    phone: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(Text, server_default=text("'pending'"))
+    code_hash: Mapped[str | None] = mapped_column(Text)
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    # Codes sent in the current 24 hours, so the number cannot be spammed.
+    sends: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    sends_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
