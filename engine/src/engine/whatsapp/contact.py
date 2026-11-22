@@ -25,6 +25,7 @@ from engine.db import Database
 from engine.errors import ApiError
 from engine.models import WhatsappContact, WhatsappMessage
 from engine.quota import plan_of
+from engine.whatsapp.allowance import AlertUsage, usage_in
 
 CODE_LIFETIME = timedelta(minutes=10)
 RESEND_AFTER = timedelta(seconds=60)
@@ -78,8 +79,9 @@ class WhatsappState(BaseModel):
     status: Status
     # The number with its middle hidden, so a shared screen does not give it away.
     phone_hint: str | None = None
-    # Whether this person's plan includes alerts.
+    # Whether this person's plan includes alerts, and how many are left this period.
     included: bool
+    alerts: AlertUsage
 
 
 def hint(phone: str) -> str:
@@ -94,20 +96,29 @@ def _bad(status: int, code: str, message: str) -> ApiError:
     return ApiError(status, code, message)
 
 
-def _state(row: WhatsappContact | None, included: bool) -> WhatsappState:
+async def _state(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    row: WhatsappContact | None,
+    now: datetime | None = None,
+) -> WhatsappState:
+    alerts = await usage_in(session, user_id, now)
+    included = alerts.limit > 0
     if row is None:
-        return WhatsappState(status="none", included=included)
+        return WhatsappState(status="none", included=included, alerts=alerts)
     return WhatsappState(
         status=row.status,
         phone_hint=hint(row.phone),
         included=included,
+        alerts=alerts,
     )
 
 
 async def state(database: Database, user_id: uuid.UUID) -> WhatsappState:
     async with AsyncSession(database.engine) as session:
-        included = await plan_of(session, user_id) != "free"
-        return _state(await session.get(WhatsappContact, user_id), included)
+        return await _state(
+            session, user_id, await session.get(WhatsappContact, user_id)
+        )
 
 
 async def start(
@@ -130,7 +141,7 @@ async def start(
         ):
             # Already confirmed: nothing to send. A stopped number is turned back on
             # with `resume`.
-            return _state(row, True)
+            return await _state(session, user_id, row, moment)
         taken = await session.scalar(
             select(WhatsappContact.user_id).where(
                 WhatsappContact.phone == number.phone,
@@ -184,7 +195,7 @@ async def start(
             raise _bad(
                 409, "phone_in_use", "That number is already used by an account."
             ) from error
-        return _state(row, True)
+        return await _state(session, user_id, row, moment)
 
 
 async def confirm(
@@ -218,8 +229,7 @@ async def confirm(
             row.attempts = 0
             row.verified_at = moment
             row.updated_at = moment
-            included = await plan_of(session, user_id, moment) != "free"
-            return _state(row, included)
+            return await _state(session, user_id, row, moment)
     # Raised after the commit, so a wrong try is still counted.
     raise failure or _bad(500, "internal_error", "Something went wrong.")
 
@@ -232,13 +242,12 @@ async def stop(
     async with AsyncSession(database.engine) as session, session.begin():
         row = await session.get(WhatsappContact, user_id, with_for_update=True)
         if row is None:
-            return WhatsappState(status="none", included=False)
+            return await _state(session, user_id, None, moment)
         if row.status == "verified":
             row.status = "stopped"
             row.stopped_at = moment
             row.updated_at = moment
-        included = await plan_of(session, user_id, moment) != "free"
-        return _state(row, included)
+        return await _state(session, user_id, row, moment)
 
 
 async def resume(
@@ -255,7 +264,7 @@ async def resume(
         row.status = "verified"
         row.stopped_at = None
         row.updated_at = moment
-        return _state(row, True)
+        return await _state(session, user_id, row, moment)
 
 
 async def remove(database: Database, user_id: uuid.UUID) -> WhatsappState:
@@ -264,5 +273,4 @@ async def remove(database: Database, user_id: uuid.UUID) -> WhatsappState:
         row = await session.get(WhatsappContact, user_id, with_for_update=True)
         if row is not None:
             await session.delete(row)
-        included = await plan_of(session, user_id) != "free"
-        return WhatsappState(status="none", included=included)
+        return await _state(session, user_id, None)

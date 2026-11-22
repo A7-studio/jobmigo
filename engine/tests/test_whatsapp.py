@@ -231,7 +231,12 @@ async def test_routes_work_end_to_end_with_a_sender(app: FastAPI) -> None:
     )
     async with http(app) as client:
         r = await client.get("/internal/whatsapp", headers=auth(USER_A))
-        assert r.json() == {"status": "none", "phoneHint": None, "included": True}
+        assert r.json() == {
+            "status": "none",
+            "phoneHint": None,
+            "included": True,
+            "alerts": {"plan": "week", "used": 0, "limit": 10, "left": 10},
+        }
         r = await client.post(
             "/internal/whatsapp/number",
             json={"phone": "+254712345678"},
