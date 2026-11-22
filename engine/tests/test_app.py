@@ -182,3 +182,23 @@ def test_a_bad_log_level_names_the_variable() -> None:
         load_settings(env)
     assert "loud" not in str(caught.value)
     assert load_settings({**env, "LOG_LEVEL": "debug"}).log_level == "DEBUG"
+
+
+def test_blank_optional_keys_count_as_unset() -> None:
+    # Docker Compose passes a variable missing from .env.production as "".
+    settings = load_settings(
+        {
+            "ENGINE_TOKEN": TOKEN,
+            "DATABASE_URL": "postgresql://u:p@h/db",
+            "SERPAPI_API_KEY": "",
+            "RELIEFWEB_APPNAME": "  ",
+            "HUNTER_API_KEY": "",
+            "SENTRY_DSN": "",
+            "DISCOVERY_SCHEDULER": "true",
+        }
+    )
+    assert settings.serpapi_api_key is None
+    assert settings.reliefweb_appname is None
+    assert settings.hunter_api_key is None
+    assert settings.sentry_dsn is None
+    assert settings.discovery_scheduler is True

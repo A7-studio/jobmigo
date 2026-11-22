@@ -23,7 +23,7 @@ free tiers to start, object storage a few cents.
 
 ## 1. Buy the domain
 
-1. Cloudflare dashboard, Domain Registration, Register Domains, search `jobmigo.com`
+1. Cloudflare dashboard, Domain Registration, Register Domains, search `usejobmigo.com`
    and buy it. Cloudflare charges wholesale price and puts DNS on Cloudflare
    automatically. (Another registrar works too: then add the domain to Cloudflare and
    change the nameservers.)
@@ -90,17 +90,17 @@ free tiers to start, object storage a few cents.
 
 ## 5. Email: Resend and your contact address
 
-1. Create a Resend account (resend.com), Domains, Add domain `jobmigo.com`. Resend
+1. Create a Resend account (resend.com), Domains, Add domain `usejobmigo.com`. Resend
    shows the DNS records (SPF, DKIM, and optionally DMARC). Add each in Cloudflare DNS
    exactly as shown, with **DNS only**. Click Verify in Resend. (**Verify** the record
    names in Resend; they differ by region.)
 2. Add a DMARC record if Resend did not: type `TXT`, name `_dmarc`, value
-   `v=DMARC1; p=none; rua=mailto:hello@jobmigo.com` (tighten to `quarantine` after a
+   `v=DMARC1; p=none; rua=mailto:hello@usejobmigo.com` (tighten to `quarantine` after a
    few weeks of clean sending).
 3. API Keys, Create API key with sending access. Keep it for step 8. Sender address:
-   `Jobmigo <hello@jobmigo.com>`.
+   `Jobmigo <hello@usejobmigo.com>`.
 4. Cloudflare dashboard, Email, Email Routing, enable it for the domain and create
-   `hello@jobmigo.com` forwarding to your Gmail (Cloudflare asks you to verify the
+   `hello@usejobmigo.com` forwarding to your Gmail (Cloudflare asks you to verify the
    destination address). This is also the `CONTACT_EMAIL` shown on the site.
 
 ## 6. Backup storage and keys
@@ -140,11 +140,17 @@ openssl rand -hex 32    # once more: ENGINE_TOKEN, the secret the web app and th
 nano .env.production
 ```
 
-Fill in: `SITE_ADDRESS=jobmigo.com`, `BETTER_AUTH_URL` and `PUBLIC_URL` as
-`https://jobmigo.com`, the three secrets (including `ENGINE_TOKEN`, at least 32
+Fill in: `SITE_ADDRESS=usejobmigo.com`, `BETTER_AUTH_URL` and `PUBLIC_URL` as
+`https://usejobmigo.com`, the three secrets (including `ENGINE_TOKEN`, at least 32
 characters; `deploy.sh` refuses to run without it), `RESEND_API_KEY`, `MAIL_FROM`,
 `CONTACT_EMAIL`, `BACKUP_REMOTE=r2:jobmigo-backups`, `AGE_RECIPIENT=age1...`. Leave
 `TRUST_PROXY_HEADERS=false` and `CLOUDFLARE_ONLY=false` for now.
+
+Also set `PAYSTACK_SECRET_KEY` (live key) and the AI model and key lines. The rest of
+the file is optional: Google sign-in, faster AI for passes, SerpApi, ReliefWeb, Hunter,
+Sentry and PostHog. The web container reads the whole file; the engine only gets the
+variables listed under `engine:` in `deploy/docker-compose.prod.yml`, so a new engine
+setting must be added there too.
 
 ## 8. First deploy
 
@@ -165,7 +171,7 @@ docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.y
 
 ## 9. Turn on the Cloudflare proxy
 
-1. Check `https://jobmigo.com` loads over HTTPS (Caddy fetched a certificate).
+1. Check `https://usejobmigo.com` loads over HTTPS (Caddy fetched a certificate).
 2. In Cloudflare DNS switch the `@` and `www` records to **Proxied** (orange cloud).
 3. SSL/TLS, Overview: set the mode to **Full (strict)**.
 4. Check the site still loads. Then lock the origin so only Cloudflare can reach it:
@@ -244,11 +250,11 @@ Tick each one on the real server before posting on LinkedIn.
 
 | Check | How | Expected |
 |---|---|---|
-| HTTPS and certificate | open `https://jobmigo.com` | padlock, no warning |
-| Redirect from http | `curl -sI http://jobmigo.com` | redirects to https |
-| Security headers | `curl -sI https://jobmigo.com` | HSTS, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy |
-| Direct-to-origin blocked | `curl -sk https://SERVER_IP -H 'Host: jobmigo.com'` | 403 (after step 9.4) |
-| Health | `curl https://jobmigo.com/healthz` and `/readyz` | `{"status":"ok"}` |
+| HTTPS and certificate | open `https://usejobmigo.com` | padlock, no warning |
+| Redirect from http | `curl -sI http://usejobmigo.com` | redirects to https |
+| Security headers | `curl -sI https://usejobmigo.com` | HSTS, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy |
+| Direct-to-origin blocked | `curl -sk https://SERVER_IP -H 'Host: usejobmigo.com'` | 403 (after step 9.4) |
+| Health | `curl https://usejobmigo.com/healthz` and `/readyz` | `{"status":"ok"}` |
 | Share card | paste the URL into LinkedIn Post Inspector (linkedin.com/post-inspector) | title, description and the 1200 by 630 image |
 | Waitlist join | join with an address you own | success message |
 | Confirmation email | check inbox and spam | arrives from `MAIL_FROM`, link opens the confirm page |
@@ -261,7 +267,7 @@ Tick each one on the real server before posting on LinkedIn.
 ## 12. Uptime monitoring
 
 Create a free monitor (UptimeRobot or Better Stack; **verify** current free limits)
-for `https://jobmigo.com/healthz` every 5 minutes with email alerts to you.
+for `https://usejobmigo.com/healthz` every 5 minutes with email alerts to you.
 
 ## 13. Everyday operations
 

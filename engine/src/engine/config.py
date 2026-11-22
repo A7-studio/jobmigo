@@ -38,6 +38,20 @@ class Settings(BaseModel):
     sentry_dsn: str | None = Field(default=None, repr=False)
     environment: str = "local"
 
+    @field_validator(
+        "serpapi_api_key",
+        "reliefweb_appname",
+        "hunter_api_key",
+        "sentry_dsn",
+        mode="before",
+    )
+    @classmethod
+    def _blank_is_unset(cls, value: object) -> object:
+        # Docker passes an unset variable as "", which means "not configured".
+        if isinstance(value, str) and not value.strip():
+            return None
+        return value
+
     @field_validator("log_level", mode="before")
     @classmethod
     def _upper(cls, value: object) -> object:

@@ -1,5 +1,5 @@
 # Caddy terminates HTTPS and proxies to the app. SITE_ADDRESS is the domain
-# (e.g. jobmigo.com); use :80 for local testing. Variables come from .env.production.
+# (e.g. usejobmigo.com); use :80 for local testing. Variables come from .env.production.
 import /etc/caddy/cloudflare-ips.caddy
 
 {$SITE_ADDRESS} {
