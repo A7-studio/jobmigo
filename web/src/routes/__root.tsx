@@ -10,6 +10,7 @@ import { TanStackDevtools } from '@tanstack/react-devtools'
 import { BrowserAlerts } from '#/components/BrowserAlerts'
 import { InviteRef } from '#/components/InviteRef'
 import { THEME_SCRIPT } from '#/lib/theme'
+import { NavProgress } from '#/components/RouteStatus'
 import appCss from '../styles.css?url'
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -56,6 +57,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <HeadContent />
       </head>
       <body>
+        <NavProgress />
         {children}
         <BrowserAlerts />
         <InviteRef />

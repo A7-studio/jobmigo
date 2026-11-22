@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { LANDING_PATH } from '#/lib/app-nav'
 import { authClient } from '#/lib/auth-client'
 import { AuthShell } from './AuthShell'
+import { Spinner } from './Spinner'
+import { googleMessage } from '#/lib/auth-copy'
 
 type Mode = 'sign-in' | 'sign-up'
 type Errors = {
@@ -65,12 +67,24 @@ function serverMessage(code: string | undefined, mode: Mode): Errors {
   }
 }
 
-export function AuthForm({ mode, google }: { mode: Mode; google: boolean }) {
+export function AuthForm({
+  mode,
+  google,
+  googleError,
+}: {
+  mode: Mode
+  google: boolean
+  googleError?: string
+}) {
   const copy = COPY[mode]
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [errors, setErrors] = useState<Errors>({})
+  const [errors, setErrors] = useState<Errors>(() => {
+    const form = googleMessage(googleError)
+    return form ? { form } : {}
+  })
   const [busy, setBusy] = useState(false)
+  const [googleBusy, setGoogleBusy] = useState(false)
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
   const passwordRef = useRef<HTMLInputElement>(null)
@@ -125,12 +139,25 @@ export function AuthForm({ mode, google }: { mode: Mode; google: boolean }) {
   }
 
   async function onGoogle() {
+    setErrors({})
     setBusy(true)
-    await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: LANDING_PATH,
-    })
+    setGoogleBusy(true)
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: LANDING_PATH,
+        errorCallbackURL: `/${mode}`,
+      })
+      // On success the browser is already leaving for Google, so keep the spinner.
+      if (!error) return
+      fail({ form: googleMessage('failed') })
+    } catch {
+      fail({
+        form: 'Could not reach the server. Check your connection and try again.',
+      })
+    }
     setBusy(false)
+    setGoogleBusy(false)
   }
 
   return (
@@ -160,10 +187,17 @@ export function AuthForm({ mode, google }: { mode: Mode; google: boolean }) {
             disabled={busy}
             className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-border-strong bg-surface px-5 text-[15px] font-bold text-ink hover:bg-surface-muted disabled:opacity-70"
           >
-            <span aria-hidden="true" className="font-display text-lg font-bold">
-              G
-            </span>
-            {copy.google}
+            {googleBusy ? (
+              <Spinner />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="font-display text-lg font-bold"
+              >
+                G
+              </span>
+            )}
+            {googleBusy ? 'Opening Google…' : copy.google}
           </button>
           <div className="flex items-center gap-3 text-[13px] text-faint">
             <span className="h-px flex-1 bg-border" />

@@ -18,13 +18,8 @@ export const Route = createFileRoute('/_app/settings')({
 
 const CARD = 'rounded-2xl border border-border bg-surface p-5'
 
-/** What is not part of this version. Nothing here is switched on, so nothing is a button. */
-const LATER = [
-  { title: 'Invoices and receipts', body: 'A record of what you paid.' },
-  { title: 'Telegram', body: 'Daily digest and alerts in Telegram.' },
-]
-
 function Settings() {
+  const { user } = Route.useRouteContext()
   const me = useMe()
   const navigate = useNavigate()
   const signOut = useSignOut()
@@ -68,6 +63,7 @@ function Settings() {
   }
 
   const name = result.me.displayName ?? result.me.email
+  const guest = user.isAnonymous === true
 
   return (
     <div className="mx-auto flex w-full max-w-[720px] flex-col gap-6">
@@ -78,37 +74,60 @@ function Settings() {
         <p className="mt-1.5 text-sm text-faint">Your account.</p>
       </header>
 
-      <section aria-labelledby="account" className={CARD}>
-        <h2 id="account" className="font-display text-lg font-bold text-ink">
-          Account
-        </h2>
-        <dl className="mt-3 flex flex-col gap-3">
-          <div>
-            <dt className="text-xs font-bold text-faint">Name</dt>
-            <dd className="break-words text-[15px] text-ink">{name}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-bold text-faint">Email</dt>
-            <dd className="break-words text-[15px] text-ink">
-              {result.me.email}
-            </dd>
-          </div>
-        </dl>
-      </section>
+      {guest ? (
+        <section aria-labelledby="account" className={CARD}>
+          <h2 id="account" className="font-display text-lg font-bold text-ink">
+            You are using Jobmigo as a guest
+          </h2>
+          <p className="mt-1 text-sm text-muted">
+            Your CV and jobs are kept for a day. Create a free account to keep
+            them, get your CV and letter, and have jobs found for you each day.
+          </p>
+          <Link to="/sign-up" className={`${BTN_PRIMARY} mt-3`}>
+            Create a free account
+          </Link>
+        </section>
+      ) : (
+        <>
+          <section aria-labelledby="account" className={CARD}>
+            <h2
+              id="account"
+              className="font-display text-lg font-bold text-ink"
+            >
+              Account
+            </h2>
+            <dl className="mt-3 flex flex-col gap-3">
+              <div>
+                <dt className="text-xs font-bold text-faint">Name</dt>
+                <dd className="break-words text-[15px] text-ink">{name}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-bold text-faint">Email</dt>
+                <dd className="break-words text-[15px] text-ink">
+                  {result.me.email}
+                </dd>
+              </div>
+            </dl>
+          </section>
 
-      <section aria-labelledby="session" className={CARD}>
-        <h2 id="session" className="font-display text-lg font-bold text-ink">
-          Sign out
-        </h2>
-        <p className="mt-1 text-sm text-muted">Signed in as {name}.</p>
-        <button
-          type="button"
-          className={`${BTN} mt-3`}
-          onClick={() => void signOut()}
-        >
-          Sign out
-        </button>
-      </section>
+          <section aria-labelledby="session" className={CARD}>
+            <h2
+              id="session"
+              className="font-display text-lg font-bold text-ink"
+            >
+              Sign out
+            </h2>
+            <p className="mt-1 text-sm text-muted">Signed in as {name}.</p>
+            <button
+              type="button"
+              className={`${BTN} mt-3`}
+              onClick={() => void signOut()}
+            >
+              Sign out
+            </button>
+          </section>
+        </>
+      )}
 
       {result.me.staff?.permissions.includes('overview.read') ? (
         <section aria-labelledby="staff" className={CARD}>
@@ -153,42 +172,20 @@ function Settings() {
 
       <BuyPass />
 
-      <InviteCard />
+      {guest ? null : <InviteCard />}
 
       <UsageCard />
 
       <ApplicationDetailsCard />
 
-      <EmailPrefsCard />
-
-      <ExtensionCard />
+      {guest ? null : (
+        <>
+          <EmailPrefsCard />
+          <ExtensionCard />
+        </>
+      )}
 
       <YourData />
-
-      <section aria-labelledby="later" className={CARD}>
-        <h2 id="later" className="font-display text-lg font-bold text-ink">
-          Later
-        </h2>
-        <p className="mt-1 text-sm text-muted">
-          Not part of this version. Nothing here is switched on.
-        </p>
-        <ul className="mt-3 flex flex-col">
-          {LATER.map((item) => (
-            <li
-              key={item.title}
-              className="flex items-center justify-between gap-3 border-t border-surface-sunken py-3 first:border-t-0"
-            >
-              <div className="min-w-0">
-                <p className="text-[15px] font-bold text-ink">{item.title}</p>
-                <p className="text-[13px] text-muted">{item.body}</p>
-              </div>
-              <span className="shrink-0 rounded-full bg-neutral-bg px-2.5 py-1 text-xs font-bold text-neutral-ink">
-                Later
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
     </div>
   )
 }

@@ -48,8 +48,9 @@ export function TodayQueue() {
           role="status"
           className="rounded-2xl bg-good-bg p-4 text-sm font-semibold text-good-ink"
         >
-          All set. We are searching now. Jobs that fit will appear below in a
-          minute.
+          {guest === true
+            ? 'Saved. Next, add your CV, then paste a job link to see how well you fit.'
+            : 'All set. We are searching now. Jobs that fit will appear below in a minute.'}
         </p>
       ) : null}
       {/* A guest has no daily list, so pasting a link is their main thing to do. */}

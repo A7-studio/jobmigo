@@ -15,6 +15,7 @@ import {
 } from '#/lib/setup-view'
 import type { Currency, SetupForm } from '#/lib/setup-view'
 import { createTrack, listTracks, patchPreferences } from '#/lib/tracks-api'
+import { Spinner } from '#/components/Spinner'
 import type { WorkMode } from '#/lib/tracks-view'
 
 const FIELD =
@@ -147,8 +148,9 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
           Three quick questions
         </h2>
         <p className="mt-1 text-sm text-muted">
-          Then we start looking for you. This takes about 20 seconds, and you
-          can change it any time.
+          {guest === true
+            ? 'So we know what to check each job against. This takes about 20 seconds, and you can change it any time.'
+            : 'Then we start looking for you. This takes about 20 seconds, and you can change it any time.'}
         </p>
       </div>
 
@@ -317,7 +319,16 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
           disabled={saving}
           onClick={() => void save()}
         >
-          {saving ? 'Setting up…' : 'Start looking for me'}
+          {saving ? (
+            <span className="inline-flex items-center gap-2">
+              <Spinner />
+              Setting up…
+            </span>
+          ) : guest === true ? (
+            'Save and continue'
+          ) : (
+            'Start looking for me'
+          )}
         </button>
       </div>
     </section>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { BTN_PRIMARY, Problem, Working } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import {
   checkRows,
@@ -215,9 +215,13 @@ export function FitStep({
       ) : null}
 
       {working ? (
-        <p role="status" className="text-sm font-bold text-ink">
-          Checking this job against your profile. This can take a little while.
-        </p>
+        <div className="flex flex-col gap-2">
+          <p role="status" className="text-sm font-bold text-ink">
+            Checking this job against your profile. This can take a little
+            while.
+          </p>
+          <Working label="Checking your fit" />
+        </div>
       ) : null}
 
       {result === null && !working && !error ? (

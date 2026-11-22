@@ -35,7 +35,17 @@ export const auth = betterAuth({
   }),
   user: { modelName: 'authUser' },
   session: { modelName: 'authSession' },
-  account: { modelName: 'authAccount', accountLinking: { enabled: false } },
+  account: {
+    modelName: 'authAccount',
+    // "Continue with Google" joins an existing account with the same address, but only
+    // when Google has verified it and the person confirmed it here too. Otherwise someone
+    // could sign up with another person's address first and wait for them to arrive.
+    accountLinking: {
+      enabled: true,
+      trustedProviders: [],
+      requireLocalEmailVerified: true,
+    },
+  },
   verification: { modelName: 'authVerification' },
   emailAndPassword: {
     enabled: true,
