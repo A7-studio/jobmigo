@@ -1,9 +1,11 @@
+import { z } from 'zod'
 import {
   NotFoundError,
   TooManyRequestsError,
   ValidationFailedError,
   toResult,
 } from '../errors'
+import { readBody } from '../body'
 import { createRateLimiter } from '../rate-limit'
 import type { RateLimiter } from '../rate-limit'
 import { requireUser } from '../identity'
@@ -39,19 +41,13 @@ const failure = (error: unknown) => {
   return json({ code, message }, status)
 }
 
-async function readJson(request: Request): Promise<Record<string, unknown>> {
-  const text = await request.text()
-  if (text.length > MAX_BODY) throw new ValidationFailedError()
-  try {
-    const value: unknown = JSON.parse(text)
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      return value as Record<string, unknown>
-    }
-  } catch {
-    // falls through
-  }
-  throw new ValidationFailedError()
-}
+const checkoutBody = z.object({
+  product: z.string().max(60),
+  currency: z.string().max(10).optional(),
+  promo: z.string().max(60).optional(),
+})
+const promoBody = z.object({ code: z.string().max(60) })
+const confirmBody = z.object({ reference: z.string().max(80) })
 
 function baseUrl(deps: BillingDeps): string {
   const env = deps.env ?? process.env
@@ -81,7 +77,7 @@ export async function handleCheckout(
         403,
       )
     }
-    const body = await readJson(request)
+    const body = await readBody(request, checkoutBody, MAX_BODY)
     const product = productById(body.product)
     if (!product) throw new ValidationFailedError()
     // Absent means shillings (the first release); anything else must be one we sell in.
@@ -134,11 +130,8 @@ export async function handlePromoCheck(
         403,
       )
     }
-    const promo = await tryPromo(
-      (await readJson(request)).code,
-      person.id,
-      deps,
-    )
+    const { code } = await readBody(request, promoBody, MAX_BODY)
+    const promo = await tryPromo(code, person.id, deps)
     return json({ code: promo.code, percentOff: promo.percentOff })
   } catch (error) {
     return failure(error)
@@ -166,10 +159,7 @@ export async function handleConfirm(
 ): Promise<Response> {
   try {
     const person = await (deps.requireUser ?? requireUser)(request.headers)
-    const reference = (await readJson(request)).reference
-    if (typeof reference !== 'string' || reference.length > 80) {
-      throw new ValidationFailedError()
-    }
+    const { reference } = await readBody(request, confirmBody, MAX_BODY)
     const order = await orderFor(reference, deps.db)
     // Someone else's payment looks the same as one that does not exist.
     if (!order || order.userId !== person.id) throw new NotFoundError()

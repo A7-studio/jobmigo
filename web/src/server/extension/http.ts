@@ -1,11 +1,12 @@
+import { z } from 'zod'
 import { track } from '../analytics'
+import { readBody } from '../body'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import {
   NotFoundError,
   PermissionDeniedError,
   TooManyRequestsError,
-  ValidationFailedError,
   toResult,
 } from '../errors'
 import { requireUser } from '../identity'
@@ -56,19 +57,20 @@ const failure = (error: unknown) => {
   return json({ code, message }, status)
 }
 
-async function readJson(request: Request): Promise<Record<string, unknown>> {
-  const text = await request.text()
-  if (text.length > MAX_BODY) throw new ValidationFailedError()
-  try {
-    const value: unknown = JSON.parse(text)
-    if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-      return value as Record<string, unknown>
-    }
-  } catch {
-    // falls through
-  }
-  throw new ValidationFailedError()
-}
+const exchangeBody = z.object({
+  code: z.string().max(40),
+  // A label that is not text is just left blank.
+  label: z.string().optional().catch(undefined),
+})
+const fillBody = z.object({ host: z.string().regex(HOST) })
+const urlBody = z.object({ url: z.string().max(2000) })
+const answerBody = z.object({
+  url: z.string().max(2000),
+  question: z
+    .string()
+    .max(500)
+    .refine((text) => text.trim().length >= 3),
+})
 
 /** The signed-in person on the website (cookie), who is not a guest. */
 async function member(request: Request, deps: ExtensionDeps) {
@@ -111,12 +113,8 @@ export async function handleExchange(
     ) {
       throw new TooManyRequestsError()
     }
-    const body = await readJson(request)
-    if (typeof body.code !== 'string' || body.code.length > 40) {
-      throw new ValidationFailedError()
-    }
-    const label = typeof body.label === 'string' ? body.label : ''
-    return json(await exchangePairing(body.code, label), 201)
+    const body = await readBody(request, exchangeBody, MAX_BODY)
+    return json(await exchangePairing(body.code, body.label ?? ''), 201)
   } catch (error) {
     return failure(error)
   }
@@ -231,10 +229,7 @@ export async function handleFill(
 ): Promise<Response> {
   try {
     const who = await (deps.authenticate ?? authenticate)(request.headers)
-    const body = await readJson(request)
-    if (typeof body.host !== 'string' || !HOST.test(body.host)) {
-      throw new ValidationFailedError()
-    }
+    const body = await readBody(request, fillBody, MAX_BODY)
     const result = await callEngine('/internal/autofill/fills', {
       ...engineFor(who, deps),
       method: 'POST',
@@ -270,10 +265,7 @@ export async function handleResume(
 ): Promise<Response> {
   try {
     const who = await (deps.authenticate ?? authenticate)(request.headers)
-    const body = await readJson(request)
-    if (typeof body.url !== 'string' || body.url.length > 2000) {
-      throw new ValidationFailedError()
-    }
+    const body = await readBody(request, urlBody, MAX_BODY)
     const call = engineFor(who, deps)
     const details = await callEngine<{
       phone?: string | null
@@ -306,10 +298,7 @@ export async function handleApplied(
 ): Promise<Response> {
   try {
     const who = await (deps.authenticate ?? authenticate)(request.headers)
-    const body = await readJson(request)
-    if (typeof body.url !== 'string' || body.url.length > 2000) {
-      throw new ValidationFailedError()
-    }
+    const body = await readBody(request, urlBody, MAX_BODY)
     const result = await callEngine('/internal/jobs/applied-for-url', {
       ...engineFor(who, deps),
       method: 'POST',
@@ -333,16 +322,7 @@ export async function handleAnswer(
 ): Promise<Response> {
   try {
     const who = await (deps.authenticate ?? authenticate)(request.headers)
-    const body = await readJson(request)
-    if (
-      typeof body.url !== 'string' ||
-      body.url.length > 2000 ||
-      typeof body.question !== 'string' ||
-      body.question.trim().length < 3 ||
-      body.question.length > 500
-    ) {
-      throw new ValidationFailedError()
-    }
+    const body = await readBody(request, answerBody, MAX_BODY)
     const result = await callEngine('/internal/jobs/form-answer', {
       ...engineFor(who, deps),
       method: 'POST',
