@@ -36,6 +36,14 @@ class Settings(BaseModel):
     hunter_api_key: str | None = Field(default=None, repr=False)
     # Optional. Error alerts to Sentry; without it nothing is sent.
     sentry_dsn: str | None = Field(default=None, repr=False)
+    # Optional. WhatsApp Cloud API: with both of the first two set, codes and alerts are
+    # sent; without them the engine says WhatsApp is not switched on. Never logged.
+    whatsapp_access_token: str | None = Field(default=None, repr=False)
+    whatsapp_phone_number_id: str | None = Field(default=None, repr=False)
+    # The approved "authentication" template that carries the code, and its language.
+    whatsapp_code_template: str = "jobmigo_verify"
+    whatsapp_language: str = "en"
+    whatsapp_api_version: str = "v21.0"
     environment: str = "local"
 
     @field_validator(
@@ -43,6 +51,8 @@ class Settings(BaseModel):
         "reliefweb_appname",
         "hunter_api_key",
         "sentry_dsn",
+        "whatsapp_access_token",
+        "whatsapp_phone_number_id",
         mode="before",
     )
     @classmethod

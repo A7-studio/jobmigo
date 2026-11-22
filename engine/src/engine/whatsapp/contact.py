@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from engine.ai.errors import PlanRequiredError
 from engine.db import Database
 from engine.errors import ApiError
-from engine.models import WhatsappContact
+from engine.models import WhatsappContact, WhatsappMessage
 from engine.quota import plan_of
 
 CODE_LIFETIME = timedelta(minutes=10)
@@ -36,13 +36,15 @@ Status = Literal["none", "pending", "verified", "stopped"]
 
 
 class Sender(Protocol):
-    async def send_code(self, phone: str, code: str) -> None: ...
+    async def send_code(self, phone: str, code: str) -> str | None:
+        """Send the code. Returns the provider's id for the message, if it gave one."""
+        ...
 
 
 class UnavailableSender:
     """Used until WhatsApp is switched on: nothing is sent, and the person is told."""
 
-    async def send_code(self, phone: str, code: str) -> None:
+    async def send_code(self, phone: str, code: str) -> str | None:
         del phone, code
         raise ApiError(
             503, "whatsapp_not_configured", "WhatsApp alerts are not switched on yet."
@@ -157,7 +159,10 @@ async def start(
                 429, "too_many_codes", "Too many codes today. Try again tomorrow."
             )
         code = f"{secrets.randbelow(10**6):06d}"
-        await sender.send_code(number.phone, code)
+        message_id = await sender.send_code(number.phone, code)
+        session.add(
+            WhatsappMessage(user_id=user_id, kind="code", wa_message_id=message_id)
+        )
         if row is None:
             row = WhatsappContact(user_id=user_id, phone=number.phone)
             session.add(row)

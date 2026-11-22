@@ -369,6 +369,11 @@ All optional; without them nothing is sent.
 |---|---|---|
 | `SENTRY_DSN` | web and engine | Server errors to Sentry (type and stack only, scrubbed) |
 | `SENTRY_DSN_BROWSER` | web | Browser crashes; can be a separate Sentry project |
+| `WHATSAPP_ACCESS_TOKEN` | engine | Meta system-user token for the WhatsApp Cloud API. With the next one, switches WhatsApp on |
+| `WHATSAPP_PHONE_NUMBER_ID` | engine | The sending number's id (not the number) from Meta's WhatsApp setup |
+| `WHATSAPP_CODE_TEMPLATE` | engine | Name of the approved *authentication* template for the code. Default `jobmigo_verify` |
+| `WHATSAPP_LANGUAGE` | engine | The template's language code. Default `en` |
+| `WHATSAPP_API_VERSION` | engine | Graph API version. Default `v21.0` |
 | `POSTHOG_KEY` | web | Product events: signed_up, guest_started, cv_uploaded, fit_checked, kit_written, pass_bought, extension_connected, form_filled |
 | `POSTHOG_HOST` | web | Defaults to `https://eu.i.posthog.com` |
 

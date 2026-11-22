@@ -911,3 +911,27 @@ class WhatsappContact(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class WhatsappMessage(Base):
+    """One WhatsApp message sent to a person: the log that alert caps are counted from.
+
+    Holds no message text and no number, only what kind it was and Meta's id for it.
+    `kind` is `code` (the confirmation code) or `alert` (a job alert).
+    """
+
+    __tablename__ = "whatsapp_message"
+    __table_args__ = (
+        Index("whatsapp_message_user_created_idx", "user_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    kind: Mapped[str] = mapped_column(Text)
+    # Meta's id for the message, for matching delivery reports later.
+    wa_message_id: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )

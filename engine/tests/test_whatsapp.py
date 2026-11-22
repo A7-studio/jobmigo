@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi import FastAPI
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine import quota
@@ -15,7 +16,7 @@ from engine.config import Settings
 from engine.db import Database
 from engine.errors import ApiError
 from engine.main import create_app
-from engine.models import WhatsappContact
+from engine.models import WhatsappContact, WhatsappMessage
 from engine.whatsapp import contact
 from engine.whatsapp.contact import CodeIn, NumberIn
 from tests.conftest import TOKEN
@@ -32,10 +33,11 @@ class FakeSender:
         self.sent: list[tuple[str, str]] = []
         self.fail = False
 
-    async def send_code(self, phone: str, code: str) -> None:
+    async def send_code(self, phone: str, code: str) -> str | None:
         if self.fail:
             raise ApiError(503, "whatsapp_not_configured", "off")
         self.sent.append((phone, code))
+        return f"wamid.{len(self.sent)}"
 
     @property
     def code(self) -> str:
@@ -88,6 +90,11 @@ async def test_a_code_is_sent_and_confirms_the_number(
     out = await contact.start(database, sender, USER, PHONE)
     assert (out.status, out.phone_hint) == ("pending", "+254••••••678")
     assert sender.sent[0][0] == "+254712345678"
+    async with AsyncSession(database.engine) as session:
+        logged = (await session.execute(select(WhatsappMessage))).scalars().all()
+        assert [(m.user_id, m.kind, m.wa_message_id) for m in logged] == [
+            (USER, "code", "wamid.1")
+        ]
     done = await contact.confirm(database, USER, CodeIn(code=sender.code))
     assert (done.status, done.included) == ("verified", True)
     async with AsyncSession(database.engine) as session:
@@ -102,6 +109,8 @@ async def test_nothing_is_saved_when_the_code_cannot_be_sent(
     with pytest.raises(ApiError):
         await contact.start(database, sender, USER, PHONE)
     assert (await contact.state(database, USER)).status == "none"
+    async with AsyncSession(database.engine) as session:
+        assert (await session.execute(select(WhatsappMessage))).first() is None
 
 
 async def test_wrong_tries_are_counted_then_the_code_is_burned(

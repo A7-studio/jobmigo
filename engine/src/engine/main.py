@@ -20,6 +20,7 @@ from engine.jobs.preparing import sweep_interrupted as sweep_preparations
 from engine.jsonlog import configure_logging
 from engine.middleware import RequestContextMiddleware
 from engine.routes import health, internal
+from engine.whatsapp.cloud import CloudSender
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -76,6 +77,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
     app.state.parse_jobs = parse_jobs
     app.state.prepare_jobs = prepare_jobs
+    if settings.whatsapp_access_token and settings.whatsapp_phone_number_id:
+        app.state.whatsapp_sender = CloudSender(
+            access_token=settings.whatsapp_access_token,
+            phone_number_id=settings.whatsapp_phone_number_id,
+            code_template=settings.whatsapp_code_template,
+            language=settings.whatsapp_language,
+            api_version=settings.whatsapp_api_version,
+        )
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
     app.include_router(health.router)
