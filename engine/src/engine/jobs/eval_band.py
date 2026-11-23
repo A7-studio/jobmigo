@@ -76,6 +76,31 @@ def summary(reqs: Sequence[Judged]) -> str:
     return f"Evidence for {have} of {len(deciding)} {kind}"
 
 
+# A recruiter looks for about three quarters of the asked-for qualifications; below
+# that the CV is usually set aside, so the fit check says so plainly.
+COVERAGE_FLOOR = 75
+
+
+def coverage(reqs: Sequence[Judged]) -> dict[str, Any]:
+    """How much of what the posting asks for the profile shows evidence for.
+
+    Counted over the same requirements as the band (`core`). A partly covered one
+    counts, as in `summary`. `low` is true below `COVERAGE_FLOOR` percent. It never
+    changes the band.
+    """
+    deciding, _ = core(reqs)
+    have = sum(r.status in ("met", "partial") for r in deciding)
+    total = len(deciding)
+    percent = round(100 * have / total) if total else 0
+    return {
+        "matched": have,
+        "total": total,
+        "percent": percent,
+        "floor": COVERAGE_FLOOR,
+        "low": total > 0 and percent < COVERAGE_FLOOR,
+    }
+
+
 @dataclass(frozen=True)
 class Pay:
     """The pay a posting states, as the model read it. `quote` is verified elsewhere."""

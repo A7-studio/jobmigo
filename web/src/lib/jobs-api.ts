@@ -188,6 +188,14 @@ export type EvaluatedRequirement = {
 }
 
 export type EvaluationChecks = {
+  /** Absent on an evaluation made before this check existed. */
+  coverage?: {
+    matched: number
+    total: number
+    percent: number
+    floor: number
+    low: boolean
+  }
   salary: {
     status: 'meets' | 'below' | 'unknown'
     postingMonthly: number | null

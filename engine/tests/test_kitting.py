@@ -195,7 +195,7 @@ async def test_a_job_kit_is_a_cv_and_a_letter_saved_as_version_one(
         USER,
     )
     assert [(r["workflow"], r["prompt_version"]) for r in rows] == [
-        ("tailor", "kit-cv-1"),
+        ("tailor", "kit-cv-2"),
         ("tailor", "kit-letter-1"),
     ]
 

@@ -234,3 +234,27 @@ def test_the_region_check_reads_the_location_of_a_pasted_job() -> None:
         assert region_check("t", place, "Great job.", None, mine)["status"] == (
             "none_found"
         )
+
+
+def test_coverage_counts_met_and_partial_and_flags_below_three_quarters() -> None:
+    from engine.jobs.eval_band import coverage
+
+    four = coverage(musts("met", "met", "met", "gap"))
+    assert (four["matched"], four["total"], four["percent"]) == (3, 4, 75)
+    assert four["low"] is False  # exactly 75% is enough
+    low = coverage(musts("met", "partial", "gap", "unknown"))
+    assert (low["percent"], low["low"], low["floor"]) == (50, True, 75)
+
+
+def test_coverage_ignores_what_does_not_decide_and_survives_no_requirements() -> None:
+    from engine.jobs.eval_band import coverage
+
+    only_nice = coverage([j("nice", "gap", "a")])
+    assert only_nice["total"] == 1 and only_nice["low"] is True
+    assert coverage([]) == {
+        "matched": 0,
+        "total": 0,
+        "percent": 0,
+        "floor": 75,
+        "low": False,
+    }

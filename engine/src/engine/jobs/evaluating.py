@@ -230,6 +230,7 @@ async def evaluate_job(
         for r, v in zip(found.requirements, judging.verdicts, strict=True)
     ]
     checks = {
+        "coverage": eval_band.coverage(judged),
         "salary": eval_band.salary_check(found.pay, track.salary_floor, track.currency),
         "workMode": eval_band.work_mode_check(
             job.title, job.location, job.description, list(track.work_modes)

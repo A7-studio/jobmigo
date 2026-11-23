@@ -28,10 +28,10 @@ from engine.ai.provider import AiProvider
 from engine.ai.tasks import AiTask
 from engine.cv.parse import _clean
 from engine.db import Database
-from engine.jobs import kit_check
+from engine.jobs import cv_style, kit_check
 from engine.jobs.eval_evidence import Fact
 
-CV_VERSION = "kit-cv-1"
+CV_VERSION = "kit-cv-2"
 LETTER_VERSION = "kit-letter-1"
 PROPOSAL_VERSION = "kit-proposal-1"
 ANSWERS_VERSION = "kit-answers-1"
@@ -163,7 +163,8 @@ _CV_SYSTEM = (
     _COMMON
     + """
 You write a tailored CV. Choose the facts that matter most for this posting and \
-reword them for it.
+reword them for it. A recruiter reads it for under a minute, looking for the posting's \
+own words, so write for that scan.
 
 Reply with a JSON object with exactly these keys:
 {
@@ -171,11 +172,28 @@ Reply with a JSON object with exactly these keys:
   "entries": [{"fact": string, "bullets": [{"text": string, "sources": [string]}]}],
   "skills": [string]
 }
-- summary: two or three sentences, at most 600 characters.
+- summary: two or three sentences, at most 600 characters. The first sentence names \
+the role and the core stack the posting asks for, in the posting's words (for example \
+"Full-stack engineer with TypeScript, React, Node.js and SQL"), using only tools the \
+facts state. The next sentence names what sets the person apart, only if a fact \
+states it. Do not tell a story.
 - entries: up to 8, most relevant first. "fact" is the label of one experience, \
-project or education fact. Give 1 to 6 bullets for an experience or project, each at \
-most 300 characters, and none for education.
-- skills: labels of skill facts, copied exactly, most relevant first (at most 25).\
+project or education fact. Give 1 to 6 bullets for an experience or project, and none \
+for education.
+- bullets: one idea each, at most 200 characters (two lines). Say what was done, how \
+(with the tools or methods from the facts) and why or with what result, in that \
+order. Start with a plain verb such as built, fixed, led, cut, added, wrote or \
+shipped. Never use strengthened, leveraged, spearheaded, orchestrated or utilized. \
+Give a number only when a cited fact states it; otherwise give the reason.
+- Use the posting's exact word for a skill when a fact supports it: if the posting \
+says "SQL" and the fact says PostgreSQL, write "SQL (PostgreSQL)". Never claim a skill \
+the facts do not state, and never use a word only because the posting has it.
+- Name a tool or keyword once per entry. Repeat it in other entries to show years of \
+use, not twice inside one entry.
+- Leave out tools and terms the posting does not ask for, unless they are the result \
+itself.
+- skills: labels of skill facts, copied exactly, most relevant first (at most 25). \
+Prefer the ones the posting names.\
 """
 )
 
@@ -382,7 +400,7 @@ class _Checker:
 
 
 def verify_cv(
-    output: CvOut, facts: Sequence[Fact]
+    output: CvOut, facts: Sequence[Fact], posting_text: str = ""
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """The CV as stored, and its fact check. A reply with no real source is refused."""
     check = _Checker(facts)
@@ -438,7 +456,13 @@ def verify_cv(
         "entries": entries,
         "skills": skills,
     }
-    return content, check.summary()
+    stored = check.summary()
+    stored["style"] = cv_style.check_cv(
+        content,
+        [f.text for f in facts if f.kind == "skill"],
+        posting_text,
+    )
+    return content, stored
 
 
 def verify_paragraphs(
@@ -512,7 +536,7 @@ async def write_cv(
         env=env,
         provider=provider,
     )
-    content, check = verify_cv(result.output, facts)
+    content, check = verify_cv(result.output, facts, task_input.posting.description)
     return Written(content, check, result.usage_event_id, result.cache_hit)
 
 

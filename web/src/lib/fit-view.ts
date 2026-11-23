@@ -33,7 +33,7 @@ export type CheckRow = {
 const money = (amount: number, currency: string | null) =>
   `${Math.round(amount).toLocaleString('en-US')}${currency ? ` ${currency}` : ''}`
 
-/** The three practical checks as rows, in a fixed order. */
+/** The practical checks as rows, in a fixed order (coverage first when known). */
 export function checkRows(checks: EvaluationChecks): CheckRow[] {
   const { salary, workMode, region } = checks
   const salaryRow: CheckRow =
@@ -121,7 +121,21 @@ export function checkRows(checks: EvaluationChecks): CheckRow[] {
               tone: 'neutral',
               note: null,
             }
-  return [salaryRow, workRow, regionRow]
+  const { coverage } = checks
+  const coverageRows: CheckRow[] =
+    coverage && coverage.total > 0
+      ? [
+          {
+            label: 'Coverage',
+            value: `${coverage.matched} of ${coverage.total} requirements shown (${coverage.percent}%)`,
+            tone: coverage.low ? 'warn' : 'good',
+            note: coverage.low
+              ? `Below ${coverage.floor}%: a recruiter may set this CV aside. Check the gaps before you apply.`
+              : null,
+          },
+        ]
+      : []
+  return [...coverageRows, salaryRow, workRow, regionRow]
 }
 
 /** Requirements worth reading first: gaps, then unknowns, then partial, then met. */

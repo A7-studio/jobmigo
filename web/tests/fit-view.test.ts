@@ -68,6 +68,36 @@ describe('checkRows', () => {
     })
     expect(rows.every((r) => r.tone === 'neutral')).toBe(true)
   })
+
+  it('leads with coverage and warns below the floor', () => {
+    const base = {
+      salary: {
+        status: 'unknown' as const,
+        postingMonthly: null,
+        floorMonthly: null,
+        currency: null,
+        quote: null,
+      },
+      workMode: { status: 'unclear' as const, posting: null },
+      region: { status: 'unclear' as const, region: null },
+    }
+    const low = checkRows({
+      ...base,
+      coverage: { matched: 5, total: 10, percent: 50, floor: 75, low: true },
+    })
+    expect(low[0]).toMatchObject({
+      label: 'Coverage',
+      value: '5 of 10 requirements shown (50%)',
+      tone: 'warn',
+    })
+    expect(low[0].note).toContain('75%')
+    const fine = checkRows({
+      ...base,
+      coverage: { matched: 8, total: 10, percent: 80, floor: 75, low: false },
+    })
+    expect(fine[0]).toMatchObject({ tone: 'good', note: null })
+    expect(checkRows(base)).toHaveLength(3)
+  })
 })
 
 describe('sortRequirements', () => {

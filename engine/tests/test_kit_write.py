@@ -114,6 +114,8 @@ def test_a_cv_is_built_from_facts_with_sources_and_no_flags() -> None:
     assert content["skills"] == [
         {"label": "S1", "kind": "skill", "id": str(FACTS[2].id), "name": "Flutter"}
     ]
+    style = check.pop("style")
+    assert style["longBullets"] == []
     assert check == {
         "blocks": 2,
         "flagged": 0,
@@ -385,7 +387,7 @@ async def test_writing_a_cv_calls_the_strong_model_and_records_one_tailor_row(
         USER,
     )
     assert [(r["workflow"], r["prompt_version"], r["outcome"]) for r in rows] == [
-        ("tailor", "kit-cv-1", "ok")
+        ("tailor", "kit-cv-2", "ok")
     ]
 
 
@@ -460,3 +462,26 @@ def test_a_freshly_written_document_has_an_empty_edited_list() -> None:
         {"answers": [{"index": 1, "text": "Yes.", "sources": ["S1"]}]}
     )
     assert verify_answers(answers, ["Flutter?"], FACTS)[1]["edited"] == []
+
+
+def test_a_written_cv_stores_its_style_findings_next_to_the_fact_check() -> None:
+    facts = [
+        fact("e1", "experience", "Engineer at Acme (2020-2022): built things"),
+        fact("s1", "skill", "TypeScript"),
+    ]
+    output = CvOut.model_validate(
+        {
+            "summary": {"text": "Loves code. TypeScript.", "sources": ["s1"]},
+            "entries": [
+                {
+                    "fact": "e1",
+                    "bullets": [{"text": "Built things.", "sources": ["e1"]}],
+                }
+            ],
+            "skills": ["s1"],
+        }
+    )
+    _, check = verify_cv(output, facts, "Needs TypeScript.")
+    assert check["style"]["coreStack"] == ["TypeScript"]
+    assert check["style"]["summaryNamesStack"] is False
+    assert check["flagged"] == 0
