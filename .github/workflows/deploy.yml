@@ -1,0 +1,90 @@
+# Merging into `staging` deploys the staging server; merging into `main` deploys
+# production. Both run the tests on the merged commit first. The server does the
+# work: it pulls the branch and runs deploy/deploy.sh, which builds, waits for the
+# containers to be healthy and rolls back by itself if they are not.
+#
+# Manual run (Actions tab, "Run workflow"): pick a target and tick "rollback" to go
+# back to the previous good commit on that server.
+name: Deploy
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which server
+        type: choice
+        options: [staging, production]
+        required: true
+      rollback:
+        description: Go back to the previous good commit instead of deploying
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Deploy to ${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
+    needs: ci
+    # Runs after passing tests, or straight away for a manual run; never after a failure.
+    if: ${{ !cancelled() && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Secrets and variables live on the GitHub Environment of the same name.
+    # Add "required reviewers" to `production` if you want an approval click.
+    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
+    # One deploy at a time per server; a second waits instead of racing the first.
+    concurrency:
+      group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
+      cancel-in-progress: false
+    env:
+      BRANCH: ${{ github.event_name == 'workflow_dispatch' && (inputs.target == 'production' && 'main' || 'staging') || github.ref_name }}
+      ROLLBACK: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback || false }}
+      SHA: ${{ github.sha }}
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # The server's key is pinned in a secret, so a spoofed host is refused.
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Deploy on the server
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          APP_DIR: ${{ vars.APP_DIR }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$SSH_HOST" bash -s -- "$APP_DIR" "$BRANCH" "$SHA" "$ROLLBACK" <<'REMOTE'
+          set -euo pipefail
+          app_dir="$1"; branch="$2"; sha="$3"; rollback="$4"
+          cd "$app_dir"
+          git fetch --quiet origin
+          git checkout --quiet "$branch"
+          if [ "$rollback" = "true" ]; then
+            ./deploy/deploy.sh --rollback
+          else
+            ./deploy/deploy.sh
+            # The server must now be at (or past) the commit that was just tested.
+            git merge-base --is-ancestor "$sha" HEAD
+          fi
+          REMOTE
+
+      - name: Check the site answers
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          curl --fail --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors \
+            "$SITE_URL/readyz"

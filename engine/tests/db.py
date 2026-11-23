@@ -8,6 +8,7 @@ from urllib.parse import urlsplit, urlunsplit
 import asyncpg
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_DB_SUFFIX = "_test"
@@ -59,6 +60,14 @@ def alembic_config(url: str) -> Config:
     config.set_main_option("script_location", str(ROOT / "migrations"))
     config.set_main_option("sqlalchemy.url", url)
     return config
+
+
+def head_revision() -> str:
+    """The newest migration, so tests do not need editing for every new one."""
+    config = alembic_config("postgresql://unused/none")
+    head = ScriptDirectory.from_config(config).get_current_head()
+    assert head is not None
+    return head
 
 
 async def upgrade(url: str, revision: str = "head") -> None:

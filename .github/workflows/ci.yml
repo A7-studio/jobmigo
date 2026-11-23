@@ -1,0 +1,93 @@
+# Tests and checks. Runs on every pull request into staging or main, and the deploy
+# workflow runs it again on the merged commit before anything is deployed.
+name: CI
+
+on:
+  pull_request:
+    branches: [main, staging]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web:
+    name: Web (types, lint, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: jobmigo
+          POSTGRES_PASSWORD: jobmigo
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobmigo"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # The test setup refuses any database whose name does not end in _test.
+      TEST_DATABASE_URL: postgresql://jobmigo:jobmigo@localhost:5432/jobmigo_web_test
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx prettier --check src tests
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      # A production build catches what the dev server forgives.
+      - run: npm run build
+
+  engine:
+    name: Engine (format, types, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: jobmigo
+          POSTGRES_PASSWORD: jobmigo
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jobmigo"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      ENGINE_TEST_DATABASE_URL: postgresql://jobmigo:jobmigo@localhost:5432/jobmigo_engine_test
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: engine/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff format --check .
+      - run: uv run ruff check .
+      - run: uv run mypy src
+      - run: uv run pytest -q
+
+  images:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --pull -t jobmigo-engine:ci engine
+      - run: docker build --pull -t jobmigo-web:ci web
