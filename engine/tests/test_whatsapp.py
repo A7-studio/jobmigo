@@ -236,6 +236,7 @@ async def test_routes_work_end_to_end_with_a_sender(app: FastAPI) -> None:
             "phoneHint": None,
             "included": True,
             "alerts": {"plan": "week", "used": 0, "limit": 10, "left": 10},
+            "available": True,
         }
         r = await client.post(
             "/internal/whatsapp/number",
@@ -258,6 +259,9 @@ async def test_routes_work_end_to_end_with_a_sender(app: FastAPI) -> None:
 
 
 async def test_until_it_is_switched_on_the_route_says_so(app: FastAPI) -> None:
+    async with http(app) as client:
+        r = await client.get("/internal/whatsapp", headers=auth(USER_A))
+        assert r.json()["available"] is False
     await quota.grant_pass(
         app.state.database, USER_A, quota.GrantIn(plan="week", days=7)
     )

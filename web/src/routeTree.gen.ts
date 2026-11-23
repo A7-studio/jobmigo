@@ -80,6 +80,11 @@ import { Route as ApiProfileDetailsRouteImport } from './routes/api/profile/deta
 import { Route as ApiReferralIndexRouteImport } from './routes/api/referral/index'
 import { Route as ApiReferralClaimRouteImport } from './routes/api/referral/claim'
 import { Route as ApiTracksIndexRouteImport } from './routes/api/tracks/index'
+import { Route as ApiWhatsappIndexRouteImport } from './routes/api/whatsapp/index'
+import { Route as ApiWhatsappNumberRouteImport } from './routes/api/whatsapp/number'
+import { Route as ApiWhatsappResumeRouteImport } from './routes/api/whatsapp/resume'
+import { Route as ApiWhatsappStopRouteImport } from './routes/api/whatsapp/stop'
+import { Route as ApiWhatsappVerifyRouteImport } from './routes/api/whatsapp/verify'
 import { Route as ApiCvIdIndexRouteImport } from './routes/api/cv/$id/index'
 import { Route as ApiCvIdDownloadRouteImport } from './routes/api/cv/$id/download'
 import { Route as ApiCvIdParseRouteImport } from './routes/api/cv/$id/parse'
@@ -467,6 +472,31 @@ const ApiTracksIndexRoute = ApiTracksIndexRouteImport.update({
   path: '/api/tracks/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiWhatsappIndexRoute = ApiWhatsappIndexRouteImport.update({
+  id: '/api/whatsapp/',
+  path: '/api/whatsapp/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWhatsappNumberRoute = ApiWhatsappNumberRouteImport.update({
+  id: '/api/whatsapp/number',
+  path: '/api/whatsapp/number',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWhatsappResumeRoute = ApiWhatsappResumeRouteImport.update({
+  id: '/api/whatsapp/resume',
+  path: '/api/whatsapp/resume',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWhatsappStopRoute = ApiWhatsappStopRouteImport.update({
+  id: '/api/whatsapp/stop',
+  path: '/api/whatsapp/stop',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiWhatsappVerifyRoute = ApiWhatsappVerifyRouteImport.update({
+  id: '/api/whatsapp/verify',
+  path: '/api/whatsapp/verify',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCvIdIndexRoute = ApiCvIdIndexRouteImport.update({
   id: '/api/cv/$id/',
   path: '/api/cv/$id/',
@@ -700,6 +730,10 @@ export interface FileRoutesByFullPath {
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/referral/claim': typeof ApiReferralClaimRoute
+  '/api/whatsapp/number': typeof ApiWhatsappNumberRoute
+  '/api/whatsapp/resume': typeof ApiWhatsappResumeRoute
+  '/api/whatsapp/stop': typeof ApiWhatsappStopRoute
+  '/api/whatsapp/verify': typeof ApiWhatsappVerifyRoute
   '/billing/': typeof AppBillingIndexRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
@@ -708,6 +742,7 @@ export interface FileRoutesByFullPath {
   '/api/profile/': typeof ApiProfileIndexRoute
   '/api/referral/': typeof ApiReferralIndexRoute
   '/api/tracks/': typeof ApiTracksIndexRoute
+  '/api/whatsapp/': typeof ApiWhatsappIndexRoute
   '/api/cv/$id/download': typeof ApiCvIdDownloadRoute
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
   '/api/cv/$id/profile': typeof ApiCvIdProfileRoute
@@ -804,6 +839,10 @@ export interface FileRoutesByTo {
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/referral/claim': typeof ApiReferralClaimRoute
+  '/api/whatsapp/number': typeof ApiWhatsappNumberRoute
+  '/api/whatsapp/resume': typeof ApiWhatsappResumeRoute
+  '/api/whatsapp/stop': typeof ApiWhatsappStopRoute
+  '/api/whatsapp/verify': typeof ApiWhatsappVerifyRoute
   '/billing': typeof AppBillingIndexRoute
   '/api/account': typeof ApiAccountIndexRoute
   '/api/cv': typeof ApiCvIndexRoute
@@ -812,6 +851,7 @@ export interface FileRoutesByTo {
   '/api/profile': typeof ApiProfileIndexRoute
   '/api/referral': typeof ApiReferralIndexRoute
   '/api/tracks': typeof ApiTracksIndexRoute
+  '/api/whatsapp': typeof ApiWhatsappIndexRoute
   '/api/cv/$id/download': typeof ApiCvIdDownloadRoute
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
   '/api/cv/$id/profile': typeof ApiCvIdProfileRoute
@@ -910,6 +950,10 @@ export interface FileRoutesById {
   '/api/profile/confirm-all': typeof ApiProfileConfirmAllRoute
   '/api/profile/details': typeof ApiProfileDetailsRoute
   '/api/referral/claim': typeof ApiReferralClaimRoute
+  '/api/whatsapp/number': typeof ApiWhatsappNumberRoute
+  '/api/whatsapp/resume': typeof ApiWhatsappResumeRoute
+  '/api/whatsapp/stop': typeof ApiWhatsappStopRoute
+  '/api/whatsapp/verify': typeof ApiWhatsappVerifyRoute
   '/_app/billing/': typeof AppBillingIndexRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
@@ -918,6 +962,7 @@ export interface FileRoutesById {
   '/api/profile/': typeof ApiProfileIndexRoute
   '/api/referral/': typeof ApiReferralIndexRoute
   '/api/tracks/': typeof ApiTracksIndexRoute
+  '/api/whatsapp/': typeof ApiWhatsappIndexRoute
   '/api/cv/$id/download': typeof ApiCvIdDownloadRoute
   '/api/cv/$id/parse': typeof ApiCvIdParseRoute
   '/api/cv/$id/profile': typeof ApiCvIdProfileRoute
@@ -1016,6 +1061,10 @@ export interface FileRouteTypes {
     | '/api/profile/confirm-all'
     | '/api/profile/details'
     | '/api/referral/claim'
+    | '/api/whatsapp/number'
+    | '/api/whatsapp/resume'
+    | '/api/whatsapp/stop'
+    | '/api/whatsapp/verify'
     | '/billing/'
     | '/api/account/'
     | '/api/cv/'
@@ -1024,6 +1073,7 @@ export interface FileRouteTypes {
     | '/api/profile/'
     | '/api/referral/'
     | '/api/tracks/'
+    | '/api/whatsapp/'
     | '/api/cv/$id/download'
     | '/api/cv/$id/parse'
     | '/api/cv/$id/profile'
@@ -1120,6 +1170,10 @@ export interface FileRouteTypes {
     | '/api/profile/confirm-all'
     | '/api/profile/details'
     | '/api/referral/claim'
+    | '/api/whatsapp/number'
+    | '/api/whatsapp/resume'
+    | '/api/whatsapp/stop'
+    | '/api/whatsapp/verify'
     | '/billing'
     | '/api/account'
     | '/api/cv'
@@ -1128,6 +1182,7 @@ export interface FileRouteTypes {
     | '/api/profile'
     | '/api/referral'
     | '/api/tracks'
+    | '/api/whatsapp'
     | '/api/cv/$id/download'
     | '/api/cv/$id/parse'
     | '/api/cv/$id/profile'
@@ -1225,6 +1280,10 @@ export interface FileRouteTypes {
     | '/api/profile/confirm-all'
     | '/api/profile/details'
     | '/api/referral/claim'
+    | '/api/whatsapp/number'
+    | '/api/whatsapp/resume'
+    | '/api/whatsapp/stop'
+    | '/api/whatsapp/verify'
     | '/_app/billing/'
     | '/api/account/'
     | '/api/cv/'
@@ -1233,6 +1292,7 @@ export interface FileRouteTypes {
     | '/api/profile/'
     | '/api/referral/'
     | '/api/tracks/'
+    | '/api/whatsapp/'
     | '/api/cv/$id/download'
     | '/api/cv/$id/parse'
     | '/api/cv/$id/profile'
@@ -1317,6 +1377,10 @@ export interface RootRouteChildren {
   ApiProfileConfirmAllRoute: typeof ApiProfileConfirmAllRoute
   ApiProfileDetailsRoute: typeof ApiProfileDetailsRoute
   ApiReferralClaimRoute: typeof ApiReferralClaimRoute
+  ApiWhatsappNumberRoute: typeof ApiWhatsappNumberRoute
+  ApiWhatsappResumeRoute: typeof ApiWhatsappResumeRoute
+  ApiWhatsappStopRoute: typeof ApiWhatsappStopRoute
+  ApiWhatsappVerifyRoute: typeof ApiWhatsappVerifyRoute
   ApiAccountIndexRoute: typeof ApiAccountIndexRoute
   ApiCvIndexRoute: typeof ApiCvIndexRoute
   ApiDiscoveryIndexRoute: typeof ApiDiscoveryIndexRoute
@@ -1324,6 +1388,7 @@ export interface RootRouteChildren {
   ApiProfileIndexRoute: typeof ApiProfileIndexRoute
   ApiReferralIndexRoute: typeof ApiReferralIndexRoute
   ApiTracksIndexRoute: typeof ApiTracksIndexRoute
+  ApiWhatsappIndexRoute: typeof ApiWhatsappIndexRoute
   ApiCvIdDownloadRoute: typeof ApiCvIdDownloadRoute
   ApiCvIdParseRoute: typeof ApiCvIdParseRoute
   ApiCvIdProfileRoute: typeof ApiCvIdProfileRoute
@@ -1857,6 +1922,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTracksIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/whatsapp/': {
+      id: '/api/whatsapp/'
+      path: '/api/whatsapp'
+      fullPath: '/api/whatsapp/'
+      preLoaderRoute: typeof ApiWhatsappIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/whatsapp/number': {
+      id: '/api/whatsapp/number'
+      path: '/api/whatsapp/number'
+      fullPath: '/api/whatsapp/number'
+      preLoaderRoute: typeof ApiWhatsappNumberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/whatsapp/resume': {
+      id: '/api/whatsapp/resume'
+      path: '/api/whatsapp/resume'
+      fullPath: '/api/whatsapp/resume'
+      preLoaderRoute: typeof ApiWhatsappResumeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/whatsapp/stop': {
+      id: '/api/whatsapp/stop'
+      path: '/api/whatsapp/stop'
+      fullPath: '/api/whatsapp/stop'
+      preLoaderRoute: typeof ApiWhatsappStopRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/whatsapp/verify': {
+      id: '/api/whatsapp/verify'
+      path: '/api/whatsapp/verify'
+      fullPath: '/api/whatsapp/verify'
+      preLoaderRoute: typeof ApiWhatsappVerifyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cv/$id/': {
       id: '/api/cv/$id/'
       path: '/api/cv/$id'
@@ -2172,6 +2272,10 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfileConfirmAllRoute: ApiProfileConfirmAllRoute,
   ApiProfileDetailsRoute: ApiProfileDetailsRoute,
   ApiReferralClaimRoute: ApiReferralClaimRoute,
+  ApiWhatsappNumberRoute: ApiWhatsappNumberRoute,
+  ApiWhatsappResumeRoute: ApiWhatsappResumeRoute,
+  ApiWhatsappStopRoute: ApiWhatsappStopRoute,
+  ApiWhatsappVerifyRoute: ApiWhatsappVerifyRoute,
   ApiAccountIndexRoute: ApiAccountIndexRoute,
   ApiCvIndexRoute: ApiCvIndexRoute,
   ApiDiscoveryIndexRoute: ApiDiscoveryIndexRoute,
@@ -2179,6 +2283,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProfileIndexRoute: ApiProfileIndexRoute,
   ApiReferralIndexRoute: ApiReferralIndexRoute,
   ApiTracksIndexRoute: ApiTracksIndexRoute,
+  ApiWhatsappIndexRoute: ApiWhatsappIndexRoute,
   ApiCvIdDownloadRoute: ApiCvIdDownloadRoute,
   ApiCvIdParseRoute: ApiCvIdParseRoute,
   ApiCvIdProfileRoute: ApiCvIdProfileRoute,

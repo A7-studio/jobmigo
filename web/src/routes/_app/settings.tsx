@@ -4,6 +4,7 @@ import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { ApplicationDetailsCard } from '#/components/ApplicationDetailsCard'
 import { EmailPrefsCard } from '#/components/EmailPrefsCard'
 import { ExtensionCard } from '#/components/ExtensionCard'
+import { WhatsappCard } from '#/components/WhatsappCard'
 import { InviteCard } from '#/components/InviteCard'
 import { UsageCard } from '#/components/UsageCard'
 import { YourData } from '#/components/YourData'
@@ -190,6 +191,7 @@ function Settings() {
       {guest ? null : (
         <>
           <EmailPrefsCard />
+          <WhatsappCard />
           <ExtensionCard />
         </>
       )}

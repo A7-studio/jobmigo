@@ -82,6 +82,9 @@ class WhatsappState(BaseModel):
     # Whether this person's plan includes alerts, and how many are left this period.
     included: bool
     alerts: AlertUsage
+    # Whether WhatsApp is switched on for the whole service. The app hides the card
+    # until it is.
+    available: bool = False
 
 
 def hint(phone: str) -> str:
