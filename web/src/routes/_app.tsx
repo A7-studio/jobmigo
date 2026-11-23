@@ -81,7 +81,10 @@ function AppShell() {
   return (
     <NotificationsProvider>
       <CelebrationProvider>
-        <div id="app-shell" className="min-h-screen overflow-x-clip md:flex">
+        <div
+          id="app-shell"
+          className="min-h-screen overflow-x-clip md:flex md:h-screen md:overflow-hidden"
+        >
           <aside className="flex items-center justify-between gap-4 border-b border-border bg-surface p-4 md:w-64 md:shrink-0 md:flex-col md:items-stretch md:justify-start md:border-r md:border-b-0">
             <p className="font-display text-2xl font-semibold text-ink">
               Jobmigo
@@ -130,7 +133,7 @@ function AppShell() {
               )}
             </div>
           </aside>
-          <main className="min-w-0 flex-1 p-4 max-md:pb-24 md:p-8">
+          <main className="min-w-0 flex-1 p-4 max-md:pb-24 md:overflow-y-auto md:p-8">
             <div className="mb-2 flex items-center justify-end gap-2">
               <ThemeToggle />
               <NextStepsBell />
