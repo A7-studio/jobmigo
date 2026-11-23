@@ -27,6 +27,7 @@ class CloudSender:
         access_token: str,
         phone_number_id: str,
         code_template: str = "jobmigo_verify",
+        alert_template: str = "jobmigo_new_jobs",
         language: str = "en",
         api_version: str = "v21.0",
         client: httpx.AsyncClient | None = None,
@@ -35,6 +36,7 @@ class CloudSender:
         self._token = access_token
         self._url = f"{_BASE}/{api_version}/{phone_number_id}/messages"
         self._code_template = code_template
+        self._alert_template = alert_template
         self._language = language
         self._client = client
         self._retry_delay_s = retry_delay_s
@@ -94,6 +96,22 @@ class CloudSender:
                     "index": "0",
                     "parameters": [{"type": "text", "text": code}],
                 },
+            ],
+        )
+
+    async def send_alert(self, phone: str, count: int, top: str) -> str | None:
+        """The job alert: how many new matches, and the best one's title and company."""
+        return await self.send_template(
+            phone,
+            self._alert_template,
+            [
+                {
+                    "type": "body",
+                    "parameters": [
+                        {"type": "text", "text": str(count)},
+                        {"type": "text", "text": top},
+                    ],
+                }
             ],
         )
 

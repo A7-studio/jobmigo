@@ -42,6 +42,8 @@ class Settings(BaseModel):
     whatsapp_phone_number_id: str | None = Field(default=None, repr=False)
     # The approved "authentication" template that carries the code, and its language.
     whatsapp_code_template: str = "jobmigo_verify"
+    # The approved utility template for a job alert (see docs/deploy.md for its text).
+    whatsapp_alert_template: str = "jobmigo_new_jobs"
     whatsapp_language: str = "en"
     whatsapp_api_version: str = "v21.0"
     environment: str = "local"

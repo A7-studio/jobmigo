@@ -372,6 +372,7 @@ All optional; without them nothing is sent.
 | `WHATSAPP_ACCESS_TOKEN` | engine | Meta system-user token for the WhatsApp Cloud API. With the next one, switches WhatsApp on |
 | `WHATSAPP_PHONE_NUMBER_ID` | engine | The sending number's id (not the number) from Meta's WhatsApp setup |
 | `WHATSAPP_CODE_TEMPLATE` | engine | Name of the approved *authentication* template for the code. Default `jobmigo_verify` |
+| `WHATSAPP_ALERT_TEMPLATE` | engine | Name of the approved *utility* template for job alerts. Default `jobmigo_new_jobs`. Two body variables: `{{1}}` the number of new matches, `{{2}}` the best match ("Title at Company"). Suggested text: `{{1}} new jobs match your search on Jobmigo. Best match: {{2}}. Open Jobmigo to review them.` Add a footer: `Turn off alerts in Settings.` |
 | `WHATSAPP_LANGUAGE` | engine | The template's language code. Default `en` |
 | `WHATSAPP_API_VERSION` | engine | Graph API version. Default `v21.0` |
 | `POSTHOG_KEY` | web | Product events: signed_up, guest_started, cv_uploaded, fit_checked, kit_written, pass_bought, extension_connected, form_filled |

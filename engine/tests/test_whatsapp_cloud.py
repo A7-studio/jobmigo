@@ -49,6 +49,27 @@ async def test_the_code_goes_out_as_an_authentication_template() -> None:
     assert button["parameters"] == [{"type": "text", "text": "482913"}]
 
 
+async def test_the_alert_goes_out_as_a_two_variable_template() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=OK)
+
+    await sender(handler).send_alert("+254712345678", 3, "Dev at Acme")
+    template = json.loads(seen[0].content)["template"]
+    assert template["name"] == "jobmigo_new_jobs"
+    assert template["components"] == [
+        {
+            "type": "body",
+            "parameters": [
+                {"type": "text", "text": "3"},
+                {"type": "text", "text": "Dev at Acme"},
+            ],
+        }
+    ]
+
+
 async def test_a_busy_meta_is_tried_once_more() -> None:
     calls = 0
 

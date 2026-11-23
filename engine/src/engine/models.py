@@ -903,6 +903,8 @@ class WhatsappContact(Base):
     sends: Mapped[int] = mapped_column(Integer, server_default=text("0"))
     sends_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Matches found after this have not been sent in an alert yet.
+    last_digest_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(

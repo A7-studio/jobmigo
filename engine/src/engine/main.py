@@ -33,6 +33,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     parse_jobs = ParseJobs(database)
     prepare_jobs = PrepareJobs(database)
 
+    whatsapp: CloudSender | None = None
+    if settings.whatsapp_access_token and settings.whatsapp_phone_number_id:
+        whatsapp = CloudSender(
+            access_token=settings.whatsapp_access_token,
+            phone_number_id=settings.whatsapp_phone_number_id,
+            code_template=settings.whatsapp_code_template,
+            alert_template=settings.whatsapp_alert_template,
+            language=settings.whatsapp_language,
+            api_version=settings.whatsapp_api_version,
+        )
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         try:
@@ -55,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     database,
                     settings.serpapi_api_key,
                     settings.reliefweb_appname,
+                    whatsapp,
                 )
             )
         yield
@@ -77,14 +89,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
     app.state.parse_jobs = parse_jobs
     app.state.prepare_jobs = prepare_jobs
-    if settings.whatsapp_access_token and settings.whatsapp_phone_number_id:
-        app.state.whatsapp_sender = CloudSender(
-            access_token=settings.whatsapp_access_token,
-            phone_number_id=settings.whatsapp_phone_number_id,
-            code_template=settings.whatsapp_code_template,
-            language=settings.whatsapp_language,
-            api_version=settings.whatsapp_api_version,
-        )
+    if whatsapp is not None:
+        app.state.whatsapp_sender = whatsapp
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
     app.include_router(health.router)

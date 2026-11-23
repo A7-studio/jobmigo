@@ -18,6 +18,7 @@ from engine.db import Database
 from engine.discovery import service
 from engine.discovery.models import DEFAULTS
 from engine.models import DiscoveryRun, DiscoverySetting, Track
+from engine.whatsapp.digest import AlertSender, send_digest
 
 log = logging.getLogger("engine")
 
@@ -45,6 +46,7 @@ async def tick(
     now: datetime | None = None,
     serpapi_key: str | None = None,
     reliefweb_appname: str | None = None,
+    alert_sender: AlertSender | None = None,
 ) -> int:
     """Start the search of everyone who is due. Returns how many were started."""
     now = now or datetime.now(UTC)
@@ -97,6 +99,12 @@ async def tick(
                 reliefweb_appname=reliefweb_appname,
             )
             started += 1
+            if alert_sender is not None:
+                # Its own try: a failed alert must not look like a failed search.
+                try:
+                    await send_digest(database, alert_sender, user_id, now)
+                except Exception:
+                    log.warning("whatsapp alert step failed for one person")
         except Exception:
             log.warning("scheduled discovery failed for one person")
     return started
@@ -106,6 +114,7 @@ async def loop(
     database: Database,
     serpapi_key: str | None = None,
     reliefweb_appname: str | None = None,
+    alert_sender: AlertSender | None = None,
 ) -> None:
     await asyncio.sleep(FIRST_TICK_SECONDS)
     while True:
@@ -114,6 +123,7 @@ async def loop(
                 database,
                 serpapi_key=serpapi_key,
                 reliefweb_appname=reliefweb_appname,
+                alert_sender=alert_sender,
             )
         except Exception as error:
             log.warning("discovery tick failed")
