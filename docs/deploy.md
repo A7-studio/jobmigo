@@ -203,6 +203,16 @@ sudo systemctl daemon-reload && sudo systemctl enable --now jobmigo-backup.timer
 systemctl list-timers jobmigo-backup.timer
 ```
 
+**Failure alerts.** A timer that fails, or never fires, is silent by default. Make a free
+check at [healthchecks.io](https://healthchecks.io) (**verify** current free limits):
+period 1 day, grace 2 hours, and add your email or phone as the alert. Put its ping URL
+in `deploy/.env.production` as `HEALTHCHECK_URL=https://hc-ping.com/...` (treat it as a
+secret; it is not in the example file, add the line yourself). `backup.sh` then pings
+`/start`, then the URL on success or `/fail` on failure, so a failed run and a missing
+run both alert you. A ping that cannot be delivered never fails the backup. Test it once
+by running `./deploy/backup.sh` and watching the check turn green, then break
+`BACKUP_REMOTE` for one run and watch it turn red.
+
 (Without systemd, a cron line works: `30 2 * * * /opt/jobmigo/deploy/backup.sh >> /var/log/jobmigo-backup.log 2>&1`.)
 
 **Restore drill, do this once before launch and then every few months.** It proves the
