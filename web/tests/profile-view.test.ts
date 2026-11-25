@@ -7,6 +7,8 @@ import {
   datesLabel,
   fromForm,
   progress,
+  setupSteps,
+  hasPreferences,
   toForm,
 } from '#/lib/profile-view'
 import type { Experience, Profile, Skill } from '#/lib/profile-view'
@@ -197,5 +199,48 @@ describe('display helpers', () => {
     expect(
       progress(profile({ skills: [skill({ status: 'confirmed' })] })).text,
     ).toBe('All reviewed')
+  })
+})
+
+describe('setupSteps', () => {
+  const reviewed = profile({ skills: [skill({ status: 'confirmed' })] })
+  const pending = profile({ skills: [skill({ status: 'extracted' })] })
+
+  it('marks review done and makes the next unfinished step current', () => {
+    const steps = setupSteps(reviewed, { tracksSet: 0, evaluated: false })
+    expect(steps.map((s) => s.done)).toEqual([true, true, false, false])
+    expect(steps.filter((s) => s.current).map((s) => s.n)).toEqual(['3'])
+  })
+
+  it('keeps review current while facts are unconfirmed', () => {
+    const steps = setupSteps(pending, { tracksSet: 1, evaluated: false })
+    expect(steps.find((s) => s.current)?.n).toBe('2')
+  })
+
+  it('completes step 3 and 4 from real data', () => {
+    const steps = setupSteps(reviewed, { tracksSet: 2, evaluated: true })
+    expect(steps[2]).toMatchObject({ done: true, state: '2 tracks set up' })
+    expect(steps[3]).toMatchObject({ done: true, state: 'Done' })
+    expect(steps.some((s) => s.current)).toBe(false)
+  })
+
+  it('says checking while data is unknown', () => {
+    const steps = setupSteps(reviewed, { tracksSet: null, evaluated: null })
+    expect(steps[2].state).toBe('Checking')
+    expect(steps[3].state).toBe('Checking')
+  })
+})
+
+describe('hasPreferences', () => {
+  const none = {
+    targetRoles: [],
+    locations: [],
+    workModes: [],
+    salaryFloor: null,
+  }
+  it('is false for an empty track and true once anything is set', () => {
+    expect(hasPreferences(none)).toBe(false)
+    expect(hasPreferences({ ...none, targetRoles: ['Engineer'] })).toBe(true)
+    expect(hasPreferences({ ...none, salaryFloor: 100 })).toBe(true)
   })
 })

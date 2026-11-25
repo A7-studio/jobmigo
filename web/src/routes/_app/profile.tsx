@@ -26,6 +26,7 @@ import {
   renameTrack,
   setEmphasis,
 } from '#/lib/tracks-api'
+import { getJobEvaluations, listJobs } from '#/lib/jobs-api'
 import { isEmphasised, trackCopy } from '#/lib/tracks-view'
 import type { Track } from '#/lib/tracks-view'
 import {
@@ -35,7 +36,9 @@ import {
   STATUS_LABEL,
   copyFor,
   fromForm,
+  hasPreferences,
   progress,
+  setupSteps,
 } from '#/lib/profile-view'
 import type { Fact, FormValues, Kind, Profile } from '#/lib/profile-view'
 
@@ -319,7 +322,10 @@ function ProfilePage() {
 
       {profile && (
         <>
-          <Progress profile={profile} />
+          <Progress
+            profile={profile}
+            tracks={tracksQuery.isError ? [] : (tracksQuery.data ?? null)}
+          />
           <ProfileText
             profile={profile}
             ctx={ctx}
@@ -430,46 +436,81 @@ function shownIds(profile: Profile): Set<string> {
   return ids
 }
 
-function Progress({ profile }: { profile: Profile }) {
-  const state = progress(profile)
-  const steps = [
-    { n: '1', label: 'Upload CV', state: 'Done', done: true },
-    { n: '2', label: 'Review profile', state: state.text, done: false },
-    { n: '3', label: 'Make it yours', state: 'Not started', done: false },
-    { n: '4', label: 'First evaluation', state: 'Not started', done: false },
-  ]
+function Progress({
+  profile,
+  tracks,
+}: {
+  profile: Profile
+  tracks: Track[] | null
+}) {
+  const evaluated = useQuery({
+    queryKey: ['first-evaluation'],
+    queryFn: async (): Promise<boolean> => {
+      const jobs = await listJobs()
+      if (!jobs.ok) throw new LoadError(jobs.code)
+      // Newest few are enough: one kept evaluation settles it.
+      for (const job of jobs.data.slice(0, 5)) {
+        const found = await getJobEvaluations(job.id)
+        if (found.ok && found.data.length > 0) return true
+      }
+      return false
+    },
+    retry: false,
+    staleTime: 60_000,
+  })
+  const steps = setupSteps(profile, {
+    tracksSet:
+      tracks === null
+        ? null
+        : tracks.filter((t) => hasPreferences(t.preferences)).length,
+    evaluated: evaluated.isError ? false : (evaluated.data ?? null),
+  })
   return (
     <ol
       aria-label="Setup progress"
       className="m-0 flex list-none flex-wrap gap-3 p-0"
     >
-      {steps.map((step) => (
-        <li
-          key={step.n}
-          aria-current={step.n === '2' ? 'step' : undefined}
-          className={`flex flex-[1_1_180px] items-center gap-3 rounded-2xl border bg-surface px-4 py-3.5 ${
-            step.n === '2' ? 'border-accent-mid' : 'border-border'
-          }`}
-        >
-          <span
-            className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${
-              step.done
-                ? 'bg-good-bg text-good-ink'
-                : step.n === '2'
-                  ? 'bg-accent-strong text-on-fill'
-                  : 'bg-border text-muted'
-            }`}
-          >
-            {step.n}
-          </span>
-          <span className="text-sm font-bold text-ink">
-            {step.label}
-            <span className="mt-px block text-xs font-semibold text-faint">
-              {step.state}
+      {steps.map((step) => {
+        const body = (
+          <>
+            <span
+              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${
+                step.done
+                  ? 'bg-good-bg text-good-ink'
+                  : step.current
+                    ? 'bg-accent-strong text-on-fill'
+                    : 'bg-border text-muted'
+              }`}
+            >
+              {step.done ? '\u2713' : step.n}
             </span>
-          </span>
-        </li>
-      ))}
+            <span className="text-sm font-bold text-ink">
+              {step.label}
+              <span className="mt-px block text-xs font-semibold text-faint">
+                {step.state}
+              </span>
+            </span>
+          </>
+        )
+        const box = `flex flex-[1_1_180px] items-center gap-3 rounded-2xl border bg-surface px-4 py-3.5 ${
+          step.current ? 'border-accent-mid' : 'border-border'
+        }`
+        return (
+          <li
+            key={step.n}
+            aria-current={step.current ? 'step' : undefined}
+            className="m-0 flex flex-[1_1_180px]"
+          >
+            {!step.done && step.to === '/jobs' ? (
+              <Link to="/jobs" className={`${box} flex-1 no-underline`}>
+                {body}
+              </Link>
+            ) : (
+              <div className={`${box} flex-1`}>{body}</div>
+            )}
+          </li>
+        )
+      })}
     </ol>
   )
 }

@@ -319,3 +319,80 @@ export function progress(profile: Profile): Progress {
         : `${reviewed} of ${total} reviewed`
   return { reviewed, total, unconfirmed: total - reviewed, text }
 }
+
+export type SetupStep = {
+  n: '1' | '2' | '3' | '4'
+  label: string
+  state: string
+  done: boolean
+  /** Where a pending step is done. Absent for steps done on this page. */
+  to?: '/profile' | '/jobs'
+  /** The step the person should do next. */
+  current: boolean
+}
+
+/** What the setup bar knows. `null` means still loading or unavailable. */
+export type SetupFacts = {
+  /** How many tracks have target roles, a location or work mode, or a salary floor. */
+  tracksSet: number | null
+  evaluated: boolean | null
+}
+
+/** The four setup steps, each marked from real data; the first unfinished one is current. */
+export function setupSteps(profile: Profile, facts: SetupFacts): SetupStep[] {
+  const review = progress(profile)
+  const reviewed = review.total > 0 && review.unconfirmed === 0
+  const set = facts.tracksSet ?? 0
+  const rows = [
+    { n: '1' as const, label: 'Upload CV', state: 'Done', done: true },
+    {
+      n: '2' as const,
+      label: 'Review profile',
+      state: review.text,
+      done: reviewed,
+    },
+    {
+      n: '3' as const,
+      label: 'Make it yours',
+      state:
+        facts.tracksSet === null
+          ? 'Checking'
+          : set === 0
+            ? 'Add your target roles'
+            : set === 1
+              ? '1 track set up'
+              : `${set} tracks set up`,
+      done: set > 0,
+      to: '/profile' as const,
+    },
+    {
+      n: '4' as const,
+      label: 'First evaluation',
+      state:
+        facts.evaluated === null
+          ? 'Checking'
+          : facts.evaluated
+            ? 'Done'
+            : 'Evaluate a job',
+      done: facts.evaluated === true,
+      to: '/jobs' as const,
+    },
+  ]
+  const first = rows.find((r) => !r.done)?.n
+  return rows.map((r) => ({ ...r, current: r.n === first }))
+}
+
+/** True when a track carries any preference the person set. */
+export function hasPreferences(p: {
+  targetRoles: string[]
+  locations: string[]
+  workModes: string[]
+  salaryFloor: number | null
+}): boolean {
+  return (
+    p.targetRoles.length > 0 ||
+    p.locations.length > 0 ||
+    p.workModes.length > 0 ||
+    p.salaryFloor !== null
+  )
+}
