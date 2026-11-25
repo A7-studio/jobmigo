@@ -99,6 +99,7 @@ services:
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env.production}
       CLOUDFLARE_ONLY: ${CLOUDFLARE_ONLY:-false}
+      NOINDEX: ${NOINDEX:-false}
     volumes:
       # A directory mount (not single files) so `caddy reload` sees updated files.
       - ./caddy:/etc/caddy:ro

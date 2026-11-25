@@ -88,6 +88,12 @@ branch under *Deployment branches*.
 No application secrets (Paystack, model keys) are in GitHub: they stay in
 `.env.production` on each server.
 
+## Keeping staging out of search engines
+
+On the staging server add `NOINDEX=true` to `deploy/.env.production`. Caddy then sends
+`X-Robots-Tag: noindex, nofollow, noarchive` on every response. Leave it unset on
+production. Check with `curl -sI https://staging.usejobmigo.com | grep -i x-robots`.
+
 ## Notes
 
 - Staging needs its own server (or its own VM), its own database and Paystack **test**

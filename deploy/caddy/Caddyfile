@@ -17,5 +17,9 @@ import /etc/caddy/cloudflare-ips.caddy
 		-Server
 	}
 
+	# Staging sets NOINDEX=true so search engines skip it. Production leaves it unset.
+	@noindex expression `'{$NOINDEX:false}' == 'true'`
+	header @noindex X-Robots-Tag "noindex, nofollow, noarchive"
+
 	reverse_proxy web:3000
 }
