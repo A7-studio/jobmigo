@@ -184,14 +184,14 @@ def test_an_empty_document_still_renders() -> None:
 def test_the_pdf_counts_the_characters_it_cannot_draw_and_the_docx_keeps_them() -> None:
     from engine.jobs.kit_export import count_undrawable
 
-    cyrillic = Doc("t", "a", [Line("title", "Анна"), Line("paragraph", "ok")])
-    assert count_undrawable(cyrillic) == 4
+    chinese = Doc("t", "a", [Line("title", "王小明李"), Line("paragraph", "ok")])
+    assert count_undrawable(chinese) == 4
     plain = Doc("t", "a", [Line("title", "José Müller"), Line("paragraph", "ok")])
     assert count_undrawable(plain) == 0
-    mixed = Doc("t", "a", [Line("paragraph", "a✓b✓ 世")])
+    mixed = Doc("t", "a", [Line("paragraph", "a王b王 世")])
     assert count_undrawable(mixed) == 3
-    document = Document(io.BytesIO(render_docx(cyrillic)))
-    assert document.paragraphs[0].text == "Анна"
+    document = Document(io.BytesIO(render_docx(chinese)))
+    assert document.paragraphs[0].text == "王小明李"
 
 
 def test_the_docx_has_plain_black_fonts_no_theme_fonts_no_border_and_todays_date() -> (
@@ -219,7 +219,7 @@ def test_the_docx_has_plain_black_fonts_no_theme_fonts_no_border_and_todays_date
             fonts.get(
                 "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}ascii"
             )
-            == "Arial"
+            == "Inter"
         ), name
         for attribute in fonts.attrib:
             assert "Theme" not in attribute, (name, attribute)

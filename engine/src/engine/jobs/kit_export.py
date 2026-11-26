@@ -20,17 +20,15 @@ from dataclasses import dataclass
 from typing import Any, Literal
 from xml.sax.saxutils import escape
 
-import reportlab
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Pt, RGBColor
+from docx.shared import Mm, Pt, RGBColor
 from reportlab.lib.colors import HexColor
 from reportlab.lib.enums import TA_CENTER, TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
-from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
@@ -196,8 +194,12 @@ def build_doc(
 
 # --- PDF -------------------------------------------------------------------------
 
-_FONTS = os.path.join(os.path.dirname(reportlab.__file__), "fonts")
-_REGULAR, _BOLD = "JobmigoVera", "JobmigoVeraBold"
+# Inter (SIL Open Font License, see fonts/Inter-LICENSE.txt), embedded in every PDF.
+_FONTS = os.path.join(os.path.dirname(__file__), "fonts")
+_REGULAR, _BOLD = "JobmigoInter", "JobmigoInterBold"
+_INK, _RULE = "#0a0a0a", "#e5e5e5"
+# Page edges in points. The PDF frame adds its own 6pt padding inside its margins.
+_SIDE, _END, _PADDING = 13, 28, 6
 _registered = False
 
 
@@ -205,8 +207,8 @@ def _register_fonts() -> None:
     global _registered
     if _registered:
         return
-    pdfmetrics.registerFont(TTFont(_REGULAR, os.path.join(_FONTS, "Vera.ttf")))
-    pdfmetrics.registerFont(TTFont(_BOLD, os.path.join(_FONTS, "VeraBd.ttf")))
+    pdfmetrics.registerFont(TTFont(_REGULAR, os.path.join(_FONTS, "Inter-Regular.ttf")))
+    pdfmetrics.registerFont(TTFont(_BOLD, os.path.join(_FONTS, "Inter-Bold.ttf")))
     pdfmetrics.registerFontFamily(_REGULAR, normal=_REGULAR, bold=_BOLD)
     _registered = True
 
@@ -235,59 +237,40 @@ def count_undrawable(doc: Doc) -> int:
 def _styles(centred: bool) -> dict[str, ParagraphStyle]:
     head = TA_CENTER if centred else TA_LEFT
     base = ParagraphStyle(
-        "base", fontName=_REGULAR, fontSize=10, leading=13.5, alignment=TA_LEFT
+        "base",
+        fontName=_REGULAR,
+        fontSize=12,
+        leading=18,
+        alignment=TA_LEFT,
+        textColor=HexColor(_INK),
     )
+
+    def style(name: str, **over: Any) -> ParagraphStyle:
+        return ParagraphStyle(name, parent=base, **over)
+
+    bold = {"fontName": _BOLD, "keepWithNext": 1}
     return {
-        "title": ParagraphStyle(
-            "title",
-            parent=base,
-            fontName=_BOLD,
-            fontSize=17,
-            leading=21,
-            alignment=head,
-        ),
-        "headline": ParagraphStyle(
-            "headline",
-            parent=base,
-            fontSize=11,
-            leading=15,
-            spaceBefore=3,
-            alignment=head,
-        ),
-        "contact": ParagraphStyle(
-            "contact", parent=base, fontSize=9.5, spaceAfter=6, alignment=head
-        ),
-        "heading": ParagraphStyle(
-            "heading",
-            parent=base,
-            fontName=_BOLD,
-            fontSize=11.5,
-            leading=14,
-            spaceBefore=9,
-            spaceAfter=3,
-            keepWithNext=1,
-        ),
-        "subheading": ParagraphStyle(
-            "subheading",
-            parent=base,
-            fontName=_BOLD,
-            fontSize=10.5,
-            spaceBefore=7,
-            spaceAfter=3,
-            keepWithNext=1,
-        ),
-        "paragraph": ParagraphStyle("paragraph", parent=base, spaceAfter=6),
-        "bold": ParagraphStyle(
-            "bold", parent=base, fontName=_BOLD, spaceBefore=4, keepWithNext=1
-        ),
-        "bullet": ParagraphStyle(
-            "bullet", parent=base, leftIndent=12, firstLineIndent=-9, spaceAfter=1.5
+        "title": style("title", fontName=_BOLD, fontSize=15, alignment=head),
+        "headline": style("headline", spaceBefore=3, alignment=head),
+        "contact": style("contact", fontSize=10.5, alignment=head),
+        "heading": style("heading", spaceBefore=18, **bold),
+        "subheading": style("subheading", spaceBefore=12, spaceAfter=6, **bold),
+        # A letter needs air between its paragraphs; a CV summary does not.
+        "paragraph": style("paragraph", spaceAfter=0 if centred else 12),
+        "bold": style("bold", spaceBefore=6, **bold),
+        "bullet": style(
+            "bullet",
+            leftIndent=15,
+            firstLineIndent=0,
+            bulletIndent=4,
+            bulletFontName=_REGULAR,
+            bulletFontSize=12,
         ),
     }
 
 
 def render_pdf(doc: Doc) -> bytes:
-    """A4, one column, selectable text, the Vera font."""
+    """A4, one column, selectable text, the Inter font."""
     _register_fonts()
     styles = _styles(doc.centred)
     story: list[Any] = []
@@ -306,7 +289,7 @@ def render_pdf(doc: Doc) -> bytes:
             flow = Spacer(1, 4)
         elif line.kind == "bullet":
             # The bullet is part of the text, so it extracts as a real character.
-            flow = Paragraph(f"\u2022 {text}", styles["bullet"])
+            flow = Paragraph(text, styles["bullet"], bulletText="\u2022")
         else:
             flow = Paragraph(text, styles[line.kind])
         if line.kind == "subheading":
@@ -321,7 +304,7 @@ def render_pdf(doc: Doc) -> bytes:
         if doc.centred and index == header_end:
             story.append(
                 HRFlowable(
-                    width="100%", color=HexColor("#cccccc"), spaceBefore=5, spaceAfter=6
+                    width="100%", color=HexColor(_RULE), spaceBefore=5, spaceAfter=6
                 )
             )
     if entry:
@@ -330,10 +313,10 @@ def render_pdf(doc: Doc) -> bytes:
     SimpleDocTemplate(
         buffer,
         pagesize=A4,
-        leftMargin=20 * mm,
-        rightMargin=20 * mm,
-        topMargin=18 * mm,
-        bottomMargin=18 * mm,
+        leftMargin=_SIDE - _PADDING,
+        rightMargin=_SIDE - _PADDING,
+        topMargin=_END,
+        bottomMargin=_END,
         title=_text(doc.title),
         author=_text(doc.author),
         creator="Jobmigo",
@@ -345,12 +328,12 @@ def render_pdf(doc: Doc) -> bytes:
 
 
 def _plain_font(element: Any) -> None:
-    """Arial everywhere, with no theme font that Word would prefer, and no border."""
+    """Inter everywhere, with no theme font that Word would prefer, and no border."""
     fonts = element.rPr.rFonts
     for attribute in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
         fonts.attrib.pop(qn(f"w:{attribute}"), None)
     for attribute in ("eastAsia", "cs"):
-        fonts.set(qn(f"w:{attribute}"), "Arial")
+        fonts.set(qn(f"w:{attribute}"), "Inter")
     border = element.pPr.find(qn("w:pBdr")) if element.pPr is not None else None
     if border is not None:
         element.pPr.remove(border)
@@ -359,7 +342,7 @@ def _plain_font(element: Any) -> None:
 def _rule_under(paragraph: Any) -> None:
     border = OxmlElement("w:pBdr")
     bottom = OxmlElement("w:bottom")
-    for key, value in (("val", "single"), ("sz", "6"), ("color", "CCCCCC")):
+    for key, value in (("val", "single"), ("sz", "6"), ("color", "E5E5E5")):
         bottom.set(qn(f"w:{key}"), value)
     border.append(bottom)
     paragraph._p.get_or_add_pPr().insert_element_before(border, "w:spacing", "w:jc")
@@ -372,25 +355,30 @@ def render_docx(doc: Doc) -> bytes:
     document.core_properties.author = _text(doc.author)
     document.core_properties.comments = ""
     for style_name, size, bold in (
-        ("Normal", 10.5, False),
-        ("Title", 17, True),
+        ("Normal", 12, False),
+        ("Title", 15, True),
         ("Heading 1", 12, True),
-        ("Heading 2", 10.5, True),
-        ("List Bullet", 10.5, False),
+        ("Heading 2", 12, True),
+        ("List Bullet", 12, False),
     ):
         style = document.styles[style_name]
-        style.font.name = "Arial"
+        style.font.name = "Inter"
         style.font.size = Pt(size)
         style.font.bold = bold
-        style.font.color.rgb = RGBColor(0, 0, 0)
+        style.font.color.rgb = RGBColor(0x0A, 0x0A, 0x0A)
         _plain_font(style.element)
+        spacing = style.paragraph_format
+        spacing.line_spacing = Pt(18)
+        spacing.space_before = Pt({"Heading 1": 18, "Heading 2": 12}.get(style_name, 0))
+        spacing.space_after = Pt(6 if style_name == "Heading 2" else 0)
     now = datetime.datetime.now(datetime.UTC)
     document.core_properties.created = now
     document.core_properties.modified = now
     document.core_properties.last_modified_by = ""
     section = document.sections[0]
-    section.left_margin = section.right_margin = Pt(57)
-    section.top_margin = section.bottom_margin = Pt(51)
+    section.page_width, section.page_height = Mm(210), Mm(297)
+    section.left_margin = section.right_margin = Pt(_SIDE)
+    section.top_margin = section.bottom_margin = Pt(_END)
     header: list[Any] = []
     for line in doc.lines:
         text = _BAD_XML.sub("", line.text)
@@ -398,6 +386,8 @@ def render_docx(doc: Doc) -> bytes:
             header.append(document.add_paragraph(text, style="Title"))
         elif line.kind in ("headline", "contact"):
             header.append(document.add_paragraph(text))
+            if line.kind == "contact":
+                header[-1].runs[0].font.size = Pt(10.5)
         elif line.kind == "heading":
             document.add_heading(text, level=1)
         elif line.kind == "subheading":
@@ -414,6 +404,8 @@ def render_docx(doc: Doc) -> bytes:
         # The rule sits under the name and headline, above the contact line.
         under = header[-2] if len(header) > 1 else header[-1]
         _rule_under(under)
+    if not doc.centred:
+        document.styles["Normal"].paragraph_format.space_after = Pt(12)
     buffer = io.BytesIO()
     document.save(buffer)
     return buffer.getvalue()

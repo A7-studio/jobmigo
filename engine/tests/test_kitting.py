@@ -954,8 +954,8 @@ async def test_the_export_says_how_many_characters_the_pdf_could_not_draw(
     await confirmed_profile(db_url)
     job, track = await add_job(db_url), await add_track(db_url)
     cv, _ = await kit(database, job, track, Kit())
-    pdf = await export(database, job, str(cv["id"]), format="pdf", name="Анна")
-    docx = await export(database, job, str(cv["id"]), format="docx", name="Анна")
+    pdf = await export(database, job, str(cv["id"]), format="pdf", name="王小明李")
+    docx = await export(database, job, str(cv["id"]), format="docx", name="王小明李")
     plain = await export(database, job, str(cv["id"]), format="pdf", name="Anna")
     assert (pdf["replaced"], docx["replaced"], plain["replaced"]) == (4, 0, 0)
 
