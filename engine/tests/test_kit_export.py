@@ -28,13 +28,14 @@ def test_a_cv_has_a_header_then_the_standard_sections_in_order() -> None:
         ("contact", "sam@example.com | Nairobi"),
     ]
     headings = [text for kind, text in kinds if kind == "heading"]
-    assert headings == ["Summary", "Experience", "Skills"]
-    assert ("subheading", "Lead at BeatBnk (2025-2026)") in [
-        (k, t) for k, t in kinds if t.startswith("Lead")
-    ] or any(k == "subheading" and t.startswith("Lead at BeatBnk") for k, t in kinds)
+    assert headings == [
+        "Professional Summary",
+        "Technical Skills",
+        "Professional Experience",
+    ]
+    assert any(k == "subheading" and t.startswith("Lead | BeatBnk") for k, t in kinds)
     bullets = [text for kind, text in kinds if kind == "bullet"]
-    assert bullets[:2] == ["Cut bugs by 60%.", "Won 3 awards."]
-    assert kinds[-1] == ("paragraph", "Flutter")
+    assert bullets[:3] == ["Flutter", "Cut bugs by 60%.", "Won 3 awards."]
     assert doc.title == "Sam Gichu - CV" and doc.author == "Sam Gichu"
 
 
@@ -55,11 +56,11 @@ def test_projects_education_and_empty_bullets() -> None:
     }
     kinds = lines_of(build_doc(content, "S", "", "CV"))
     assert [t for k, t in kinds if k == "heading"] == [
-        "Experience",
+        "Professional Experience",
         "Projects",
         "Education",
     ]
-    assert [t for k, t in kinds if k == "bullet"] == ["M-PESA."]
+    assert [t for k, t in kinds if k == "bullet"] == ["M-PESA.", "BSc | Meru"]
     assert not any(k == "contact" for k, _ in kinds)  # no contact line given
 
 
@@ -94,15 +95,13 @@ def test_the_pdf_is_selectable_text_in_reading_order() -> None:
     order = [
         "Sam Gichu",
         "sam@example.com",
-        "Summary",
+        "Professional Summary",
         "Flutter lead.",
-        "Experience",
+        "Technical Skills",
+        "Professional Experience",
         "Cut bugs by 60%.",
-        "Skills",
-        "Flutter",
     ]
-    positions = [text.index(item) for item in order[:-1]]
-    positions.append(text.rindex(order[-1]))  # the skill, not the word in the summary
+    positions = [text.index(item) for item in order]
     assert positions == sorted(positions)
     assert "•" in text  # bullets are real characters
     reader = PdfReader(io.BytesIO(data))
@@ -154,10 +153,11 @@ def test_the_docx_has_real_styles_and_the_same_text() -> None:
     rows = [(p.style.name if p.style else "", p.text) for p in document.paragraphs]
     assert rows[0] == ("Title", "Sam Gichu")
     assert rows[1] == ("Normal", "sam@example.com")
-    assert ("Heading 1", "Summary") in rows and ("Heading 1", "Experience") in rows
-    assert any(s == "Heading 2" and t.startswith("Lead at BeatBnk") for s, t in rows)
+    assert ("Heading 1", "Professional Summary") in rows
+    assert ("Heading 1", "Professional Experience") in rows
+    assert any(s == "Heading 2" and t.startswith("Lead | BeatBnk") for s, t in rows)
     assert ("List Bullet", "Cut bugs by 60%.") in rows
-    assert rows[-1] == ("Normal", "Flutter")
+    assert ("List Bullet", "Flutter") in rows
     assert document.core_properties.author == "Sam Gichu"
     assert document.core_properties.title == "Sam Gichu - CV"
     assert not document.tables and not document.inline_shapes
@@ -234,3 +234,24 @@ def test_the_docx_has_plain_black_fonts_no_theme_fonts_no_border_and_todays_date
     assert "4F81BD" not in styles.split('w:styleId="Title"')[1].split("</w:style>")[0]
     created = document.core_properties.created
     assert created.year >= datetime.datetime.now(datetime.UTC).year
+
+
+def test_a_cv_header_is_centred_with_the_headline_and_dates_read_as_months() -> None:
+    content: dict[str, Any] = {
+        "docType": "cv",
+        "entries": [
+            {
+                "kind": "experience",
+                "heading": "Engineer at Boya (2026-05 \u2013 present)",
+                "bullets": [{"text": "Fixed ledgers."}],
+            }
+        ],
+    }
+    doc = build_doc(content, "Sam", "sam@example.com", "CV", "Senior engineer")
+    assert lines_of(doc)[1] == ("headline", "Senior engineer")
+    assert ("subheading", "Engineer | Boya (May 2026-present)") in lines_of(doc)
+    assert doc.centred and "Senior engineer" in pdf_text(render_pdf(doc))
+    first = Document(io.BytesIO(render_docx(doc))).paragraphs[0]
+    assert first.alignment is not None
+    letter = build_doc(letter_content(), "Sam", "", "Cover letter", "Senior engineer")
+    assert not letter.centred and "headline" not in [k for k, _ in lines_of(letter)]

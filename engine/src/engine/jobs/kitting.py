@@ -33,7 +33,7 @@ from engine.jobs import kit_edit, kit_export, kit_write
 from engine.jobs.eval_evidence import Fact, load_facts
 from engine.jobs.kit_write import MAX_QUESTION_CHARS, MAX_QUESTIONS, PostingIn, Written
 from engine.jobs.service import _id
-from engine.models import Job, KitVersion, Track
+from engine.models import Job, KitVersion, Profile, Track
 from engine.profile.service import _validated, latest_profile
 from engine.storage import clean_filename
 
@@ -586,6 +586,8 @@ async def export_kit(
         content, check = kit_edit.recheck(
             row.content, facts, int(row.fact_check.get("omitted", 0))
         )
+        profile = await session.get(Profile, row.profile_id)
+        headline = (profile.headline or "") if profile else ""
         company, doc_type = job.company, row.doc_type
     flagged = int(check["flagged"])
     if flagged:
@@ -596,7 +598,7 @@ async def export_kit(
             f"{flagged} {need} you. Edit or remove them, or fix the fact they cite.",
         )
     label = kit_export.DOC_LABELS[doc_type]
-    doc = kit_export.build_doc(content, wanted.name, wanted.contact, label)
+    doc = kit_export.build_doc(content, wanted.name, wanted.contact, label, headline)
     render = kit_export.render_pdf if wanted.format == "pdf" else kit_export.render_docx
     data = await asyncio.to_thread(render, doc)
     replaced = (
