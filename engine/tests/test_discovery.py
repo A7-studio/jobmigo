@@ -114,6 +114,12 @@ def test_search_terms_are_few_short_and_unique() -> None:
 # --- feeds ----------------------------------------------------------------------
 
 
+def feed_date(days_ago: int, zone: str = "") -> str:
+    """A date as a feed writes it, inside the age limit whenever the tests run."""
+    moment = datetime.now(UTC) - timedelta(days=days_ago)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S") + zone
+
+
 async def fake_get(url: str) -> Any:
     if "remotive" in url:
         return {
@@ -123,7 +129,7 @@ async def fake_get(url: str) -> Any:
                     "company_name": "Remote Co",
                     "url": "https://remotive.com/remote-jobs/x/1",
                     "description": f"<p>{LONG}</p>",
-                    "publication_date": "2026-11-10T10:00:00",
+                    "publication_date": feed_date(3),
                     "candidate_required_location": "Worldwide",
                 },
                 {"title": "", "company_name": "Bad"},
@@ -138,7 +144,7 @@ async def fake_get(url: str) -> Any:
                 "company": "OK Co",
                 "url": "https://remoteok.com/remote-jobs/2",
                 "description": LONG,
-                "date": "2026-11-11T08:00:00+00:00",
+                "date": feed_date(2, "+00:00"),
                 "salary_min": "50000",
                 "salary_max": "90000",
             },
@@ -152,7 +158,7 @@ async def fake_get(url: str) -> Any:
                     "absolute_url": "https://boards.greenhouse.io/green/jobs/3",
                     "content": f"&lt;p&gt;{LONG}&lt;/p&gt;",
                     "location": {"name": "Remote"},
-                    "first_published": "2026-11-09T10:00:00-04:00",
+                    "first_published": feed_date(4, "-04:00"),
                 }
             ]
         }
@@ -679,7 +685,7 @@ def feed_with(description: str, title: str = "Flutter Engineer", **extra: Any) -
                         "company_name": extra.get("company", "Odd Co"),
                         "url": "https://remotive.com/remote-jobs/x/9",
                         "description": description,
-                        "publication_date": "2026-11-12T10:00:00",
+                        "publication_date": feed_date(1),
                     }
                 ]
             }
