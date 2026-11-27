@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY_SM, Problem } from '#/components/cv/parts'
@@ -67,18 +67,19 @@ export function TodayMatches() {
 
   async function run() {
     setBusy(true)
-    setNotice('Searching. This can take a minute.')
+    setNotice('')
     const result = await runDiscovery()
-    setBusy(false)
     if (!result.ok) {
+      setBusy(false)
       if (result.code === 'unauthorized') void navigate({ to: '/sign-in' })
-      setNotice('')
       toastError(discoveryCopy(result.code).body)
       return
     }
-    setNotice(runSummary(result.data))
     setView('new')
+    // Stay in the searching state until the new list is here.
     await refresh()
+    setBusy(false)
+    setNotice(runSummary(result.data))
   }
 
   async function decide(match: Match, state: 'new' | 'kept' | 'skipped') {
@@ -106,6 +107,16 @@ export function TodayMatches() {
   const data = overview.data
   const running = busy || data?.running === true
   const count = (state: MatchState) => data?.counts[state]
+
+  // A search this page did not start (the daily one) ends without telling the list.
+  const serverRunning = data?.running === true
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (wasRunning.current && !serverRunning) {
+      void queryClient.invalidateQueries({ queryKey: ['discovery-matches'] })
+    }
+    wasRunning.current = serverRunning
+  }, [serverRunning, queryClient])
 
   if (guest === true) {
     return (
@@ -185,7 +196,17 @@ export function TodayMatches() {
         aria-live="polite"
         className="text-sm text-muted empty:hidden"
       >
-        {notice}
+        {running ? (
+          <span className="flex items-center gap-2 font-semibold text-ink">
+            <span
+              aria-hidden="true"
+              className="size-4 shrink-0 animate-spin rounded-full border-2 border-border-strong border-t-ink motion-reduce:animate-none"
+            />
+            Searching job sites. This can take a minute.
+          </span>
+        ) : (
+          notice
+        )}
       </div>
       {data?.lastRun && runNote(data.lastRun) !== null && (
         <p className="rounded-xl bg-neutral-bg px-4 py-3 text-[13px] text-neutral-ink">
@@ -201,11 +222,13 @@ export function TodayMatches() {
         />
       )}
 
-      {matches.isPending && (
+      {(matches.isPending || running) && (
         <div
-          role="status"
-          aria-label="Loading jobs for you"
-          className="flex animate-pulse flex-col gap-3"
+          // While searching, the line above already says so.
+          {...(running
+            ? { 'aria-hidden': true }
+            : { role: 'status', 'aria-label': 'Loading jobs for you' })}
+          className="flex animate-pulse flex-col gap-3 motion-reduce:animate-none"
         >
           <div className="h-28 rounded-2xl bg-surface-sunken" />
           <div className="h-28 rounded-2xl bg-surface-sunken" />
@@ -225,7 +248,8 @@ export function TodayMatches() {
           </button>
         </Problem>
       )}
-      {matches.data && (
+      {/* An empty list would read as "no jobs" while the search is still looking. */}
+      {matches.data && !(running && matches.data.length === 0) && (
         <MatchesGrid
           matches={matches.data}
           busy={deciding}
