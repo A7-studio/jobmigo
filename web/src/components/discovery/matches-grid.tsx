@@ -54,6 +54,31 @@ function Pick<T extends string>({
   )
 }
 
+/** Holds the first places in the list while a search is running. */
+function SearchingCards() {
+  return (
+    <>
+      <li
+        role="status"
+        className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border-strong bg-surface p-5 text-center text-sm font-semibold text-ink"
+      >
+        <span
+          aria-hidden="true"
+          className="size-7 animate-spin rounded-full border-2 border-border-strong border-t-ink motion-reduce:animate-none"
+        />
+        Searching job sites. This can take a minute.
+      </li>
+      {[0, 1].map((n) => (
+        <li
+          key={n}
+          aria-hidden="true"
+          className="hidden min-h-56 animate-pulse rounded-2xl bg-surface-sunken motion-reduce:animate-none sm:block"
+        />
+      ))}
+    </>
+  )
+}
+
 /**
  * The jobs the search found, as a grid with a search box, filters and pages.
  */
@@ -62,11 +87,13 @@ export function MatchesGrid({
   busy,
   decide,
   emptyNote,
+  searching,
 }: {
   matches: readonly Match[]
   busy: boolean
   decide: Decide
   emptyNote: string
+  searching: boolean
 }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [page, setPage] = useState(1)
@@ -314,9 +341,16 @@ export function MatchesGrid({
         ) : null}
       </div>
 
-      <p role="status" aria-live="polite" className="text-sm text-muted">
+      <p
+        role="status"
+        aria-live="polite"
+        className="text-sm text-muted empty:hidden"
+      >
         {matches.length === 0
-          ? emptyNote
+          ? // An empty list would read as "no jobs" while the search is looking.
+            searching
+            ? null
+            : emptyNote
           : view.total === 0
             ? 'No jobs match. Try fewer words or clear the filters.'
             : `Showing ${view.from}–${view.to} of ${view.total}${
@@ -324,7 +358,7 @@ export function MatchesGrid({
               }`}
       </p>
 
-      {view.total > 0 ? (
+      {view.total > 0 || searching ? (
         <div
           ref={scroller}
           role="region"
@@ -332,6 +366,7 @@ export function MatchesGrid({
           className="scroll-mt-4"
         >
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
+            {searching && <SearchingCards />}
             {view.items.map((m, i) => (
               <MatchCard
                 key={m.id}

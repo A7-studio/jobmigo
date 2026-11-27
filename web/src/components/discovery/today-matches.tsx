@@ -196,17 +196,7 @@ export function TodayMatches() {
         aria-live="polite"
         className="text-sm text-muted empty:hidden"
       >
-        {running ? (
-          <span className="flex items-center gap-2 font-semibold text-ink">
-            <span
-              aria-hidden="true"
-              className="size-4 shrink-0 animate-spin rounded-full border-2 border-border-strong border-t-ink motion-reduce:animate-none"
-            />
-            Searching job sites. This can take a minute.
-          </span>
-        ) : (
-          notice
-        )}
+        {notice}
       </div>
       {data?.lastRun && runNote(data.lastRun) !== null && (
         <p className="rounded-xl bg-neutral-bg px-4 py-3 text-[13px] text-neutral-ink">
@@ -222,12 +212,10 @@ export function TodayMatches() {
         />
       )}
 
-      {(matches.isPending || running) && (
+      {matches.isPending && (
         <div
-          // While searching, the line above already says so.
-          {...(running
-            ? { 'aria-hidden': true }
-            : { role: 'status', 'aria-label': 'Loading jobs for you' })}
+          role="status"
+          aria-label="Loading jobs for you"
           className="flex animate-pulse flex-col gap-3 motion-reduce:animate-none"
         >
           <div className="h-28 rounded-2xl bg-surface-sunken" />
@@ -248,11 +236,11 @@ export function TodayMatches() {
           </button>
         </Problem>
       )}
-      {/* An empty list would read as "no jobs" while the search is still looking. */}
-      {matches.data && !(running && matches.data.length === 0) && (
+      {matches.data && (
         <MatchesGrid
           matches={matches.data}
           busy={deciding}
+          searching={running}
           decide={decide}
           emptyNote={
             view === 'new'
