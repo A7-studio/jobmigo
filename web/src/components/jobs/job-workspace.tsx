@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
+import { CouldDo } from '#/components/jobs/could-do'
 import { FitStep } from '#/components/jobs/fit-step'
 import { KitStep } from '#/components/jobs/kit-step'
 import { LeftThisMonth } from '#/components/LeftThisMonth'
@@ -277,6 +278,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
             </p>
           ) : null}
         </details>
+        {guest === false ? <CouldDo jobId={jobId} kind={job.kind} /> : null}
       </header>
 
       {prepared.isError ? (

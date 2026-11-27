@@ -27,6 +27,7 @@ const WORKFLOW_NAMES: Record<string, string> = {
   tailor: 'Tailoring a CV',
   reach_check: 'Reach check',
   outreach: 'Outreach draft',
+  research: 'Job study',
 }
 
 export const workflowName = (workflow: string) =>

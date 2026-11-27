@@ -45,7 +45,15 @@ CV_PARSE_ERRORS = (
 FACT_STATUSES = ("extracted", "confirmed", "edited")
 
 OPPORTUNITY_KINDS = ("job", "gig", "ai_training")
-AI_WORKFLOWS = ("parse", "screen", "evaluate", "tailor", "reach_check", "outreach")
+AI_WORKFLOWS = (
+    "parse",
+    "screen",
+    "evaluate",
+    "tailor",
+    "reach_check",
+    "outreach",
+    "research",
+)
 
 
 class Base(DeclarativeBase):
@@ -692,6 +700,58 @@ class Preparation(Base):
     started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class TitlePick(Base):
+    """A saved job the person marked "I could do this job" for one track."""
+
+    __tablename__ = "title_pick"
+    __table_args__ = (
+        Index("title_pick_track_job_uniq", "track_id", "job_id", unique=True),
+        Index("title_pick_user_idx", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    track_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.track.id", ondelete="CASCADE")
+    )
+    job_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.job.id", ondelete="CASCADE")
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class TitleResearch(Base):
+    """What the picked postings of one track show: the run and its latest result."""
+
+    __tablename__ = "title_research"
+    __table_args__ = (
+        CheckConstraint(
+            "status in ('running', 'ready', 'failed')", name="ck_title_research_status"
+        ),
+        Index("title_research_track_uniq", "track_id", unique=True),
+        Index("title_research_user_idx", "user_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
+    track_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.track.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(Text, server_default=text("'running'"))
+    code: Mapped[str | None] = mapped_column(Text)
+    input_key: Mapped[str | None] = mapped_column(Text)
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

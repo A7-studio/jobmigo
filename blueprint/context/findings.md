@@ -870,3 +870,75 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Why it matters:** Found by reading the code; no DOM test is available. `fieldError` is set only on a click and cleared only on the next valid click, so "Add the name for the document." stays on screen while the person is typing the name. The inputs have no `aria-invalid` or `aria-describedby`, so a screen reader hears the alert but the field is not marked. The check counts UTF-16 units (`.trim().length`) while the engine counts code points, so a name of 41 to 80 emoji is refused by the form but legal in the engine. A prefilled display name over 80 characters (`maxLength` does not trim a prefill) gets the "Keep the name to 80" message with no way to see which character to cut other than the field.
 **Suggested fix:** Clear `fieldError` in the inputs' `onChange`, set `aria-invalid` and `aria-describedby` on the failing input, and count `[...value].length`.
 **Resolution:** Repaired 2026-11-11: the form clears its error as the person types, ties it to the field and counts and clips by characters.
+
+### F-202 [P2] fixed - A problem can read "Covered" with no fact behind it
+
+**File:** engine/src/engine/tracks/research.py:227-238 (`_shown`)
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: quality, tests)
+**Why it matters:** `coverage` is served as stored while `facts` are filtered at read time, so the page can say "Covered. Your confirmed facts show this" over an empty list. Reproduced two ways. (1) Delete the only cited skill: the answer is `coverage: covered, facts: []` (flagged out of date). (2) `_shown` loads all three statuses through one `load_facts` call, so confirmed and unconfirmed facts share one 30,000-character and 400-fact budget that the run applied to each set separately. With a confirmed skill behind long unconfirmed achievements that fill the budget, a fresh result read `status: ready, outOfDate: false, coverage: covered, facts: []`, and studying again cannot repair it. The second case needs a very large profile. This breaks the goal that each problem is traceable to facts or marked as a gap.
+**Suggested fix:** Load the wording of the cited ids directly (or call `load_facts` once for confirmed and edited and once for extracted, as the run does). When a covered or unconfirmed problem is left with no fact, serve it as `gap` or say the cited fact is gone. Add both cases to the tests; the current test asserts only `facts == []`.
+**Resolution:** 2026-11-27. The wording is loaded for the cited ids only, so other facts cannot fill the limit. A covered or unconfirmed problem left with no fact is served as a gap (the result is also marked out of date after a deletion). Both cases are tested.
+
+### F-203 [P2] fixed - A reply of the wrong shape counts as a read posting and is cached for good
+
+**File:** engine/src/engine/tracks/research_ai.py:61-66, 155-156 (`ReadOutput`, `GroupOutput`)
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Every key has a default and extra keys are ignored, so `{}`, `{"error": "..."}` and `{"Problems": [...]}` all validate (reproduced with `parse_model_output`). In a full run with such replies the result was `ready`, `analysed: 3`, `problems: []`; the three calls were charged to the allowance. The gateway cached them, so after the model recovered and the profile version changed, a new run made no model call and stayed empty. The person cannot retry: an up-to-date result offers no button, and a new run hits the cache. The page says "No clear problems were found", which is not what happened. A wrong-shape group reply is cached the same way and silently leaves every wording ungrouped, so counts are too low.
+**Suggested fix:** Make `problems`, `skills`, `problem_groups` and `skill_groups` required (an empty list stays legal), so a wrong shape is rejected, retried once and not cached. Add a test with `{}`.
+**Resolution:** 2026-11-27. All four list keys are required, and the matching step's `judgements` too (same fault: `{}` was cached as all gaps). A wrong shape is retried once, fails and is not cached; tested for all three tasks.
+
+### F-204 [P2] fixed - One overlong or empty item rejects the whole posting, and the prompt never states the limit
+
+**File:** engine/src/engine/tracks/research_ai.py:26-36, 58-66, 70-91 (`MAX_TEXT`, `ReadOutput`, `READ_SYSTEM`)
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `problem` and `name` are limited to 160 characters, but `READ_SYSTEM` states a length only for `quote`. A reply with one good problem and one of 187 characters fails validation as a whole (`problems.1.problem: too_long`); one empty skill quote does the same (both reproduced). After one retry the run skips the posting (`research.py:401-404`), so its good items vanish from every count, and both paid attempts are repeated on each later run because rejected replies are not cached. How often a real model exceeds 160 characters is not verified.
+**Suggested fix:** State the limit in the prompt and drop a bad item instead of the reply (validate items one by one in a before-validator, as `_first_sixty` already pre-processes the list). Change `prompt_version` with the prompt.
+**Resolution:** 2026-11-27. The prompt states the 160 character limit (title-read-2). A bad item is dropped on its own; a reply with items and none usable is still refused. Tested.
+
+### F-205 [P3] fixed - The two-runs-per-person limit can be passed, and one person can hold both global slots
+
+**File:** engine/src/engine/tracks/research.py:49-50, 320-366 (`start_research`), 285 (`_gate`)
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: performance, quality)
+**Why it matters:** The advisory lock is per track, so starts on different tracks count `running` at the same time. Six parallel starts on six tracks all answered 200 and left 6 running rows against a limit of 2, in 5 of 5 attempts. Separately, the global gate is also 2, so even one person within the limit occupies every slot; others show "running" while queued behind up to about 28 sequential calls each. Spend stays bounded by the monthly allowance. `preparing.py` has the same check-then-insert shape.
+**Suggested fix:** Take the advisory lock on the user id (`research:{user_id}`) in `start_research`, keeping the track lock for `add_pick`, and set the per-person limit below the global gate. Add a parallel-start test.
+**Resolution:** 2026-11-27. Starts take a lock per person, and the per-person limit is now 1, below the shared gate of 2. Tested with four parallel starts.
+
+### F-206 [P2] fixed - A run in progress keeps calling the model and writes rows after the account is deleted
+
+**File:** engine/src/engine/tracks/research.py:370-440 (`run_research`), engine/src/engine/accounts.py:22 (`delete_account`)
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: security)
+**Why it matters:** The run loads postings and facts once and nothing stops it when the account is removed. Reproduced: delete the account while the first call is in flight, then let it answer. All 6 calls of the run completed afterwards, 5 of them started after the deletion (still sending postings and facts), and left 6 `usage_event` and 6 `ai_cache` rows for the deleted user; `title_research` and `title_pick` stayed empty. `delete_account` promises to remove everything held for the person. A research run lasts minutes, so the window is wide. Parse and preparation jobs appear to share the pattern (read, not reproduced), so a fix may belong in the gateway.
+**Suggested fix:** Have `ResearchJobs` keep tasks by user and cancel and await them before `delete_account` clears rows. A smaller step is to re-check before each call that the `title_research` row still exists, which also stops runs for a deleted track; it leaves a one-call window.
+**Resolution:** 2026-11-27. Account deletion cancels and awaits the person's research runs first. Tested with a call in flight. A start arriving during the deletion itself is not guarded. CV reading and job preparation have the same fault (reproduced: a call in flight still wrote usage and cache rows after deletion); that code is outside this feature and unchanged.
+
+### F-207 [P3] fixed - A mark survives a change of the job's type
+
+**File:** engine/src/engine/tracks/research.py:139-153 (`_picked`), 177 (`add_pick`); engine/src/engine/jobs/service.py:164
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: quality)
+**Why it matters:** The type is checked only when the mark is added. The job page lets the type be changed; after changing a marked job to `gig`, the job track still listed 3 picks and analysed all 3 (reproduced). The job page then shows only tracks of the new type, so the old mark can be removed only from Profile and still uses one of the 25 places.
+**Suggested fix:** Filter `Job.kind == track.kind` in `_picked`, or delete the job's picks when its kind changes.
+**Resolution:** 2026-11-27. A mark counts only while the job's type matches the track's. Tested through the job update route.
+
+### F-208 [P3] fixed - The "fewer than 10" and unread-posting states are incomplete
+
+**File:** web/src/lib/title-research-view.ts:70-90 (`studyAction`, `caution`)
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Found by reading the code. `caution` returns null without a result, so a person with 3 marked jobs is told nothing about the 10-posting threshold before spending allowance, although "fewer than 10" is a listed screen state. With 12 marked and 9 read, it says "Mark at least 10", which they already did. When some postings could not be read, the result is `ready` and current, so no button offers to read them again.
+**Suggested fix:** Add the line from `picks.length` before the first run, word the read-count case by `picked`, and offer "Study again" when `analysed < picked` (the engine must then not treat that result as current).
+**Resolution:** 2026-11-27. The threshold line shows before the first study and is worded by the number marked. A result with unread postings offers Study again and the engine runs it. Tested in view logic and engine; not tried in a browser.
+
+### F-209 [P3] fixed - The hostile-posting test cannot fail, and several guarantees have no test
+
+**File:** engine/tests/test_title_research.py:50-90, 194-219
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: tests)
+**Why it matters:** The fake provider reports the ledger problem only when the text holds "ledger must stay correct"; the hostile posting does not, and the fake never follows instructions, so the assertion `[2, 1]` holds whatever the code does with hostile text. Nothing asserts that the posting is fenced or that angle brackets are removed from the group prompt. The full run only sends invalid groups (`[[99, 99]]`), so a real merge is covered only by the unit test of `count`. No test covers the per-person limit, parallel starts, or the startup sweep through the app lifespan.
+**Suggested fix:** Make the fake obey the hostile line (return an unquoted or invented item and a closing tag) and assert it is dropped and fenced; add one run with a valid merge and the missing limit and sweep cases.
+**Resolution:** 2026-11-27. The fake model now obeys the hostile posting, and the test checks the unquoted item is dropped and both prompts stay fenced. Added a valid merge, the per-person limit with parallel starts, and the startup sweep through the app lifespan.
+
+### F-210 [P3] unverified - Polling and the job page may read more than they need
+
+**File:** engine/src/engine/tracks/research.py:242-268 (`get_research`); web/src/components/jobs/could-do.tsx:19-27
+**Found:** 2026-11-27 by /audit independent (scope: current; lens: performance)
+**Why it matters:** Every 3-second poll loads up to 25 full postings and, when an earlier result exists, hashes them and reads five fact tables. The job page fetches the whole result for each track only to learn whether one box is ticked. Not measured.
+**Suggested fix:** While `running`, skip the result and the key; measure before doing more.
+**Resolution:**

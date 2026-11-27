@@ -24,14 +24,29 @@ from engine.models import Entitlement, UsageEvent
 
 # Model calls a month, by the kind of work (the ledger's `workflow`).
 PLANS: dict[str, dict[str, int]] = {
-    "free": {"parse": 5, "screen": 100, "evaluate": 10, "tailor": 2, "outreach": 2},
-    "week": {"parse": 20, "screen": 200, "evaluate": 40, "tailor": 20, "outreach": 6},
+    "free": {
+        "parse": 5,
+        "screen": 100,
+        "evaluate": 10,
+        "tailor": 2,
+        "outreach": 2,
+        "research": 30,
+    },
+    "week": {
+        "parse": 20,
+        "screen": 200,
+        "evaluate": 40,
+        "tailor": 20,
+        "outreach": 6,
+        "research": 90,
+    },
     "pro": {
         "parse": 30,
         "screen": 500,
         "evaluate": 120,
         "tailor": 60,
         "outreach": 20,
+        "research": 150,
     },
 }
 # What each kind of work is called to a person, and about how many whole things it is.
@@ -41,6 +56,7 @@ LABELS: dict[str, tuple[str, int]] = {
     "evaluate": ("fit checks and company briefs", 2),
     "tailor": ("CVs and letters", 2),
     "outreach": ("messages written", 1),
+    "research": ("job study steps", 1),
 }
 
 

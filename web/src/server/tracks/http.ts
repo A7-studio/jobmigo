@@ -79,3 +79,49 @@ export const handlePreferences = (
     },
     () => checkId(id),
   )
+
+const research = (
+  request: Request,
+  id: string,
+  method: 'GET' | 'POST',
+  deps: TracksHttpDeps,
+) =>
+  forward(
+    request,
+    deps,
+    { method, path: `/internal/tracks/${id}/research` },
+    () => checkId(id),
+  )
+
+export const handleResearch = (
+  request: Request,
+  id: string,
+  deps: TracksHttpDeps = {},
+) => research(request, id, 'GET', deps)
+
+export const handleResearchStart = (
+  request: Request,
+  id: string,
+  deps: TracksHttpDeps = {},
+) => research(request, id, 'POST', deps)
+
+/** Mark or unmark a saved job as one the person could do. */
+export const handlePick = (
+  request: Request,
+  id: string,
+  jobId: string,
+  on: boolean,
+  deps: TracksHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: on ? 'PUT' : 'DELETE',
+      path: `/internal/tracks/${id}/picks/${jobId}`,
+    },
+    () => {
+      checkId(id)
+      checkId(jobId)
+    },
+  )

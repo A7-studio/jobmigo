@@ -20,6 +20,8 @@ from engine.jobs.preparing import sweep_interrupted as sweep_preparations
 from engine.jsonlog import configure_logging
 from engine.middleware import RequestContextMiddleware
 from engine.routes import health, internal
+from engine.tracks.research import ResearchJobs
+from engine.tracks.research import sweep_interrupted as sweep_research
 from engine.whatsapp.cloud import CloudSender
 
 
@@ -32,6 +34,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     database = Database(settings.database_url)
     parse_jobs = ParseJobs(database)
     prepare_jobs = PrepareJobs(database)
+    research_jobs = ResearchJobs(database)
 
     whatsapp: CloudSender | None = None
     if settings.whatsapp_access_token and settings.whatsapp_phone_number_id:
@@ -55,6 +58,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await sweep_preparations(database)
         except Exception:
             logging.getLogger("engine").warning("prepare sweep failed at startup")
+        try:
+            await sweep_research(database)
+        except Exception:
+            logging.getLogger("engine").warning("research sweep failed at startup")
         daily: asyncio.Task[None] | None = None
         if settings.discovery_scheduler:
             try:
@@ -76,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 await daily
         await parse_jobs.shutdown()
         await prepare_jobs.shutdown()
+        await research_jobs.shutdown()
         await database.dispose()
 
     app = FastAPI(
@@ -89,6 +97,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.database = database
     app.state.parse_jobs = parse_jobs
     app.state.prepare_jobs = prepare_jobs
+    app.state.research_jobs = research_jobs
     if whatsapp is not None:
         app.state.whatsapp_sender = whatsapp
     app.add_middleware(RequestContextMiddleware)

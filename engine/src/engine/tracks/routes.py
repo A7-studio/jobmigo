@@ -2,11 +2,12 @@
 
 from typing import Any
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 
 from engine.auth import CurrentUser
+from engine.guest import forbid_guest
 from engine.profile.routes import _body, _database
-from engine.tracks import service
+from engine.tracks import research, service
 from engine.tracks.models import TrackOut
 
 router = APIRouter()
@@ -55,6 +56,48 @@ async def patch_preferences(
         track_id=track_id,
         body=await _body(request),
         database=_database(request),
+    )
+
+
+account = [Depends(forbid_guest)]
+
+
+@router.get("/{track_id}/research", dependencies=account)
+async def get_research(
+    request: Request, track_id: str, user_id: CurrentUser
+) -> research.ResearchOut:
+    return await research.get_research(
+        user_id=user_id, track_id=track_id, database=_database(request)
+    )
+
+
+@router.post("/{track_id}/research", dependencies=account)
+async def start_research(
+    request: Request, track_id: str, user_id: CurrentUser
+) -> research.ResearchOut:
+    return await research.start_research(
+        user_id=user_id,
+        track_id=track_id,
+        database=_database(request),
+        jobs=request.app.state.research_jobs,
+    )
+
+
+@router.put("/{track_id}/picks/{job_id}", dependencies=account)
+async def add_pick(
+    request: Request, track_id: str, job_id: str, user_id: CurrentUser
+) -> research.ResearchOut:
+    return await research.add_pick(
+        user_id=user_id, track_id=track_id, job_id=job_id, database=_database(request)
+    )
+
+
+@router.delete("/{track_id}/picks/{job_id}", dependencies=account)
+async def remove_pick(
+    request: Request, track_id: str, job_id: str, user_id: CurrentUser
+) -> research.ResearchOut:
+    return await research.remove_pick(
+        user_id=user_id, track_id=track_id, job_id=job_id, database=_database(request)
     )
 
 

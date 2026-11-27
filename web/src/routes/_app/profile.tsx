@@ -9,6 +9,7 @@ import {
   Problem,
 } from '#/components/cv/parts'
 import { FactRow, Section } from '#/components/profile/facts'
+import { TitleResearchPanel } from '#/components/profile/title-research'
 import { TracksSection } from '#/components/profile/tracks'
 import type { Ctx } from '#/components/profile/facts'
 import {
@@ -28,6 +29,7 @@ import {
 } from '#/lib/tracks-api'
 import { getJobEvaluations, listJobs } from '#/lib/jobs-api'
 import { isEmphasised, trackCopy } from '#/lib/tracks-view'
+import { useGuest } from '#/lib/useMe'
 import type { Track } from '#/lib/tracks-view'
 import {
   KINDS,
@@ -110,6 +112,7 @@ function ProfilePage() {
   const tracks = tracksQuery.isError ? [] : (tracksQuery.data ?? [])
   const [trackId, setTrackId] = useState<string | null>(null)
   const chosen = tracks.find((t) => t.id === trackId) ?? null
+  const guest = useGuest()
 
   const loadCode = query.error instanceof LoadError ? query.error.code : null
   const unauthorized = loadCode === 'unauthorized'
@@ -134,6 +137,8 @@ function ProfilePage() {
         if (result.ok) {
           announce(done)
           await queryClient.invalidateQueries({ queryKey: ['profile'] })
+          // A changed fact can change what is covered.
+          void queryClient.invalidateQueries({ queryKey: ['title-research'] })
           if (focusSection) {
             requestAnimationFrame(() =>
               document.getElementById(`sec-${focusSection}`)?.focus(),
@@ -382,6 +387,9 @@ function ProfilePage() {
                 return done.failure
               }}
             />
+          )}
+          {chosen && guest === false && (
+            <TitleResearchPanel key={chosen.id} trackId={chosen.id} />
           )}
           {KINDS.map((kind) => {
             const facts = profile[LIST_KEY[kind]] as Fact[]

@@ -8,7 +8,9 @@ from pydantic import BaseModel
 
 from engine.ai.config import Tier
 
-Workflow = Literal["parse", "screen", "evaluate", "tailor", "reach_check", "outreach"]
+Workflow = Literal[
+    "parse", "screen", "evaluate", "tailor", "reach_check", "outreach", "research"
+]
 
 
 @dataclass(frozen=True)

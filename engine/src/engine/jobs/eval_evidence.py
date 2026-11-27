@@ -10,7 +10,7 @@ a fact, a requirement or a note.
 
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Annotated, Literal
 
@@ -73,12 +73,19 @@ def _span(start: str | None, end: str | None, current: bool) -> str:
 
 
 async def load_facts(
-    session: AsyncSession, user_id: uuid.UUID, profile_id: uuid.UUID
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    profile_id: uuid.UUID,
+    *,
+    statuses: Sequence[str] = USABLE,
+    only: Collection[uuid.UUID] | None = None,
 ) -> list[Fact]:
     """The usable facts of one profile, in a fixed order and within the size bounds.
 
     Order: experiences, achievements, skills, projects, education (the kinds that carry
     the most evidence first), each by its position. Facts past the bounds are left out.
+    With `only`, just those rows are read, so the bounds apply to them alone (and the
+    labels no longer match a full load).
     """
     facts: list[Fact] = []
     total = 0
@@ -99,14 +106,15 @@ async def load_facts(
         total += len(text)
 
     async def rows[T](model: type[T]) -> list[T]:
+        query = select(model).where(
+            model.profile_id == profile_id,  # type: ignore[attr-defined]
+            model.user_id == user_id,  # type: ignore[attr-defined]
+            model.status.in_(statuses),  # type: ignore[attr-defined]
+        )
+        if only is not None:
+            query = query.where(model.id.in_(only))  # type: ignore[attr-defined]
         found = await session.execute(
-            select(model)
-            .where(
-                model.profile_id == profile_id,  # type: ignore[attr-defined]
-                model.user_id == user_id,  # type: ignore[attr-defined]
-                model.status.in_(USABLE),  # type: ignore[attr-defined]
-            )
-            .order_by(model.position, model.id)  # type: ignore[attr-defined]
+            query.order_by(model.position, model.id)  # type: ignore[attr-defined]
         )
         return list(found.scalars())
 
