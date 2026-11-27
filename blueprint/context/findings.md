@@ -783,13 +783,13 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Suggested fix:** Word it without an article, for example "This job is marked as AI training role, and a track only checks its own kind of work. Add a track of that kind in your profile." Keep the label's own case.
 **Resolution:**
 
-### F-185 [P2] open - The number check still passes a figure whose percent, magnitude or currency is written in a form it does not read: "35 %", "35 pc", "10 lakhs", "10 millions", "10 mln", "10万", "KES 130,000"
+### F-185 [P2] fixed - The number check still passes a figure whose percent, magnitude or currency is written in a form it does not read: "35 %", "35 pc", "10 lakhs", "10 millions", "10 mln", "10万", "KES 130,000"
 
 **File:** engine/src/engine/jobs/kit_check.py:19
 **Found:** 2026-11-11 by /audit independent (scope: current; lens: security, correctness)
 **Why it matters:** The docstring says a percent sign after the digits, attached letters, and "a currency sign" are part of the number, so `35%`, `10bn` and `$10` differ from a plain figure. Reproduced with `numbers_in` and `check_block`: `35 %` (space before the sign), `35 pc`, `35‰`, `10×` all read as plain `35` / `10`; `10 lakhs`, `10 crores`, `10 lacs`, `10 millions`, `10 mln`, `10 bln`, `10 Millionen` (plurals and neighbours of listed words, so the list is finite as documented but the gap is the plural of words it does list) read as `10`; attached non-ASCII letters are dropped although the comment says attached letters are always kept (`10万`, `10млн` read as `10`); a currency written as a code or a name (`KES 130,000`, `Ksh 10`, `USD 10`, `R10`) reads as the bare digits, because only `$ € £ ¥ ₹` are signs. A cited fact "Led 35 engineers; served 10 users" passes the blocks "Grew revenue 35 % in a year", "Managed 10 lakhs of users" and "Paid KES 35 for 10 users" with no flag. The finite list is a stated limit; these are cases the docstring's own wording (percent sign, attached letters, currency) promises, or plurals of a word the list names. Weight is P2 because the person sees `sources` and reads the text, the model writes English from English facts, and the digits still must appear in a cited fact.
 **Suggested fix:** Read `\s?%`, `\s?pc` and `‰` as a percent; match unit words with an optional plural `s` (and `mln`, `bln`, `lakhs`, `crores`); keep any attached `\w` letters, not only `[a-z]`; read an ISO or common currency code or `KSh` before or after the digits as part of the number (or say in the docstring that only the listed signs are read); add the cases as tests.
-**Resolution:**
+**Resolution:** 2026-11-27: `numbers_in` now reads a spaced or per mille percent, `pc`, the listed plural and short magnitude words, attached letters in any script and listed currency codes before or after the figure, with tests in `engine/tests/test_kit_check.py`. Currencies and words outside the lists are still not seen (stated in the docstring). Not yet independently reviewed.
 
 ### F-186 [P3] open - Digits split by an invisible mark, a fraction or a date-like hyphen are read as separate numbers, so a block can show a figure no fact states
 

@@ -3,7 +3,7 @@ from engine.jobs.cv_style import LONG_BULLET, check_cv
 SKILLS = ["TypeScript", "React", "Node.js", "PostgreSQL", "Flutter"]
 
 
-def cv(summary: str, *entries: list[str]) -> dict:
+def cv(summary: str, *entries: list[str]) -> dict[str, object]:
     return {
         "summary": {"text": summary},
         "entries": [

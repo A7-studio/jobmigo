@@ -1,5 +1,7 @@
 """The kit fact check: labels and numbers only."""
 
+import pytest
+
 from engine.jobs.kit_check import check_block, numbers_in, summarise
 
 FACTS = {
@@ -243,3 +245,47 @@ def test_spelled_out_numbers_are_read_as_digits() -> None:
     assert ok.passed
     bad = check_block("Over five years building apps.", ["E1"], facts, max_chars=500)
     assert bad.unsupported == ["5"]
+
+
+@pytest.mark.parametrize(
+    ("written", "read"),
+    [
+        ("35 %", "35%"),
+        ("35 pc", "35%"),
+        ("35pc", "35%"),
+        ("35\u2030", "35\u2030"),
+        ("10\u00d7", "10x"),
+        ("10 lakhs", "10lakh"),
+        ("10 lacs", "10lakh"),
+        ("10 crores", "10crore"),
+        ("10 millions", "10m"),
+        ("10 mln", "10m"),
+        ("10 bln", "10b"),
+        ("10 Millionen", "10m"),
+        ("10\u4e07", "10\u4e07"),
+        ("10\u043c\u043b\u043d", "10\u043c\u043b\u043d"),
+        ("KES 130,000", "KES130000"),
+        ("130,000 KES", "KES130000"),
+        ("Ksh 10", "KES10"),
+        ("USD 10", "USD10"),
+        ("R10", "R10"),
+        ("KES 10 million", "KES10m"),
+        ("10 million KES", "KES10m"),
+    ],
+)
+def test_percent_magnitude_and_currency_forms_are_part_of_the_number(
+    written: str, read: str
+) -> None:
+    assert numbers_in(written) == [read]
+
+
+def test_words_that_only_look_like_money_do_not_change_a_number() -> None:
+    assert numbers_in("10 cad files and VR360") == ["10", "360"]
+    assert numbers_in("served 10 users") == ["10"]
+
+
+def test_a_currency_the_fact_does_not_state_is_flagged() -> None:
+    check = check_block(
+        "Moved KES 130,000", ["f1"], {"f1": "Handled 130,000 users"}, max_chars=200
+    )
+    assert check.unsupported == ["KES130000"]

@@ -12,13 +12,14 @@ is built from (the labels `eval_evidence` hands the model). The check is only:
 
 What counts as a number: any run of digits, wherever it sits (so `Q3` and `x10` are the
 numbers 3 and 10), with thousands commas removed. What is attached to the digits is part
-of the number: a currency sign before it, and letters or a percent sign after it, so
-`$10`, `10bn`, `10x`, `5th` and `35%` are each different from a plain `10`. A magnitude
-or unit written as a separate word after a space (`10 million`, `35 percent`, `10 lakh`)
-is part of the number only if it is in a finite list (`_UNIT`); a magnitude word that is
-not in the list is not seen. In a date such as `2020-03` only the year counts, so a
-month never supports a figure. Full-width digits and superscripts are folded to plain
-digits first.
+of the number: a currency sign or code before it (or a code after it, as in `10 KES`),
+and letters, `x`, a percent or a per mille sign after it, so `$10`, `KES 10`, `10bn`,
+`10x`, `5th` and `35 %` are each different from a plain `10`. A magnitude or unit
+written as a separate word after a space (`10 millions`, `35 percent`, `10 lakhs`) is
+part of the number only if it is in a finite list (`_UNIT`); a magnitude word that is
+not in the list, or a currency that is not in `_CODES`, is not seen. In a date such as
+`2020-03` only the year counts, so a month never supports a figure. Full-width digits
+and superscripts are folded to plain digits first.
 
 How it is limited, so nobody over-trusts it:
 
@@ -49,13 +50,22 @@ MAX_SOURCES = 5
 _DATE = re.compile(
     r"(?<!\d)(\d{4})-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01])(?!\d))?(?!\d)"
 )
-# A currency sign, digits (with thousands commas or decimals), then what is attached
-# to them: letters or a percent sign (`10bn`, `10x`, `35%`), or else the next word.
+# A currency written as a code or a name. Case matters, so words such as "cad" are not
+# read as money. `R` (rand) counts only when the digits follow it directly.
+_CODES = (
+    r"(?:KES|KSH|KShs?|Kshs?|USD|EUR|GBP|NGN|ZAR|UGX|TZS|RWF|GHS|ETB|INR|CAD|AUD"
+    r"|JPY|CNY|CHF|AED)"
+)
+_SIGNS = r"[$\u20ac\u00a3\u00a5\u20b9]"
+# A currency, digits (with thousands commas or decimals), then what is attached to them:
+# letters in any script or a percent sign (`10bn`, `35 %`), or else the next word, and
+# after that a currency code (`10 million KES`).
 _NUMBER = re.compile(
-    r"(?P<cur>[$\u20ac\u00a3\u00a5\u20b9]\s?)?"
+    rf"(?P<cur>(?:{_SIGNS}|(?<![^\W\d_])(?-i:{_CODES}|R(?=\d)))\s?)?"
     r"(?P<n>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)"
-    r"(?:(?P<att>[a-z]+(?![a-z0-9&])|%)"
-    r"|\s+(?P<word>per\s?cent|[a-z]+)(?![a-z0-9&]))?",
+    r"(?:(?P<att>[^\W\d_]+(?![^\W_]|&)|\s?[%\u2030\u00d7])"
+    rf"|\s+(?!(?-i:{_CODES})(?![^\W_]))(?P<word>per\s?cent|[^\W\d_]+)(?![^\W_]|&))?"
+    rf"(?:\s?(?P<after>(?-i:{_CODES}))(?![^\W_]))?",
     re.IGNORECASE,
 )
 # A word after a space changes the number only when it is one of these. The list is
@@ -64,27 +74,40 @@ _NUMBER = re.compile(
 _UNIT = {
     "k": "k",
     "thousand": "k",
+    "thousands": "k",
     "m": "m",
     "mn": "m",
     "mil": "m",
     "mio": "m",
     "million": "m",
+    "millions": "m",
+    "millionen": "m",
+    "mln": "m",
+    "mlns": "m",
     "b": "b",
     "bn": "b",
     "billion": "b",
+    "billions": "b",
+    "bln": "b",
+    "mrd": "b",
+    "milliarden": "b",
     "t": "t",
     "tn": "t",
     "trillion": "t",
+    "trillions": "t",
     "lakh": "lakh",
+    "lakhs": "lakh",
     "lac": "lakh",
+    "lacs": "lakh",
     "crore": "crore",
+    "crores": "crore",
     "cr": "crore",
     "percent": "%",
     "pct": "%",
     "per cent": "%",
     "percentage": "%",
+    "pc": "%",
 }
-_ATTACHED = {"percent": "%", "pct": "%", "thousand": "k", "million": "m"}
 
 
 _ONES = {
@@ -154,8 +177,8 @@ def _words_to_digits(text: str) -> str:
 def numbers_in(text: str) -> list[str]:
     """The numbers in `text`, as written, once each, in order.
 
-    A number is its digits plus a currency sign before it and a magnitude, unit or
-    percent after it, so `$10`, `10M`, `10 million`, `10bn`, `10x` and `35%` are all
+    A number is its digits plus its currency and any magnitude, unit or percent after
+    it, so `$10`, `10M`, `10 million`, `10bn`, `10x` and `35%` are all
     different from a plain `10`. Text is first folded to plain digits (full-width digits
     and superscripts become ordinary digits).
     """
@@ -164,12 +187,14 @@ def numbers_in(text: str) -> list[str]:
     for found in _NUMBER.finditer(_DATE.sub(r"\1", folded)):
         marker = ""
         if found.group("att"):
-            att = found.group("att").lower()
-            marker = _ATTACHED.get(att, _UNIT.get(att, att))
+            att = found.group("att").strip().lower().replace("\u00d7", "x")
+            marker = _UNIT.get(att, att)
         elif found.group("word"):
             word = re.sub(r"\s+", " ", found.group("word").lower())
             marker = _UNIT.get(word, "")
-        currency = (found.group("cur") or "").strip()
+        currency = (found.group("cur") or found.group("after") or "").strip()
+        if currency.upper() in ("KSH", "KSHS"):
+            currency = "KES"
         digits = found.group("n").replace(",", "")
         seen.setdefault(f"{currency}{digits}{marker}", None)
     return list(seen)

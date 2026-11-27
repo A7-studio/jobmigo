@@ -942,7 +942,7 @@ async def test_jobgether_reads_listings_for_kenya_and_africa() -> None:
 
 
 def test_a_job_open_only_to_other_places_is_set_aside_with_its_reason() -> None:
-    from engine.discovery.matching import outside_reach
+    from engine.discovery.places import outside_reach
 
     mine = ["Nairobi, Kenya"]
     assert (
@@ -1097,7 +1097,7 @@ async def test_reliefweb_without_a_name_is_skipped_with_a_plain_sentence() -> No
 
 
 def test_another_town_in_the_same_country_is_not_set_aside() -> None:
-    from engine.discovery.matching import outside_reach
+    from engine.discovery.places import outside_reach
 
     assert outside_reach("Mombasa", ["Nairobi, Kenya"]) is None
     assert outside_reach("Lagos, Nigeria", ["Nairobi, Kenya"]) is not None

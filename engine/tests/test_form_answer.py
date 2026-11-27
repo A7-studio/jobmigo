@@ -9,6 +9,7 @@ from engine.db import Database
 from engine.errors import ApiError
 from engine.jobs.form_answer import form_answer
 from tests.db import fetch, upgrade
+from tests.profile_seed import seed_profile
 from tests.test_kitting import (
     ENV,
     USER,
@@ -16,7 +17,6 @@ from tests.test_kitting import (
     add_job,
     confirmed_profile,
     run,
-    seed_profile,
 )
 
 
@@ -127,11 +127,12 @@ async def test_another_persons_job_is_not_matched(
 async def test_extra_fields_and_tiny_questions_are_rejected(
     db_url: str, database: Database
 ) -> None:
-    for body in (
+    bodies: tuple[dict[str, object], ...] = (
         {"url": PAGE, "question": "Why?", "docType": "cv"},
         {"url": PAGE, "question": "x"},
         {"url": PAGE},
-    ):
+    )
+    for body in bodies:
         with pytest.raises(ApiError):
             await form_answer(
                 user_id=USER, body=body, database=database, env=ENV, provider=Kit()

@@ -124,7 +124,7 @@ def make_settings(**extra: str) -> Settings:
     return Settings(
         engine_token=TOKEN,
         database_url="postgresql://user:pass@localhost:1/none",
-        **extra,  # type: ignore[arg-type]
+        **extra,
     )
 
 
