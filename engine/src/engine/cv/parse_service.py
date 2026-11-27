@@ -10,6 +10,7 @@ Nothing here logs CV text, names or model replies.
 import asyncio
 import logging
 import uuid
+from collections.abc import Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -173,16 +174,18 @@ async def mark_failed(
         await session.commit()
 
 
-async def sweep_interrupted(database: Database) -> int:
-    """Fail every CV still `parsing`: the process that was parsing it is gone."""
+async def sweep_interrupted(
+    database: Database, user_id: uuid.UUID | None = None
+) -> int:
+    """Fail CVs still `parsing` whose work stopped (a restart, or one person's)."""
+    statement = update(CvFile).where(CvFile.parse_status == "parsing")
+    if user_id is not None:
+        statement = statement.where(CvFile.user_id == user_id)
     async with AsyncSession(database.engine) as session:
         result = await session.execute(
-            update(CvFile)
-            .where(CvFile.parse_status == "parsing")
-            .values(
+            statement.values(
                 parse_status="failed", parse_error="interrupted", updated_at=func.now()
-            )
-            .returning(CvFile.id)
+            ).returning(CvFile.id)
         )
         await session.commit()
     return len(result.all())
@@ -302,7 +305,7 @@ async def run_parse(
         )
         await _write_draft(user_id=user_id, cv_id=cv_id, draft=draft, database=database)
     except asyncio.CancelledError:
-        raise  # shutdown: the row stays `parsing` and the next start sweeps it
+        raise  # whoever cancels sweeps the row, or the next start does
     except Exception as error:
         code = failure_code(error)
         log.warning(
@@ -321,7 +324,7 @@ class ParseJobs:
 
     def __init__(self, database: Database) -> None:
         self._database = database
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks: dict[asyncio.Task[None], uuid.UUID] = {}
 
     def start(
         self,
@@ -340,15 +343,24 @@ class ParseJobs:
                 provider=provider,
             )
         )
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks[task] = user_id
+        task.add_done_callback(lambda done: self._tasks.pop(done, None))
         return task
 
+    async def cancel(self, user_id: uuid.UUID) -> None:
+        """Stop this person's parses and wait: nothing is sent or written afterwards."""
+        await _stop([task for task, owner in self._tasks.items() if owner == user_id])
+        # Should whatever follows fail, the page offers a retry.
+        await sweep_interrupted(self._database, user_id)
+
     async def shutdown(self) -> None:
-        tasks = list(self._tasks)
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await _stop(list(self._tasks))
+
+
+async def _stop(tasks: Sequence[asyncio.Task[None]]) -> None:
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def start_parse(

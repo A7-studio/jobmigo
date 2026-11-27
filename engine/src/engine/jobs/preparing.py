@@ -10,6 +10,7 @@ Nothing is ever sent or submitted for the person.
 import asyncio
 import logging
 import uuid
+from collections.abc import Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -73,15 +74,15 @@ class PrepareJobs:
 
     def __init__(self, database: Database) -> None:
         self._database = database
-        self._tasks: set[asyncio.Task[None]] = set()
+        self._tasks: dict[asyncio.Task[None], uuid.UUID] = {}
         self._gate = asyncio.Semaphore(MAX_AT_ONCE)
 
     def start(
         self, user_id: uuid.UUID, job_id: uuid.UUID, track_id: uuid.UUID, anyway: bool
     ) -> None:
         task = asyncio.create_task(self._run(user_id, job_id, track_id, anyway))
-        self._tasks.add(task)
-        task.add_done_callback(self._tasks.discard)
+        self._tasks[task] = user_id
+        task.add_done_callback(lambda done: self._tasks.pop(done, None))
 
     async def _run(
         self, user_id: uuid.UUID, job_id: uuid.UUID, track_id: uuid.UUID, anyway: bool
@@ -105,11 +106,20 @@ class PrepareJobs:
                     code="unexpected",
                 )
 
+    async def cancel(self, user_id: uuid.UUID) -> None:
+        """Stop this person's preparations and wait: they send and write no more."""
+        await _stop([task for task, owner in self._tasks.items() if owner == user_id])
+        # Should whatever follows fail, the page offers a retry.
+        await sweep_interrupted(self._database, user_id)
+
     async def shutdown(self) -> None:
-        tasks = list(self._tasks)
-        for task in tasks:
-            task.cancel()
-        await asyncio.gather(*tasks, return_exceptions=True)
+        await _stop(list(self._tasks))
+
+
+async def _stop(tasks: Sequence[asyncio.Task[None]]) -> None:
+    for task in tasks:
+        task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def _set(
@@ -299,12 +309,15 @@ async def recent_preparations(
         ]
 
 
-async def sweep_interrupted(database: Database) -> None:
-    """A restart loses running work: say so, so the page offers a retry."""
+async def sweep_interrupted(
+    database: Database, user_id: uuid.UUID | None = None
+) -> None:
+    """Stopped work (a restart, or one person's): say so, to offer a retry."""
+    statement = update(Preparation).where(Preparation.status == "running")
+    if user_id is not None:
+        statement = statement.where(Preparation.user_id == user_id)
     async with AsyncSession(database.engine) as session:
         await session.execute(
-            update(Preparation)
-            .where(Preparation.status == "running")
-            .values(status="failed", code="interrupted", updated_at=func.now())
+            statement.values(status="failed", code="interrupted", updated_at=func.now())
         )
         await session.commit()

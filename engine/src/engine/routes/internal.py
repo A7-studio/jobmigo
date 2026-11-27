@@ -82,6 +82,9 @@ async def put_pass(
 @router.delete("/account", status_code=204)
 async def delete_my_account(request: Request, user_id: CurrentUser) -> Response:
     """Remove everything held for the caller, files included."""
+    # Work in progress would go on sending their data and writing rows.
+    await request.app.state.parse_jobs.cancel(user_id)
+    await request.app.state.prepare_jobs.cancel(user_id)
     await delete_account(
         user_id=user_id,
         database=request.app.state.database,
