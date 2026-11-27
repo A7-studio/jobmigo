@@ -380,8 +380,8 @@ def _unescape(markup: str) -> str:
     return html.unescape(markup)
 
 
-_AGO = re.compile(r"(\d+)\s*\+?\s*(hour|day|week|month)", re.I)
-_UNITS = {"hour": 1 / 24, "day": 1, "week": 7, "month": 30}
+_AGO = re.compile(r"(\d+)\s*\+?\s*(hour|day|week|month|year)", re.I)
+_UNITS = {"hour": 1 / 24, "day": 1, "week": 7, "month": 30, "year": 365}
 
 
 def _ago(text: object, now: datetime | None = None) -> datetime | None:
@@ -395,6 +395,21 @@ def _ago(text: object, now: datetime | None = None) -> datetime | None:
         return now - timedelta(days=days)
     if re.search(r"just|today|minute", text, re.I):
         return now
+    return None
+
+
+def _google_posted(job: dict[str, Any]) -> datetime | None:
+    """When Google Jobs says a job was posted, from either place it may say so."""
+    detected = job.get("detected_extensions")
+    if isinstance(detected, dict):
+        when = _ago(detected.get("posted_at"))
+        if when is not None:
+            return when
+    shown = job.get("extensions")
+    for words in shown if isinstance(shown, list) else []:
+        # Only an age: other labels ("Full-time", "2 years experience") are not dates.
+        if isinstance(words, str) and words.strip().lower().endswith(" ago"):
+            return _ago(words)
     return None
 
 
@@ -447,7 +462,7 @@ async def serpapi(
                     _text(j.get("location")) or None,
                     link or _text(j.get("share_link")),
                     _text(j.get("description")),
-                    _ago(ext.get("posted_at")),
+                    _google_posted(j),
                     _text(ext.get("salary")) or None,
                     markup=False,
                 )

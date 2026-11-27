@@ -292,7 +292,8 @@ async def _search(
     for posting in postings:
         if not (posting.company and posting.title and posting.url):
             continue
-        if posting.posted_at is not None and posting.posted_at < oldest:
+        # Without a date nothing shows a posting is recent: some are many months old.
+        if posting.posted_at is None or posting.posted_at < oldest:
             continue
         try:
             address = url_key(posting.url)
@@ -373,6 +374,11 @@ async def _search(
             delete(DiscoveryMatch).where(
                 DiscoveryMatch.user_id == user_id,
                 (
+                    # Undated ones are no longer taken; clear those found before.
+                    DiscoveryMatch.state.in_(("new", "filtered"))
+                    & DiscoveryMatch.posted_at.is_(None)
+                )
+                | (
                     DiscoveryMatch.state.in_(("new", "filtered"))
                     & (DiscoveryMatch.found_at < now - FORGET_NEW_AFTER)
                 )

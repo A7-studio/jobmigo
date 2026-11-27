@@ -537,6 +537,19 @@ def test_relative_ages() -> None:
     assert sources._ago("a while", now) is None and sources._ago(None, now) is None
 
 
+def test_a_google_job_age_is_read_from_either_place() -> None:
+    def days(job: dict[str, Any]) -> int | None:
+        when = sources._google_posted(job)
+        return None if when is None else (datetime.now(UTC) - when).days
+
+    assert days({"detected_extensions": {"posted_at": "264 days ago"}}) == 264
+    assert days({"extensions": ["Full-time", "9 months ago"]}) == 270
+    assert days({"detected_extensions": {"posted_at": "1 year ago"}}) == 365
+    # Years of experience are not a date, and nothing at all stays unknown.
+    assert days({"extensions": ["2 years experience", "Full-time"]}) is None
+    assert days({}) is None
+
+
 async def turn_on_serpapi(app: FastAPI) -> None:
     async with http(app) as client:
         await client.put(
@@ -574,6 +587,42 @@ async def test_a_google_jobs_run_counts_searches_and_keeps_the_key_out(
         ).json()
     assert over["serpapi"]["used"] == 1 and over["serpapi"]["limit"] == 200
     assert matches[0]["source"] == "serpapi" and KEY not in str(matches)
+
+
+async def test_a_posting_without_a_date_is_not_taken_and_old_ones_are_cleared(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await turn_on_serpapi(app)
+
+    async def undated(url: str) -> Any:
+        data = await serp_get(url)
+        for job in data.get("jobs_results", []):
+            job.pop("detected_extensions", None)
+        return data
+
+    async def search(get: sources.Getter) -> list[dict[str, Any]]:
+        await service.run_discovery(
+            user_id=USER_A,
+            trigger="manual",
+            database=app.state.database,
+            get=get,
+            serpapi_key=KEY,
+        )
+        async with http(app) as client:
+            found = await client.get(
+                "/internal/discovery/matches", headers=auth(USER_A)
+            )
+        return found.json()
+
+    assert await search(undated) == []
+    assert await search(serp_get)
+    connection = await asyncpg.connect(db_url)
+    try:
+        await connection.execute("update engine.discovery_match set posted_at = null")
+    finally:
+        await connection.close()
+    assert await search(undated) == []
 
 
 async def test_without_a_key_it_is_skipped_with_a_plain_sentence(
