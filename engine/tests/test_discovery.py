@@ -613,7 +613,8 @@ async def test_a_posting_without_a_date_is_not_taken_and_old_ones_are_cleared(
             found = await client.get(
                 "/internal/discovery/matches", headers=auth(USER_A)
             )
-        return found.json()
+        matches: list[dict[str, Any]] = found.json()
+        return matches
 
     assert await search(undated) == []
     assert await search(serp_get)
