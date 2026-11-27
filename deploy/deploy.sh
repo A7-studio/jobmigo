@@ -13,6 +13,7 @@ last_good_file="$here/.last-good-commit"
 previous_good_file="$here/.previous-good-commit"
 compose=(docker compose --env-file "$env_file" -f "$here/docker-compose.prod.yml")
 timeout="${DEPLOY_HEALTH_TIMEOUT:-120}"
+reload_attempts=15
 
 dry=false; rollback=false
 for arg in "$@"; do
@@ -69,10 +70,26 @@ wait_healthy() {
   return 1
 }
 
+# Pick up Caddy config or Cloudflare range changes without recreating the container.
+# A Caddy that has only just started is not ready for this yet, so keep trying for a
+# while. One that still refuses has a configuration it cannot use: the deploy failed.
+reload_caddy() {
+  local cmd=("${compose[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile)
+  echo "+ ${cmd[*]}"
+  if $dry; then return 0; fi
+  local attempt output=""
+  for ((attempt = 1; attempt <= reload_attempts; attempt++)); do
+    if output="$("${cmd[@]}" 2>&1)"; then return 0; fi
+    [ "$attempt" -eq "$reload_attempts" ] || sleep 2
+  done
+  echo "$output" | tail -n 5 >&2
+  log "Caddy did not reload its configuration after $reload_attempts tries"
+  return 1
+}
+
 start_stack() {
   run "${compose[@]}" up -d --build || return 1
-  # Pick up Caddy config or Cloudflare range changes without recreating the container.
-  run "${compose[@]}" exec -T caddy caddy reload --config /etc/caddy/Caddyfile || return 1
+  reload_caddy || return 1
   wait_healthy
 }
 
@@ -105,7 +122,7 @@ if start_stack; then
   exit 0
 fi
 
-log "the new version did not become healthy"
+log "the new version did not start cleanly"
 if [ "$current" != "$before" ]; then
   log "restoring previous commit $before"
   run git -C "$root" reset --hard "$before"

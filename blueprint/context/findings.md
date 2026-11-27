@@ -144,13 +144,13 @@ Re-examined 2026-11-07 by independent review (a3dfe45): `requireUser`, `requireP
 **Suggested fix:** State the limitation in the runbook; add authenticated origin pulls later; run the checklist after step 9.4 including a proxied request.
 **Resolution:**
 
-### F-33 [P2] open - deploy.sh can roll back a healthy deploy because `caddy reload` runs the instant Caddy starts
+### F-33 [P2] fixed - deploy.sh can roll back a healthy deploy because `caddy reload` runs the instant Caddy starts
 
 **File:** deploy/deploy.sh:68-71
 **Found:** 2026-11-07 by /audit (scope: current; lens: quality, independent review of e84d143..b1de666)
 **Why it matters:** `start_stack` runs `up -d --build` and then immediately `exec caddy caddy reload`. When Caddy was just created or restarted (first deploy, an image bump, a changed compose file, an env change), its admin API is not yet listening. I reproduced it: `docker run -d caddy:2` followed at once by `docker exec ... caddy reload` failed with `dial tcp [::1]:2019: connection refused` on the first try. A failed reload makes `start_stack` return 1, which `deploy.sh` reads as an unhealthy release: it logs "did not become healthy", hard-resets the checkout to the previous commit and rebuilds, even though the web container was healthy (compose already waits for web before starting Caddy). On a first deploy it exits 1 with a working stack and a misleading message.
 **Suggested fix:** Retry the reload for a few seconds, or skip it when the Caddy container was just recreated (a start already reads the files), and treat a reload failure separately from a health failure so it never triggers the git rollback. Nothing is lost.
-**Resolution:**
+**Resolution:** 2026-11-28: the reload is tried up to 15 times, 2 seconds apart. One that still fails is treated as a failed deploy and rolls back as before, now with Caddy's message, because a configuration Caddy refuses should not stay. Tests in `web/tests/deploy-script.test.ts` fail on the old script; checked against a Caddy container with a delayed start. Not run on a server, and not independently reviewed.
 
 ### F-34 [P3] unverified - Runbook SSH hardening may not take effect on Ubuntu cloud images
 
