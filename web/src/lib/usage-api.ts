@@ -12,6 +12,8 @@ export type Usage = {
   plan: string
   until: string | null
   month: string
+  /** When the next allowance starts; null when the running pass brings no more. */
+  renewsAt: string | null
   items: UsageItem[]
 }
 
@@ -28,6 +30,18 @@ export async function getUsage(
   } catch {
     return { ok: false, code: 'network', message: 'Network error.' }
   }
+}
+
+/** When the allowance on screen is followed by a new one, in plain words. */
+export function renewalNote(usage: Usage): string {
+  if (usage.renewsAt === null) {
+    return 'No new allowance starts before your pass ends.'
+  }
+  const date = new Date(usage.renewsAt).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+  })
+  return `A new allowance starts on ${date}.`
 }
 
 /** "12 of 60", or "Unlimited" never: every plan has a limit. */

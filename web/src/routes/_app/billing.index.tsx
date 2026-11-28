@@ -271,9 +271,10 @@ function Billing() {
                     ({daysLeft === 1 ? '1 day' : `${daysLeft} days`} left)
                   </span>
                 ) : null}
-                . The same pass adds its days, and a new allowance starts when
-                these 30 days end. A bigger pass starts now, with your unused
-                days turned into days of it by price.
+                . The same pass adds its days. A new allowance starts after each
+                30 days of your pass, so a second 7-day pass adds days only. A
+                bigger pass starts now with a new allowance, and your unused
+                days become days of it by price, never more than you had.
               </>
             ) : (
               <span className="text-muted">

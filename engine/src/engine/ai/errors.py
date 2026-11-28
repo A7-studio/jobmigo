@@ -42,7 +42,7 @@ class PlanRequiredError(ApiError):
 class QuotaReachedError(ApiError):
     def __init__(
         self,
-        message: str = "You have used this month's allowance for this. It starts "
-        "again on the 1st.",
+        message: str = "You have used your allowance for this. Plan and billing "
+        "shows when it renews.",
     ) -> None:
         super().__init__(429, "quota_reached", message)

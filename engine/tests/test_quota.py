@@ -15,6 +15,7 @@ from engine.ai.errors import PlanRequiredError, QuotaReachedError
 from engine.ai.gateway import run_task
 from engine.cv import service as cv_service
 from engine.db import Database
+from engine.models import Entitlement
 from engine.research import hunter
 from engine.whatsapp import allowance
 from tests.db import upgrade
@@ -301,10 +302,8 @@ async def test_a_bought_pass_is_never_refused_and_keeps_the_days_left(
         database, USER, quota.GrantIn(plan="week", days=7, paid=True), now=now
     )
     assert smaller.plan == "pro" and smaller.until is not None
-    worth = 7 * (5 * 130 / 7) / (12 * 130 / 30)
-    assert (smaller.until - now).total_seconds() == pytest.approx(
-        (30 + worth) * 86_400, abs=1
-    )
+    # The 7-day plan sells its day dearer, yet 7 days never become more than 7.
+    assert (smaller.until - now).total_seconds() == pytest.approx(37 * 86_400, abs=1)
     # On a 7-day pass, buying 30 days upgrades now and keeps the week's days' price.
     await quota.grant_pass(database, OTHER, quota.GrantIn(plan="week", days=7), now=now)
     later = now + timedelta(days=2)
@@ -313,10 +312,7 @@ async def test_a_bought_pass_is_never_refused_and_keeps_the_days_left(
     )
     assert upgraded.plan == "pro"
     assert upgraded.until is not None
-    kept = 5 * (5 * 130 / 7) / (12 * 130 / 30)
-    assert (upgraded.until - later).total_seconds() == pytest.approx(
-        (30 + kept) * 86_400, abs=1
-    )
+    assert (upgraded.until - later).total_seconds() == pytest.approx(35 * 86_400, abs=1)
     async with AsyncSession(database.engine) as session:
         # The bigger allowance starts on the day of the upgrade.
         assert await quota.period_start(session, OTHER, later) == later
@@ -360,3 +356,68 @@ async def test_the_usage_route_speaks_camel_case_like_the_rest_of_the_engine(
     item = body["items"][0]
     assert {"usedWhole", "limitWhole"} <= set(item)
     assert "used_whole" not in item
+
+
+async def _period(database: Database, moment: datetime) -> datetime:
+    async with AsyncSession(database.engine) as session:
+        return await quota.period_start(session, USER, moment)
+
+
+async def _renews(database: Database, moment: datetime) -> datetime | None:
+    async with AsyncSession(database.engine) as session:
+        return await quota.renews_at(session, USER, moment)
+
+
+async def _buy(database: Database, plan: str, days: int, moment: datetime) -> None:
+    grant = quota.GrantIn.model_validate({"plan": plan, "days": days, "paid": True})
+    await quota.grant_pass(database, USER, grant, now=moment)
+
+
+async def test_paying_again_never_takes_an_allowance_away(
+    database: Database,
+) -> None:
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    await _buy(database, "starter", 30, now)
+    await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="starter", days=7), now=now
+    )
+    day_36 = now + timedelta(days=36)
+    # The odd days after day 30 have their own allowance, and paying leaves it there.
+    assert await _period(database, day_36) == now + timedelta(days=30)
+    await _buy(database, "starter", 30, day_36)
+    assert await _period(database, day_36) == now + timedelta(days=30)
+    assert await _renews(database, day_36) == now + timedelta(days=60)
+
+
+async def test_free_days_never_multiply_into_a_bigger_plan(database: Database) -> None:
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    # Ten rewards of 7 days each on the 7-day plan, all free.
+    for _ in range(10):
+        await quota.grant_pass(
+            database, USER, quota.GrantIn(plan="week", days=7), now=now
+        )
+    await _buy(database, "ke_pro", 30, now)
+    held = await quota.current_pass(database, USER)
+    async with AsyncSession(database.engine) as session:
+        row = await session.get(Entitlement, USER)
+    assert row is not None and row.until is not None and held.plan == "ke_pro"
+    assert row.until - now == timedelta(days=100)
+    # 100 days are four allowances, the last for the 10 days over.
+    assert await _period(database, now + timedelta(days=99)) == now + timedelta(days=90)
+
+
+async def test_the_next_allowance_date_is_told_only_when_there_is_one(
+    database: Database,
+) -> None:
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    # Free: the 1st of next month, across a year end too.
+    assert await _renews(database, now) == datetime(2026, 12, 1, tzinfo=UTC)
+    december = datetime(2026, 12, 31, 12, tzinfo=UTC)
+    assert await _renews(database, december) == datetime(2027, 1, 1, tzinfo=UTC)
+    await _buy(database, "pro", 90, now)
+    assert await _renews(database, now) == now + timedelta(days=30)
+    assert await _renews(database, now + timedelta(days=61)) is None
+    await quota.grant_pass(database, USER, quota.GrantIn(plan="free"))
+    await _buy(database, "week", 7, now)
+    await _buy(database, "week", 7, now)  # more days, no second allowance
+    assert await _renews(database, now) is None

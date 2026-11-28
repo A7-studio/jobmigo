@@ -3,11 +3,12 @@ import { randomBytes } from 'node:crypto'
 import { and, desc, eq, gt, inArray, isNull, lt, or } from 'drizzle-orm'
 import { getDb } from '../db/client'
 import type { Db } from '../db/client'
-import { paymentOrder } from '../db/schema'
+import { paymentOrder, user } from '../db/schema'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { logger } from '../logger'
 import { amountMinor, money, productById } from '#/lib/pricing'
+import { planName } from '#/lib/usage-api'
 import type { Product } from '#/lib/pricing'
 import { receiptEmail, sendQuietly } from '../emails'
 import type { EmailProvider } from '../mail'
@@ -70,9 +71,12 @@ export async function orderFor(
   return rows.at(0)
 }
 
-async function grant(order: Order, deps: Deps): Promise<boolean> {
+/** The pass the person holds after a payment, as the engine answers it. */
+type Held = { plan: string; until: string | null }
+
+async function grant(order: Order, deps: Deps): Promise<Held | null> {
   try {
-    await callEngine(`/internal/admin/pass/${order.userId}`, {
+    return await callEngine<Held>(`/internal/admin/pass/${order.userId}`, {
       userId: order.userId,
       method: 'PUT',
       // Bought: the engine adds the days and never refuses them.
@@ -80,14 +84,13 @@ async function grant(order: Order, deps: Deps): Promise<boolean> {
       fetchFn: deps.fetchFn,
       env: deps.env,
     })
-    return true
   } catch (error) {
     // The money is taken and recorded as paid; staff can see it and fix it by hand.
     logger.warn('pass grant failed after payment', {
       orderId: order.id,
       error: error instanceof Error ? error.name : 'unknown',
     })
-    return false
+    return null
   }
 }
 
@@ -144,7 +147,8 @@ export async function fulfil(
     .returning()
   const mine = claimed.at(0)
   if (!mine) return 'paid' // someone else is giving the pass right now
-  if (!(await grant(mine, deps))) return 'paid'
+  const held = await grant(mine, deps)
+  if (!held) return 'paid'
   await db
     .update(paymentOrder)
     .set({ status: 'granted', grantedAt: new Date() })
@@ -163,7 +167,9 @@ export async function fulfil(
     receiptEmail({
       to: mine.email,
       label: product?.label ?? `${mine.days}-day`,
-      days: mine.days,
+      endsOn: held.until ? await endDate(held.until, mine.userId, db) : null,
+      // A smaller pass paid over a bigger one becomes days of the bigger one.
+      addedTo: held.plan === mine.plan ? null : planName(held.plan),
       price: money(mine.amountMinor / 100, mine.currency),
       reference: mine.reference,
       appUrl: process.env.BETTER_AUTH_URL ?? '',
@@ -176,6 +182,26 @@ export async function fulfil(
     { db, fetchFn: deps.fetchFn, env: deps.env, mail: deps.mail },
   )
   return 'granted'
+}
+
+/** The day a pass ends, written for the person's own time zone. */
+async function endDate(until: string, userId: string, db: Db): Promise<string> {
+  const rows = await db
+    .select({ timezone: user.timezone })
+    .from(user)
+    .where(eq(user.id, userId))
+  const write = (timeZone: string) =>
+    new Date(until).toLocaleDateString('en-GB', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone,
+    })
+  try {
+    return write(rows.at(0)?.timezone ?? 'Africa/Nairobi')
+  } catch {
+    return write('Africa/Nairobi') // a stored zone this machine does not know
+  }
 }
 
 /** Remove an order that never reached Paystack. Only one still pending is removed. */

@@ -110,6 +110,21 @@ async def period_start(
     return given + PERIOD * ((moment - given) // PERIOD)
 
 
+async def renews_at(
+    session: AsyncSession, user_id: uuid.UUID, now: datetime | None = None
+) -> datetime | None:
+    """When the next allowance starts, or None when the pass brings no more."""
+    moment = (now or datetime.now(UTC)).astimezone(UTC)
+    plan = await plan_of(session, user_id, moment)
+    row = await session.get(Entitlement, user_id)
+    if plan == "free" or row is None:
+        return month_start(month_start(moment) + timedelta(days=32))
+    following = await period_start(session, user_id, moment) + PERIOD
+    if row.until is not None and following >= row.until.astimezone(UTC):
+        return None
+    return following
+
+
 async def used(
     session: AsyncSession,
     user_id: uuid.UUID,
@@ -183,6 +198,15 @@ class GrantIn(BaseModel):
     paid: bool = False
 
 
+def _converted(left: timedelta, source: str, target: str) -> timedelta:
+    """Days of one plan as days of another, by price, and never more than there were.
+
+    The cap matters because a day may have been free (a reward, a staff grant), and the
+    7-day plan sells its day dearest.
+    """
+    return left * min(1.0, DAY_VALUE[source] / DAY_VALUE[target])
+
+
 def plan_rank(plan: str) -> int:
     return PLAN_ORDER.index(plan) if plan in PLAN_ORDER else 0
 
@@ -207,6 +231,7 @@ async def grant_pass(
     The plan they are on adds to its end. A bigger one starts now, and when bought, the
     days left are added at their price in the new plan. A smaller one is refused, unless
     it was already paid for: then it becomes days of the running plan at its price.
+    Turned into another plan's days, days never grow in number.
     """
     moment = now or datetime.now(UTC)
     async with AsyncSession(database.engine) as session, session.begin():
@@ -233,7 +258,7 @@ async def grant_pass(
                     "first if you want to give them a smaller one.",
                 )
             # Paid for anyway (two tabs, a late payment): its price in the bigger plan.
-            days *= DAY_VALUE[plan] / DAY_VALUE[row.plan]
+            days = _converted(days, plan, row.plan)
             plan = row.plan
         same = running and row is not None and row.plan == plan
         start = moment
@@ -242,7 +267,7 @@ async def grant_pass(
                 start = row.until
             elif grant.paid:
                 # A bought upgrade: the days left, at their price in the new plan.
-                days += (row.until - moment) * (DAY_VALUE[row.plan] / DAY_VALUE[plan])
+                days += _converted(row.until - moment, row.plan, plan)
         until = start + days
         if row is None:
             session.add(
@@ -271,6 +296,8 @@ class UsageOut(_Camel):
     plan: str
     until: datetime | None = None
     month: str
+    # When the next allowance starts; None when the running pass brings no more.
+    renews_at: datetime | None = None
     items: list[UsageItem]
 
 
@@ -281,6 +308,7 @@ async def report(database: Database, user_id: uuid.UUID) -> UsageOut:
         row = await session.get(Entitlement, user_id)
         until = row.until if row is not None and plan != "free" else None
         since = await period_start(session, user_id)
+        renews = await renews_at(session, user_id)
         items: list[UsageItem] = []
         for workflow, limit in PLANS[plan].items():
             label, per = LABELS[workflow]
@@ -295,4 +323,10 @@ async def report(database: Database, user_id: uuid.UUID) -> UsageOut:
                     limit_whole=limit // per,
                 )
             )
-    return UsageOut(plan=plan, until=until, month=since.strftime("%Y-%m"), items=items)
+    return UsageOut(
+        plan=plan,
+        until=until,
+        month=since.strftime("%Y-%m"),
+        renews_at=renews,
+        items=items,
+    )

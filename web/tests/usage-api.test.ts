@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { UsageItem } from '#/lib/usage-api'
-import { fillPercent, getUsage, planName, usedOf } from '#/lib/usage-api'
+import {
+  fillPercent,
+  getUsage,
+  planName,
+  renewalNote,
+  usedOf,
+} from '#/lib/usage-api'
 
 const item = (over: Partial<UsageItem> = {}): UsageItem => ({
   workflow: 'evaluate',
@@ -18,6 +24,16 @@ describe('usage', () => {
     expect(fillPercent(item())).toBe(25)
     expect(fillPercent(item({ used: 500 }))).toBe(100)
     expect(fillPercent(item({ limit: 0 }))).toBe(100)
+  })
+
+  it('says when the next allowance starts, if one does', () => {
+    const usage = { plan: 'free', until: null, month: '2026-11', items: [] }
+    expect(renewalNote({ ...usage, renewsAt: '2026-12-01T12:00:00Z' })).toBe(
+      'A new allowance starts on 1 December.',
+    )
+    expect(renewalNote({ ...usage, renewsAt: null })).toBe(
+      'No new allowance starts before your pass ends.',
+    )
   })
 
   it('names the plan', () => {

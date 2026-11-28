@@ -62,20 +62,31 @@ export function resetEmail(input: { to: string; url: string }): EmailMessage {
 export function receiptEmail(input: {
   to: string
   label: string
-  days: number
+  /** The day the pass now ends, or null when it was not said. */
+  endsOn: string | null
+  /** Set when the payment became extra days of this bigger pass instead. */
+  addedTo: string | null
   /** The amount already written in its own currency, such as `KES 699`. */
   price: string
   reference: string
   appUrl: string
 }): EmailMessage {
   const price = input.price
+  const until = input.endsOn ? ` until ${input.endsOn}` : ''
+  const what = input.addedTo
+    ? `You already had a ${input.addedTo}, which is bigger than the one you paid for, so this payment added days to it. It is on${until}. It did not start a new allowance; Plan and billing shows when the next one starts.`
+    : `Your ${input.label} pass is on${until}.`
+  const row = (name: string, value: string) =>
+    `<tr><td style="color:#4A4944;padding-right:16px">${name}</td><td>${value}</td></tr>`
   return {
     to: input.to,
-    subject: `Your Jobmigo ${input.label} pass is on`,
-    text: `Thank you. Your ${input.label} pass is active for ${input.days} days.\n\nPaid: ${price} (taxes included)\nReference: ${input.reference}\n\nOpen Jobmigo: ${input.appUrl}\n\nQuestions about this payment? Reply to this email and quote the reference.`,
+    subject: input.addedTo
+      ? 'Your Jobmigo payment added days to your pass'
+      : `Your Jobmigo ${input.label} pass is on`,
+    text: `Thank you. ${what}\n\nPaid: ${price} (taxes included)\nReference: ${input.reference}\n\nOpen Jobmigo: ${input.appUrl}\n\nQuestions about this payment? Reply to this email and quote the reference.`,
     html: shell(
-      p('Thank you. Your pass is active.') +
-        `<table style="font-size:15px;line-height:1.7;margin:8px 0"><tr><td style="color:#4A4944;padding-right:16px">Pass</td><td>${esc(input.label)} (${input.days} days)</td></tr><tr><td style="color:#4A4944;padding-right:16px">Paid</td><td>${esc(price)}, taxes included</td></tr><tr><td style="color:#4A4944;padding-right:16px">Reference</td><td>${esc(input.reference)}</td></tr></table>` +
+      p(esc(`Thank you. ${what}`)) +
+        `<table style="font-size:15px;line-height:1.7;margin:8px 0">${row('Bought', esc(input.label))}${row('Paid', `${esc(price)}, taxes included`)}${row('Reference', esc(input.reference))}</table>` +
         button(input.appUrl, 'Open Jobmigo') +
         p(
           '<span style="font-size:14px;color:#4A4944">Questions about this payment? Reply to this email and quote the reference.</span>',

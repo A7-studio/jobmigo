@@ -269,7 +269,7 @@ describe('drafted answers', () => {
     await open()
     click('Draft an answer')
     await tick()
-    expect(shadow.textContent).toContain('drafted answers for this month')
+    expect(shadow.textContent).toContain('your allowance of drafted answers')
     document.body.innerHTML = ''
     withQuestion({ ok: true, data: { matched: false } })
     await open()

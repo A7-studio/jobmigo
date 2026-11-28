@@ -75,7 +75,7 @@ export function prepareCopy(code: string | null): Copy {
     case 'quota_reached':
       return {
         title: QUOTA_TITLE,
-        body: "This month's allowance for this is used. It starts again on the 1st, or a pass gives more.",
+        body: 'This allowance is used up. Plan and billing shows when it renews.',
         action: 'none',
       }
     case 'interrupted':

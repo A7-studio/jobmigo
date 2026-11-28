@@ -50,7 +50,7 @@ const ERRORS: Record<string, string> = {
   no_profile: 'Add your CV first, then try again.',
   plan_required: 'Job study comes with the Pro pass. See Plan and billing.',
   quota_reached:
-    'You have used this month’s allowance for studying jobs. What was already read is kept.',
+    'You have used your allowance for studying jobs. What was already read is kept.',
   too_many_picks: 'You can mark 25 jobs. Remove one to add another.',
   too_many_running: 'Wait for your other study to finish.',
   wrong_type: 'That job is a different type of work.',

@@ -943,38 +943,6 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Suggested fix:** While `running`, skip the result and the key; measure before doing more.
 **Resolution:**
 
-### F-211 [P2] open - Converted days start further full allowance periods
-
-**File:** engine/src/engine/quota.py:245, engine/src/engine/quota.py:95
-**Found:** 2026-11-28 by /audit (scope: current; lens: security)
-**Why it matters:** An upgrade resets the allowance period and adds converted days to the new 30, and `period_start` gives a full new allowance for any remainder. Reproduced: Starter, then Plus one day later, gives 42.4 days and two allowance periods, so 12 days carry a second whole Plus allowance (KES 498 paid, two Plus periods of model work against KES 698 for two Plus passes). Even a fraction of a day over 30 does the same. The spec's build record names this as known; it is not an accepted finding.
-**Suggested fix:** Needs the user's decision: pro-rate the allowance of a part period, or let the first period run to the pass end when only converted days are over 30, or accept it with a reason.
-**Resolution:**
-
-### F-212 [P2] open - Free referral and staff days are converted at the full list price, and the 7-day plan has the dearest day
-
-**File:** engine/src/engine/quota.py:54, engine/src/engine/quota.py:245
-**Found:** 2026-11-28 by /audit (scope: current; lens: security)
-**Why it matters:** A `week` day is valued at 92.86 shillings against 23.3 for `ke_pro`, and the conversion does not know whether the days were bought. Reproduced: 7 unpaid `week` days (a referral reward from a dollar buyer) plus one KES 699 Pro payment give 57.9 days and two allowance periods; 70 unpaid days (ten rewards) give 309 days and eleven periods. Before this change an upgrade kept the day count (7 or 70 days). A `week` pass bought at the old KES 249 price, if any is running, converts at the dollar value too.
-**Suggested fix:** Needs the user's decision: convert only paid days by price and carry free days one for one (or drop them), or accept the rule with a reason.
-**Resolution:**
-
-### F-213 [P2] open - Wording about when an allowance renews is false for passes
-
-**File:** web/src/routes/_app/billing.index.tsx:274, web/src/components/UsageCard.tsx:72, engine/src/engine/ai/errors.py:45, web/src/lib/fit-view.ts:224
-**Found:** 2026-11-28 by /audit (scope: current; lens: quality)
-**Why it matters:** A pass counts 30-day periods from the day it was given. The billing page shows `It starts again on the 1st of each month` in the usage card under the new sentence that says otherwise, and the quota messages (engine, and the cv, fit, kit, prepare and research views) say the same to a pass holder. A Starter holder who runs out on 28 November is told to expect more on 1 December and gets nothing until the 30th day. The new sentence `a new allowance starts when these 30 days end` is also shown to 7-day holders (buying the same pass again adds days but no allowance until day 30; reproduced: two 7-day passes give 14 days and one period) and to passes longer than 30 days after conversion. Part of this wording predates the change.
-**Suggested fix:** Word the renewal by plan: the 1st for free, the period date (or `30 days after your pass started`) for a pass, and say plainly that a repeated 7-day pass adds days but no new allowance.
-**Resolution:**
-
-### F-214 [P2] open - A smaller pass paid over a bigger one is receipted as a full 30-day pass of the smaller plan
-
-**File:** web/src/server/billing/orders.ts:73, web/src/server/billing/orders.ts:163, web/src/routes/_app/billing.return.tsx:28
-**Found:** 2026-11-28 by /audit (scope: current; lens: quality)
-**Why it matters:** Two tabs or a late payment: a Starter order granted while Pro runs becomes about 6.4 Pro days with no new allowance (reproduced in the engine: 30 days become 36.4). `grant` discards the engine's answer, so the receipt says `Your Starter pass is active for 30 days` and the return page says the bigger allowance is ready. Both are untrue, and the receipt is the person's record of the payment (read, not exercised in the web app).
-**Suggested fix:** Keep the engine's returned plan and end date, and word the receipt and return page from them when the plan differs from the order.
-**Resolution:**
-
 ### F-215 [P3] open - Two paid grants at once for a person with no pass row lose one
 
 **File:** engine/src/engine/quota.py:214
@@ -1005,4 +973,28 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Found:** 2026-11-28 by /audit (scope: current; lens: tests)
 **Why it matters:** `DAY_VALUE` and `PLAN_ORDER` repeat the web price list and ranking; the engine test checks only that the keys match, so a price change on one side silently converts days at the old value. Nothing tests that the billing page replaces the pay button for a smaller pass, or the 0033 downgrade moving Kenya rows to `week` (checked by hand in this review: it works).
 **Suggested fix:** Assert the day values and order against a shared fixture or literal in both suites, and add a render test for the smaller-pass state.
+**Resolution:**
+
+### F-220 [P3] open - Some new or remaining allowance and receipt sentences do not hold for every pass
+
+**File:** web/src/server/emails.ts:75-80, web/src/lib/fit-view.ts:224 (also cv-view.ts:138, kit-view.ts:186, prepare-view.ts:78, research-view.ts:130), extension/src/panel.ts:31, engine/src/engine/autofill.py:83, engine/src/engine/whatsapp/allowance.py:88
+**Found:** 2026-11-28 by /audit independent (scope: current; lens: quality)
+**Why it matters:** A late 7-day dollar payment reads `You already had a Pro pass, which is bigger than 7 days` (labels are `7 days` and `30 days`). `a bigger pass gives more` is shown to Global pass holders, who have no bigger pass. `A pass adds more` (autofill, extension, WhatsApp) is shown to pass holders although buying the same pass again may bring no new allowance. The receipt says the added days bring no allowance of their own, yet they can complete a 30-day block and so start one (reproduced: a 55-day Pro pass plus a late 7-day payment gets a period at day 30). The rest is read only.
+**Suggested fix:** Name the bought pass as `a 7-day pass`, offer a bigger pass only when one exists, and say when the allowance renews instead of that a pass adds more.
+**Resolution:** 2026-11-28: the receipt sentences and the 'bigger pass gives more' quota wording are corrected. Still open: 'A pass adds more' in the autofill, WhatsApp and extension messages. Re-examined 2026-11-28 at bf5c3ce (independent, read only): the same sentence is also at `extension/src/api.ts:117`. The billing page's `a second 7-day pass adds days only` (`billing.index.tsx:274`) does not hold when the added days take the pass past day 30, for example after reward days.
+
+### F-221 [P3] open - The renewal note test depends on the machine's time zone
+
+**File:** web/tests/usage-api.test.ts:29-34, web/src/lib/usage-api.ts:40
+**Found:** 2026-11-28 by /audit independent (scope: current; lens: tests)
+**Why it matters:** `renewalNote` writes the date in the machine's zone and the test expects 1 December for midnight UTC. Reproduced with `TZ=America/New_York`: it reads 30 November and the test fails. The app's behaviour is right for that zone; the test depends on the machine.
+**Suggested fix:** Use a midday time in the test, or fix the zone for the run.
+**Resolution:** 2026-11-28: the test uses a noon time, so the date is the same from UTC-11 to UTC+11. Re-reviewed 2026-11-28 at bf5c3ce (independent): passes in America/New_York and Pacific/Pago_Pago, but now fails in Pacific/Auckland and Pacific/Kiritimati (`2 December`), zones where the old midnight time passed. Left open for the UTC+12 and later side only; fix the zone for the run or build the expected date in the same zone.
+
+### F-222 [P3] open - A failed time zone read after the pass is given skips the receipt and the referral reward for good
+
+**File:** web/src/server/billing/orders.ts:170, web/src/server/billing/orders.ts:188-193
+**Found:** 2026-11-28 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `endDate` adds a database query after the order is already `granted` and before the receipt is sent and `rewardReferral` runs. Only the date formatting is guarded. If that query fails, `fulfil` throws, later calls return `granted` at once, and neither the receipt nor the reward is ever sent. Narrow (the database must fail right after a successful update). Read only, not reproduced.
+**Suggested fix:** Put the query inside the fallback so a failed read uses `Africa/Nairobi`.
 **Resolution:**

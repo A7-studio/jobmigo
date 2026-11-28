@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { getUsage, fillPercent, planName, usedOf } from '#/lib/usage-api'
+import {
+  getUsage,
+  fillPercent,
+  planName,
+  renewalNote,
+  usedOf,
+} from '#/lib/usage-api'
 
 /** What has been used this month, in things a person recognises, against their plan. */
 export function UsageCard() {
@@ -22,7 +28,7 @@ export function UsageCard() {
           id="usage-heading"
           className="font-display text-lg font-bold text-ink"
         >
-          This month
+          Your allowance
         </h2>
         {usage.data ? (
           <span className="text-sm font-semibold text-accent-soft-ink">
@@ -69,8 +75,8 @@ export function UsageCard() {
               ))}
           </ul>
           <p className="mt-3 text-xs text-faint">
-            It starts again on the 1st of each month. A fit check or a CV you
-            have already made is free to open again.
+            {renewalNote(usage.data)} A fit check or a CV you have already made
+            is free to open again.
           </p>
         </>
       )}

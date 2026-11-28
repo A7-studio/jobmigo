@@ -25,7 +25,7 @@ const WORDS: Record<View, { title: string; body: string }> = {
   },
   granted: {
     title: 'Your pass is on',
-    body: 'Thank you. You can download your CV and letters now, and your bigger allowance is ready.',
+    body: 'Thank you. Plan and billing shows your pass, when it ends and your allowance.',
   },
   paid: {
     title: 'We have your payment',
@@ -101,6 +101,9 @@ function PaymentReturn() {
       <div className="flex flex-wrap gap-2">
         <Link to="/today" className={BTN_PRIMARY}>
           Back to Today
+        </Link>
+        <Link to="/billing" className={BTN}>
+          Plan and billing
         </Link>
         {view === 'pending' || view === 'paid' || view === 'error' ? (
           <button

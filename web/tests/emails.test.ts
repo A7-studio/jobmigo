@@ -28,13 +28,33 @@ describe('emails', () => {
     const m = receiptEmail({
       to: 'a@b.co',
       label: '30 days',
-      days: 30,
+      endsOn: '28 December 2026',
+      addedTo: null,
       price: 'KES 699',
       reference: 'jm_abc',
       appUrl: 'https://jobmigo.test',
     })
     expect(m.text).toContain('KES 699')
+    expect(m.text).toContain('on until 28 December 2026')
     expect(m.html).toContain('jm_abc')
+  })
+
+  it('says so when the payment became days of a bigger pass', () => {
+    const m = receiptEmail({
+      to: 'a@b.co',
+      label: 'Starter',
+      endsOn: '4 January 2027',
+      addedTo: 'Pro pass',
+      price: 'KES 149',
+      reference: 'jm_abc',
+      appUrl: 'https://jobmigo.test',
+    })
+    expect(m.subject).toBe('Your Jobmigo payment added days to your pass')
+    for (const body of [m.text, m.html]) {
+      expect(body).toContain('You already had a Pro pass')
+      expect(body).toContain('4 January 2027')
+      expect(body).not.toContain('Starter pass is on')
+    }
   })
 
   it('never throws when sending fails', async () => {

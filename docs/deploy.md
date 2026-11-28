@@ -332,9 +332,10 @@ Kenya passes (Starter, Plus, Pro; 30 days) are charged in shillings by mobile mo
 so enable M-Pesa on the Paystack account. Dollar passes are charged by card.
 
 One pass runs at a time. The same pass adds its days. A bigger one starts at once, with
-unused days turned into days of it by price. Checkout refuses a smaller one while a bigger
-one runs; if one is paid anyway (two tabs, a late payment), it becomes days of the running
-pass by price. Staff grants in Admin, Passes still refuse a smaller pass.
+unused days turned into days of it by price (never more days than were left). A pass
+starts with an allowance, and a new one starts after each 30 days it runs. Checkout
+refuses a smaller one while a bigger one runs; if one is paid anyway (two tabs, a late
+payment), it becomes days of the running pass by price. Staff grants in Admin, Passes still refuse a smaller pass.
 
 ## Faster AI for paid passes
 

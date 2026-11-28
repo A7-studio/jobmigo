@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getUsage } from '#/lib/usage-api'
 
-/** "3 of 5 fit checks left this month", quietly, next to the work that uses them. */
+/** "3 of 5 fit checks left", quietly, next to the work that uses them. */
 export function LeftThisMonth({
   workflow,
   noun,
@@ -33,8 +33,8 @@ export function LeftThisMonth({
     <p
       className={`text-xs ${left === 0 ? 'font-bold text-bad-ink' : 'text-muted'}`}
     >
-      {left} of {item.limitWhole} {noun} left this month
-      {usage.data?.plan === 'free' ? '. A pass gives more.' : '.'}
+      {left} of {item.limitWhole} {noun} left
+      {usage.data?.plan === 'free' ? ' this month. A pass gives more.' : '.'}
     </p>
   )
 }

@@ -56,14 +56,16 @@ function Terms() {
           A pass gives you a bigger allowance and downloads for the 7, 30 or 90
           days it names, from the moment your payment is confirmed. One pass
           runs at a time: buying the same one adds its days, a bigger one starts
-          at once with your unused days turned into days of it by price, and a
-          smaller one can be bought after yours ends. A pass does not renew on
-          its own and we never charge you again without you buying again. Prices
-          are shown on the pricing page, in Kenya shillings (paid by mobile
-          money) or US dollars (paid by card), and include taxes. Paystack
-          processes the payment; we never see your card details or M-Pesa PIN.
-          We may change prices for future passes, never for one you already
-          bought. Refunds are covered in the refund policy.
+          at once with your unused days turned into days of it by price (never
+          more days than you had). A pass starts with an allowance, and a new
+          one starts after each 30 days it runs. A smaller one can be bought
+          after yours ends. A pass does not renew on its own and we never charge
+          you again without you buying again. Prices are shown on the pricing
+          page, in Kenya shillings (paid by mobile money) or US dollars (paid by
+          card), and include taxes. Paystack processes the payment; we never see
+          your card details or M-Pesa PIN. We may change prices for future
+          passes, never for one you already bought. Refunds are covered in the
+          refund policy.
         </P>
       </Section>
 

@@ -318,6 +318,23 @@ describe('turning a payment into a pass', () => {
     expect(fetchFn).not.toHaveBeenCalled()
   })
 
+  it('receipts what the engine did with a smaller pass paid over a bigger one', async () => {
+    const order = await createOrder(PERSON, starter, db)
+    const mail = { send: vi.fn(async (_m: EmailMessage) => {}) }
+    await fulfil(order.reference, {
+      db,
+      env,
+      mail,
+      fetchFn: async () =>
+        reply({ plan: 'ke_pro', until: '2027-01-04T09:00:00Z' }),
+      payFetch: async () => paid(order),
+    })
+    const [sent] = mail.send.mock.calls[0]
+    expect(sent.text).toContain('You already had a Pro pass')
+    expect(sent.text).toContain('4 January 2027')
+    expect(sent.text).not.toContain('Starter pass is on')
+  })
+
   it('keeps a paid order for a person to see when the pass could not be given', async () => {
     const order = await createOrder(PERSON, starter, db)
     const outcome = await fulfil(order.reference, {
