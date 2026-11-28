@@ -114,7 +114,8 @@ type Pass = { plan: string; until: string | null }
 /**
  * After a granted payment: if it is the buyer's first and they came from an invite, add
  * days to both passes, once. The friend's own pass grows; the inviter's running pass grows,
- * or they get a 7-day pass. Never throws: the payment is already done.
+ * or they get 7 days of the smallest pass sold in the friend's currency. Never throws:
+ * the payment is already done.
  */
 export async function rewardReferral(
   buyer: { userId: string; plan: string },
@@ -161,7 +162,12 @@ export async function rewardReferral(
     await engine(path, {
       method: 'PUT',
       body: {
-        plan: current.plan === 'free' ? 'week' : current.plan,
+        plan:
+          current.plan !== 'free'
+            ? current.plan
+            : ['starter', 'plus', 'ke_pro'].includes(buyer.plan)
+              ? 'starter'
+              : 'week',
         days: REFERRAL_DAYS,
       },
     })

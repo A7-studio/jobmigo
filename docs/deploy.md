@@ -328,9 +328,13 @@ Pricing link there. Paying happens on Paystack's own page, then the person comes
 4. Test with Paystack's test cards and test M-Pesa numbers on staging before going live
    (**verify** the current test numbers in Paystack's docs).
 
-A pass bought while another is running adds its days to the end, at the bigger of the two
-plans, so a payment is never refused. Staff grants in Admin, Passes still refuse a smaller
-pass over a running bigger one.
+Kenya passes (Starter, Plus, Pro; 30 days) are charged in shillings by mobile money only,
+so enable M-Pesa on the Paystack account. Dollar passes are charged by card.
+
+One pass runs at a time. The same pass adds its days. A bigger one starts at once, with
+unused days turned into days of it by price. Checkout refuses a smaller one while a bigger
+one runs; if one is paid anyway (two tabs, a late payment), it becomes days of the running
+pass by price. Staff grants in Admin, Passes still refuse a smaller pass.
 
 ## Faster AI for paid passes
 
@@ -355,7 +359,7 @@ shows the split. CV reading at upload still uses `AI_CHEAP_MODEL` for everyone.
   friend"). The code is kept in the visitor's browser for 30 days and claimed when they make
   an account (accounts older than 7 days cannot claim). When the friend's first pass payment
   is granted, the friend's pass gets 7 more days and the inviter's running pass gets 7 more
-  (or a 7-day pass if they have none), at most 10 rewards per inviter. The inviter gets an
+  (or 7 days of the smallest pass in the friend's currency if they have none), at most 10 rewards per inviter. The inviter gets an
   email. Rows are in `referral`; if a reward fails, the log says `referral reward failed` and
   staff add the days from Admin, Passes.
 - **Promo codes.** Staff with `users.write` make them in Admin, Passes, Promo codes: 1 to 90%

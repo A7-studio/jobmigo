@@ -26,7 +26,14 @@ from engine.quota import period_start, plan_of
 
 # Alerts a period, by plan. A 7-day pass is one period; a 30-day pass is one and a
 # 90-day pass is three. Sized to a daily digest with some room for extra alerts.
-ALERTS: dict[str, int] = {"free": 0, "week": 10, "pro": 60}
+ALERTS: dict[str, int] = {
+    "free": 0,
+    "starter": 4,
+    "plus": 10,
+    "week": 10,
+    "ke_pro": 20,
+    "pro": 60,
+}
 
 
 class AlertUsage(BaseModel):

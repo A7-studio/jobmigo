@@ -11,8 +11,8 @@ import {
   currencyForZone,
   currencyOf,
   discounted,
+  isSmaller,
   money,
-  priceOf,
   productById,
 } from '#/lib/pricing'
 import type { Currency, Product, ProductId } from '#/lib/pricing'
@@ -36,15 +36,17 @@ const PAY_BUTTON =
   'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full px-5 font-bold disabled:opacity-70'
 
 const sentence = (code: string) =>
-  code === 'billing_not_configured'
-    ? 'Payments are not open yet. Please check back soon.'
-    : code === 'account_required'
-      ? 'Create a free account first.'
-      : code === 'promo_invalid'
-        ? 'That code does not work. Check it, or pay the full price.'
-        : code === 'too_many_requests'
-          ? 'Too many tries. Wait a few minutes and try again.'
-          : 'We could not start the payment. Nothing was charged. Try again.'
+  code === 'pass_running'
+    ? 'You can buy this when your current pass ends. Nothing was charged.'
+    : code === 'billing_not_configured'
+      ? 'Payments are not open yet. Please check back soon.'
+      : code === 'account_required'
+        ? 'Create a free account first.'
+        : code === 'promo_invalid'
+          ? 'That code does not work. Check it, or pay the full price.'
+          : code === 'too_many_requests'
+            ? 'Too many tries. Wait a few minutes and try again.'
+            : 'We could not start the payment. Nothing was charged. Try again.'
 
 const STATUS: Record<PaymentRow['status'], { label: string; tone: string }> = {
   granted: { label: 'Paid', tone: 'bg-good-bg text-good-ink' },
@@ -64,7 +66,9 @@ function Billing() {
   const { user } = Route.useRouteContext()
   const guest = user.isAnonymous === true
   const search = Route.useSearch()
-  const [currency, setCurrency] = useState<Currency>(search.currency ?? 'KES')
+  // A pass picked on the pricing page decides the currency shown.
+  const chosen = productById(search.plan)?.currency ?? search.currency
+  const [currency, setCurrency] = useState<Currency>(chosen ?? 'KES')
   const [paying, setPaying] = useState<ProductId | null>(null)
   // The pass whose payment could not start, so the reason shows under its button.
   const [failed, setFailed] = useState<ProductId | null>(null)
@@ -77,7 +81,7 @@ function Billing() {
 
   // Shillings until the device says it is elsewhere, unless the link chose already.
   useEffect(() => {
-    if (search.currency) return
+    if (chosen) return
     try {
       setCurrency(
         currencyForZone(Intl.DateTimeFormat().resolvedOptions().timeZone),
@@ -85,7 +89,7 @@ function Billing() {
     } catch {
       // keep shillings
     }
-  }, [search.currency])
+  }, [chosen])
 
   // The pass picked on the pricing page, brought into view.
   useEffect(() => {
@@ -121,7 +125,7 @@ function Billing() {
   })
   const pay = useMutation({
     mutationFn: async (product: ProductId) => {
-      const result = await startCheckout(product, currency, promo?.code)
+      const result = await startCheckout(product, promo?.code)
       if (!result.ok) throw new Error(result.code)
       return result.data
     },
@@ -152,17 +156,22 @@ function Billing() {
       : null
   const busy = paying !== null
 
-  const priceWithPromo = (product: Product, c: Currency) =>
+  const total = (product: Product, off: number) =>
+    money(
+      discounted(amountMinor(product), off, product.currency) / 100,
+      product.currency,
+    )
+
+  const priceWithPromo = (product: Product) =>
     promo ? (
       <>
-        <s className="text-xl text-faint">{money(priceOf(product, c), c)}</s>{' '}
-        {money(
-          discounted(amountMinor(product, c), promo.percentOff, c) / 100,
-          c,
-        )}
+        <s className="text-xl text-faint">
+          {money(product.price, product.currency)}
+        </s>{' '}
+        {total(product, promo.percentOff)}
       </>
     ) : (
-      money(priceOf(product, c), c)
+      money(product.price, product.currency)
     )
 
   const payAction = (product: Product | null, c: Currency) => {
@@ -184,10 +193,14 @@ function Billing() {
         </Link>
       )
     }
+    if (current && isSmaller(product, current.plan)) {
+      return (
+        <p className="text-center text-sm font-bold text-muted">
+          You can buy this when your current pass ends
+        </p>
+      )
+    }
     const mine = paying === product.id
-    const total = promo
-      ? money(discounted(amountMinor(product, c), promo.percentOff, c) / 100, c)
-      : money(priceOf(product, c), c)
     return (
       <>
         <button
@@ -201,7 +214,7 @@ function Billing() {
           }}
           className={`${PAY_BUTTON} ${
             search.plan === product.id ||
-            (!search.plan && product.id === 'pro30')
+            (!search.plan && (product.id === 'plus' || product.id === 'pro30'))
               ? 'bg-accent-strong text-on-fill hover:bg-accent-strong-hover'
               : 'border border-border-strong text-ink hover:bg-surface-muted'
           }`}
@@ -212,7 +225,7 @@ function Billing() {
               Opening Paystack…
             </>
           ) : (
-            `Pay ${total}`
+            `Pay ${total(product, promo?.percentOff ?? 0)}`
           )}
         </button>
         {failed === product.id && pay.isError ? (
@@ -258,7 +271,9 @@ function Billing() {
                     ({daysLeft === 1 ? '1 day' : `${daysLeft} days`} left)
                   </span>
                 ) : null}
-                . Buying another pass adds its days to this one.
+                . The same pass adds its days, and a new allowance starts when
+                these 30 days end. A bigger pass starts now, with your unused
+                days turned into days of it by price.
               </>
             ) : (
               <span className="text-muted">

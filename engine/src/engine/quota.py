@@ -22,32 +22,41 @@ from engine.db import Database
 from engine.errors import ApiError
 from engine.models import Entitlement, UsageEvent
 
-# Model calls a month, by the kind of work (the ledger's `workflow`).
+
+# Model calls a month, by the kind of work (the ledger's `workflow`). `starter`, `plus`
+# and `ke_pro` are the Kenya plans; `week` and `pro` are sold in dollars.
+def _limits(
+    parse: int, screen: int, evaluate: int, tailor: int, outreach: int, research: int
+) -> dict[str, int]:
+    return {
+        "parse": parse,
+        "screen": screen,
+        "evaluate": evaluate,
+        "tailor": tailor,
+        "outreach": outreach,
+        "research": research,
+    }
+
+
 PLANS: dict[str, dict[str, int]] = {
-    "free": {
-        "parse": 5,
-        "screen": 100,
-        "evaluate": 10,
-        "tailor": 2,
-        "outreach": 2,
-        "research": 30,
-    },
-    "week": {
-        "parse": 20,
-        "screen": 200,
-        "evaluate": 40,
-        "tailor": 20,
-        "outreach": 6,
-        "research": 90,
-    },
-    "pro": {
-        "parse": 30,
-        "screen": 500,
-        "evaluate": 120,
-        "tailor": 60,
-        "outreach": 20,
-        "research": 150,
-    },
+    "free": _limits(5, 100, 4, 2, 0, 0),
+    "starter": _limits(10, 100, 10, 4, 2, 0),
+    "plus": _limits(20, 200, 30, 12, 5, 0),
+    "week": _limits(20, 200, 40, 20, 6, 90),
+    "ke_pro": _limits(30, 500, 60, 30, 15, 60),
+    "pro": _limits(30, 500, 120, 60, 20, 150),
+}
+# Smallest to largest: a bigger plan may replace a smaller one that is running.
+PLAN_ORDER = ("free", "starter", "plus", "week", "ke_pro", "pro")
+# What a day of each plan sells for, in shillings (dollar plans at 130 to the dollar),
+# used to turn days of one plan into days of another. Keep in step with the price list
+# in `web/src/lib/pricing.ts`.
+DAY_VALUE: dict[str, float] = {
+    "starter": 149 / 30,
+    "plus": 349 / 30,
+    "week": 5 * 130 / 7,
+    "ke_pro": 699 / 30,
+    "pro": 12 * 130 / 30,
 }
 # What each kind of work is called to a person, and about how many whole things it is.
 LABELS: dict[str, tuple[str, int]] = {
@@ -139,6 +148,8 @@ async def check(
         limit = PLANS[await plan_of(session, user_id, now)].get(workflow)
         if limit is None:
             return
+        if limit == 0:
+            raise PlanRequiredError("Your plan does not include this.")
         if await used(session, user_id, workflow, now) + pending >= limit:
             raise QuotaReachedError
 
@@ -164,16 +175,16 @@ class PassOut(_Camel):
 
 
 class GrantIn(BaseModel):
-    plan: Literal["free", "week", "pro"]
+    plan: Literal["free", "starter", "plus", "week", "ke_pro", "pro"]
     # How long the pass lasts from now, or from its end when it is still running.
     days: int = Field(default=30, ge=1, le=400)
-    # A bought pass: its days always add to the end of a running one, at the bigger of
-    # the two plans, so money paid is never refused. Staff grants leave this off.
+    # A bought pass is never refused: money paid always becomes days. Staff grants and
+    # rewards leave this off.
     paid: bool = False
 
 
 def plan_rank(plan: str) -> int:
-    return {"free": 0, "week": 1, "pro": 2}.get(plan, 0)
+    return PLAN_ORDER.index(plan) if plan in PLAN_ORDER else 0
 
 
 async def current_pass(database: Database, user_id: uuid.UUID) -> PassOut:
@@ -191,7 +202,12 @@ async def grant_pass(
     grant: GrantIn,
     now: datetime | None = None,
 ) -> PassOut:
-    """Give a person a pass. Granting the plan they are already on adds to its end."""
+    """Give a person a pass. One runs at a time.
+
+    The plan they are on adds to its end. A bigger one starts now, and when bought, the
+    days left are added at their price in the new plan. A smaller one is refused, unless
+    it was already paid for: then it becomes days of the running plan at its price.
+    """
     moment = now or datetime.now(UTC)
     async with AsyncSession(database.engine) as session, session.begin():
         row = await session.scalar(
@@ -207,6 +223,7 @@ async def grant_pass(
             and (row.until is None or row.until > moment)
         )
         plan: str = grant.plan
+        days = timedelta(days=grant.days)
         if running and row is not None and plan_rank(plan) < plan_rank(row.plan):
             if not grant.paid:
                 raise ApiError(
@@ -215,18 +232,18 @@ async def grant_pass(
                     f"They are on a {row.plan} pass that is still running. End it "
                     "first if you want to give them a smaller one.",
                 )
-            plan = row.plan  # a smaller pass bought adds its days to the bigger one
+            # Paid for anyway (two tabs, a late payment): its price in the bigger plan.
+            days *= DAY_VALUE[plan] / DAY_VALUE[row.plan]
+            plan = row.plan
         same = running and row is not None and row.plan == plan
         start = moment
-        # Same plan extends; a bought upgrade keeps the days that were left.
-        if (
-            running
-            and row is not None
-            and row.until is not None
-            and (same or grant.paid)
-        ):
-            start = row.until
-        until = start + timedelta(days=grant.days)
+        if running and row is not None and row.until is not None:
+            if same:
+                start = row.until
+            elif grant.paid:
+                # A bought upgrade: the days left, at their price in the new plan.
+                days += (row.until - moment) * (DAY_VALUE[row.plan] / DAY_VALUE[plan])
+        until = start + days
         if row is None:
             session.add(
                 Entitlement(user_id=user_id, plan=plan, until=until, updated_at=moment)

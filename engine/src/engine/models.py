@@ -883,7 +883,10 @@ class Entitlement(Base):
 
     __tablename__ = "entitlement"
     __table_args__ = (
-        CheckConstraint("plan in ('free', 'week', 'pro')", name="ck_entitlement_plan"),
+        CheckConstraint(
+            "plan in ('free', 'starter', 'plus', 'week', 'ke_pro', 'pro')",
+            name="ck_entitlement_plan",
+        ),
     )
 
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)

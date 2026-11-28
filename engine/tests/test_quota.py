@@ -1,6 +1,7 @@
 # ruff: noqa: E501
 """Monthly allowances: counted from the ledger, never charged for a cache hit or a failure."""
 
+import itertools
 import uuid
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
@@ -9,10 +10,13 @@ import asyncpg
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from engine import quota
+from engine import autofill, quota
 from engine.ai.errors import PlanRequiredError, QuotaReachedError
 from engine.ai.gateway import run_task
+from engine.cv import service as cv_service
 from engine.db import Database
+from engine.research import hunter
+from engine.whatsapp import allowance
 from tests.db import upgrade
 from tests.test_ai_gateway import ENV, TASK, Fake, reply
 
@@ -127,14 +131,98 @@ async def test_the_report_says_used_against_the_limit_in_whole_things(
     parse = next(i for i in out.items if i.workflow == "parse")
     assert (out.plan, parse.used, parse.limit) == ("free", 3, 5)
     evaluate = next(i for i in out.items if i.workflow == "evaluate")
-    assert (evaluate.limit, evaluate.limit_whole) == (10, 5)
+    assert (evaluate.limit, evaluate.limit_whole) == (4, 2)
     assert out.month == quota.month_start().strftime("%Y-%m")
 
 
 def test_every_plan_limits_every_kind_of_work_and_pro_is_larger() -> None:
-    assert set(quota.PLANS["free"]) == set(quota.LABELS) == set(quota.PLANS["pro"])
+    assert set(quota.PLAN_ORDER) == set(quota.PLANS)
+    assert set(quota.DAY_VALUE) == set(quota.PLANS) - {"free"}
+    for limits in quota.PLANS.values():
+        assert set(limits) == set(quota.LABELS)
     for work, limit in quota.PLANS["free"].items():
         assert quota.PLANS["pro"][work] > limit
+    # Each Kenya plan gives at least as much as the one below it.
+    kenya = ["free", "starter", "plus", "ke_pro"]
+    for smaller, bigger in itertools.pairwise(kenya):
+        for work, limit in quota.PLANS[smaller].items():
+            assert quota.PLANS[bigger][work] >= limit
+
+
+def test_every_list_of_plans_knows_every_plan() -> None:
+    plans = set(quota.PLANS)
+    for per_plan in (
+        autofill.FILLS,
+        allowance.ALERTS,
+        cv_service.CV_FILES_BY_PLAN,
+        hunter.PER_PERSON,
+    ):
+        assert set(per_plan) == plans
+
+
+async def test_work_a_plan_does_not_include_asks_for_a_pass(
+    database: Database,
+) -> None:
+    with pytest.raises(PlanRequiredError):
+        await quota.check(database, USER, "research")
+    with pytest.raises(PlanRequiredError):
+        await quota.check(database, USER, "outreach")
+    await quota.grant_pass(database, USER, quota.GrantIn(plan="starter"))
+    await quota.check(database, USER, "outreach")
+    with pytest.raises(PlanRequiredError):
+        await quota.check(database, USER, "research")
+
+
+@pytest.mark.parametrize("plan", ["starter", "plus", "ke_pro"])
+async def test_a_kenya_plan_can_be_held_and_allows_downloads(
+    database: Database, plan: str
+) -> None:
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    given = await quota.grant_pass(
+        database,
+        USER,
+        quota.GrantIn.model_validate({"plan": plan, "days": 30, "paid": True}),
+        now=now,
+    )
+    assert (given.plan, given.until) == (plan, now + timedelta(days=30))
+    await quota.require_paid(database, USER, now=now)
+
+
+async def test_an_upgrade_starts_now_and_turns_days_left_into_their_price(
+    database: Database,
+) -> None:
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="starter", days=30, paid=True), now=now
+    )
+    later = now + timedelta(days=15)
+    upgraded = await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="plus", days=30, paid=True), now=later
+    )
+    # 15 days of Starter are worth 15 x 149/349 days of Plus, never 15.
+    left = 15 * 149 / 349
+    assert upgraded.plan == "plus" and upgraded.until is not None
+    assert (upgraded.until - later).total_seconds() == pytest.approx(
+        (30 + left) * 86_400, abs=1
+    )
+    async with AsyncSession(database.engine) as session:
+        assert await quota.period_start(session, USER, later) == later
+
+
+async def test_a_cheap_pass_paid_over_a_big_one_buys_only_its_price(
+    database: Database,
+) -> None:
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="ke_pro", days=30, paid=True), now=now
+    )
+    after = await quota.grant_pass(
+        database, USER, quota.GrantIn(plan="starter", days=30, paid=True), now=now
+    )
+    assert after.plan == "ke_pro" and after.until is not None
+    assert (after.until - now).total_seconds() == pytest.approx(
+        (30 + 30 * 149 / 699) * 86_400, abs=1
+    )
 
 
 async def test_a_granted_pass_lifts_the_limits_and_extends_when_repeated(
@@ -207,21 +295,28 @@ async def test_a_bought_pass_is_never_refused_and_keeps_the_days_left(
     from datetime import UTC, datetime, timedelta
 
     now = datetime(2026, 11, 15, tzinfo=UTC)
-    # On a 30-day pass, buying 7 days adds 7 days to it, still on pro.
+    # On a 30-day pass, paying for 7 days adds their price in pro days.
     await quota.grant_pass(database, USER, quota.GrantIn(plan="pro", days=30), now=now)
     smaller = await quota.grant_pass(
         database, USER, quota.GrantIn(plan="week", days=7, paid=True), now=now
     )
-    assert smaller.plan == "pro"
-    assert smaller.until == now + timedelta(days=37)
-    # On a 7-day pass, buying 30 days upgrades now and keeps the week's days left.
+    assert smaller.plan == "pro" and smaller.until is not None
+    worth = 7 * (5 * 130 / 7) / (12 * 130 / 30)
+    assert (smaller.until - now).total_seconds() == pytest.approx(
+        (30 + worth) * 86_400, abs=1
+    )
+    # On a 7-day pass, buying 30 days upgrades now and keeps the week's days' price.
     await quota.grant_pass(database, OTHER, quota.GrantIn(plan="week", days=7), now=now)
     later = now + timedelta(days=2)
     upgraded = await quota.grant_pass(
         database, OTHER, quota.GrantIn(plan="pro", days=30, paid=True), now=later
     )
     assert upgraded.plan == "pro"
-    assert upgraded.until == now + timedelta(days=37)
+    assert upgraded.until is not None
+    kept = 5 * (5 * 130 / 7) / (12 * 130 / 30)
+    assert (upgraded.until - later).total_seconds() == pytest.approx(
+        (30 + kept) * 86_400, abs=1
+    )
     async with AsyncSession(database.engine) as session:
         # The bigger allowance starts on the day of the upgrade.
         assert await quota.period_start(session, OTHER, later) == later

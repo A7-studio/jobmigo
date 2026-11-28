@@ -20,7 +20,14 @@ from engine.models import AutofillEvent
 from engine.quota import period_start, plan_of
 
 # Forms filled a period, by plan.
-FILLS: dict[str, int] = {"free": 3, "week": 30, "pro": 100}
+FILLS: dict[str, int] = {
+    "free": 3,
+    "starter": 10,
+    "plus": 30,
+    "week": 30,
+    "ke_pro": 100,
+    "pro": 100,
+}
 
 
 class AutofillUsage(BaseModel):

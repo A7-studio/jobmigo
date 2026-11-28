@@ -7,7 +7,7 @@ import type { EngineCall } from '../engine/client'
 import { NotFoundError, ValidationFailedError, toResult } from '../errors'
 import { assertPermission } from '../permissions'
 
-const PLANS = ['free', 'week', 'pro'] as const
+const PLANS = ['free', 'starter', 'plus', 'week', 'ke_pro', 'pro'] as const
 const MAX_BODY_BYTES = 2 * 1024
 
 type Pass = { plan: string; until: string | null }

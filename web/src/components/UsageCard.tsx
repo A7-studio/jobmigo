@@ -43,27 +43,30 @@ export function UsageCard() {
       ) : (
         <>
           <ul className="mt-3 flex flex-col gap-3">
-            {usage.data.items.map((item) => (
-              <li key={item.workflow}>
-                <div className="flex justify-between text-sm text-ink">
-                  <span>{item.label}</span>
-                  <span className="font-semibold">{usedOf(item)}</span>
-                </div>
-                <div
-                  role="progressbar"
-                  aria-label={item.label}
-                  aria-valuemin={0}
-                  aria-valuemax={item.limitWhole}
-                  aria-valuenow={item.usedWhole}
-                  className="mt-1 h-2 overflow-hidden rounded-full bg-surface-sunken"
-                >
+            {/* Work the plan does not include has nothing to show here. */}
+            {usage.data.items
+              .filter((item) => item.limit > 0)
+              .map((item) => (
+                <li key={item.workflow}>
+                  <div className="flex justify-between text-sm text-ink">
+                    <span>{item.label}</span>
+                    <span className="font-semibold">{usedOf(item)}</span>
+                  </div>
                   <div
-                    className={`h-full rounded-full ${fillPercent(item) >= 90 ? 'bg-bad-ink' : 'bg-accent-strong'}`}
-                    style={{ width: `${fillPercent(item)}%` }}
-                  />
-                </div>
-              </li>
-            ))}
+                    role="progressbar"
+                    aria-label={item.label}
+                    aria-valuemin={0}
+                    aria-valuemax={item.limitWhole}
+                    aria-valuenow={item.usedWhole}
+                    className="mt-1 h-2 overflow-hidden rounded-full bg-surface-sunken"
+                  >
+                    <div
+                      className={`h-full rounded-full ${fillPercent(item) >= 90 ? 'bg-bad-ink' : 'bg-accent-strong'}`}
+                      style={{ width: `${fillPercent(item)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
           </ul>
           <p className="mt-3 text-xs text-faint">
             It starts again on the 1st of each month. A fit check or a CV you

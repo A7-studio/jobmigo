@@ -119,6 +119,11 @@ export function researchCopy(code: string): Copy {
         title: 'Writing is not switched on',
         body: 'No model is set up on this machine yet.',
       }
+    case 'plan_required':
+      return {
+        title: 'That needs a pass',
+        body: 'Writing messages is not part of the free plan. See Plan and billing.',
+      }
     case 'quota_reached':
       return {
         title: QUOTA_TITLE,

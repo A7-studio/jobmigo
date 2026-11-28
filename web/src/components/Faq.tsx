@@ -2,15 +2,15 @@
 export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Is Jobmigo free?',
-    a: 'You can try it free with your own CV and no account. A free account keeps a daily list of matching jobs, 5 fit checks a month and one CV and cover letter on screen. A pass adds downloads and a bigger allowance.',
+    a: 'You can try it free with your own CV and no account. A free account keeps a daily list of matching jobs, 2 fit checks a month and one CV and cover letter on screen. A pass adds downloads and a bigger allowance.',
   },
   {
     q: 'How do passes work?',
-    a: 'You pay once for 7, 30 or 90 days. Nothing renews on its own and nothing is charged again. When a pass ends you go back to the free plan, and everything you made stays yours.',
+    a: 'You pay once: for 30 days in Kenya shillings, or for 7, 30 or 90 days in US dollars. One pass runs at a time. Nothing renews on its own and nothing is charged again. When a pass ends you go back to the free plan, and everything you made stays yours.',
   },
   {
     q: 'How can I pay?',
-    a: 'In Kenya shillings by M-Pesa or card, or in US dollars by card. Paystack takes the payment, so we never see your card details or M-Pesa PIN. Prices include taxes.',
+    a: 'In Kenya shillings by M-Pesa or other mobile money, or in US dollars by card. Paystack takes the payment, so we never see your card details or M-Pesa PIN. Prices include taxes.',
   },
   {
     q: 'What if something goes wrong with a payment?',

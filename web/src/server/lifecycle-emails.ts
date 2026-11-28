@@ -107,7 +107,7 @@ export function winBackEmail(input: {
   const name = first(input.name)
   const out = optOut(input.unsubscribeUrl, 'tips and news')
   const body =
-    'Your pass ended last week. Your profile, CVs and saved jobs are all still there. When you are ready for more fit checks and tailored CVs, a 7-day pass picks up where you left off.'
+    'Your pass ended last week. Your profile, CVs and saved jobs are all still there. When you are ready for more fit checks and tailored CVs, a new pass picks up where you left off.'
   return {
     to: input.to,
     subject: 'Still searching? Your jobs are waiting',

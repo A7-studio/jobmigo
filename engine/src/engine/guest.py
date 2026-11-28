@@ -22,7 +22,8 @@ from engine.errors import ApiError
 
 GUEST_HEADER = "x-jobmigo-guest"
 MAX_PARSES = 2
-MAX_EVALUATIONS = 3
+# One, so a guest who then signs up still has a free fit check left this month.
+MAX_EVALUATIONS = 1
 DAILY_GUEST_CALLS = 300
 
 Action = Literal["parse", "evaluate"]

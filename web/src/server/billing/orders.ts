@@ -8,7 +8,7 @@ import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { logger } from '../logger'
 import { amountMinor, money, productById } from '#/lib/pricing'
-import type { Currency, Product } from '#/lib/pricing'
+import type { Product } from '#/lib/pricing'
 import { receiptEmail, sendQuietly } from '../emails'
 import type { EmailProvider } from '../mail'
 import { rewardReferral } from '../referrals'
@@ -35,11 +35,11 @@ export async function createOrder(
   person: { id: string; email: string },
   product: Product,
   db: Db = getDb(),
-  currency: Currency = 'KES',
   promo: Pick<Promo, 'code' | 'percentOff'> | null = null,
 ): Promise<Order> {
   const reference = `jm_${randomBytes(12).toString('hex')}`
-  const full = amountMinor(product, currency)
+  const { currency } = product
+  const full = amountMinor(product)
   const charged = promo ? discounted(full, promo.percentOff, currency) : full
   const [row] = await db
     .insert(paymentOrder)

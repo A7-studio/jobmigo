@@ -53,6 +53,11 @@ async def confirm_profile(url: str, user: uuid.UUID = USER_A) -> None:
     seeded = await seed_profile(url, user)
     connection = await asyncpg.connect(url)
     try:
+        # Writing a message is part of a pass.
+        await connection.execute(
+            "insert into engine.entitlement (user_id, plan) values ($1, 'starter')",
+            user,
+        )
         await connection.execute(
             "update engine.skill set status = 'confirmed' where id = any($1)",
             seeded.skill_ids[:1],

@@ -130,7 +130,18 @@ async def settle(app: FastAPI) -> None:
     await asyncio.gather(*list(app.state.research_jobs._tasks))
 
 
+async def subscribe(url: str, plan: str = "pro") -> None:
+    """Job study is part of a pass."""
+    await run(
+        url,
+        "insert into engine.entitlement (user_id, plan) values ($1, $2)",
+        USER_A,
+        plan,
+    )
+
+
 async def seeded(url: str) -> Seeded:
+    await subscribe(url)
     profile = await seed_profile(url, USER_A)
     await run(
         url, "update engine.skill set status = 'confirmed' where name = 'Flutter'"
@@ -205,6 +216,7 @@ async def test_a_run_counts_by_posting_and_says_what_covers_each_problem(
 async def test_nothing_shown_by_any_fact_is_a_gap(
     app: FastAPI, db_url: str, reader: Reader
 ) -> None:
+    await subscribe(db_url)
     await seed_profile(db_url, USER_A)
     await run(db_url, "delete from engine.project")
     async with http(app) as client:
@@ -282,7 +294,7 @@ async def test_the_allowance_stops_a_run_and_a_restart_offers_a_retry(
     app: FastAPI, db_url: str, reader: Reader, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await seeded(db_url)
-    monkeypatch.setitem(quota.PLANS["free"], "research", 2)
+    monkeypatch.setitem(quota.PLANS["pro"], "research", 2)
     async with http(app) as client:
         track, _ = await three(client, db_url)
         await start(client, track)
@@ -522,3 +534,17 @@ def test_one_bad_item_is_dropped_and_a_reply_with_none_usable_is_refused() -> No
         with pytest.raises(ValidationError):
             research_ai.ReadOutput.model_validate(reply)
     assert "at most 160 characters" in research_ai.READ_SYSTEM
+
+
+@pytest.mark.parametrize("plan", ["free", "starter", "plus"])
+async def test_a_plan_without_job_study_is_told_before_anything_is_read(
+    app: FastAPI, db_url: str, reader: Reader, plan: str
+) -> None:
+    await seed_profile(db_url, USER_A)
+    if plan != "free":
+        await subscribe(db_url, plan)
+    async with http(app) as client:
+        track, _ = await three(client, db_url)
+        refused = await start(client, track)
+    assert (refused.status_code, refused.json()["code"]) == (402, "plan_required")
+    assert reader.requests == []

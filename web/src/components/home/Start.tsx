@@ -32,8 +32,8 @@ export function Pricing() {
           </h2>
           <p className="max-w-2xl text-base leading-relaxed text-body">
             Passes, not subscriptions: nothing renews on its own, and nothing
-            you made is deleted when a pass ends. Pay by M-Pesa or card in
-            shillings, or by card in dollars.
+            you made is deleted when a pass ends. Pay by M-Pesa in shillings, or
+            by card in dollars.
           </p>
         </div>
         <PassPrices />

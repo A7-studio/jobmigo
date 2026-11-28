@@ -9,17 +9,24 @@ describe('pricing page content', () => {
     const html = renderToStaticMarkup(<PassPrices action={() => null} />)
     for (const text of [
       'Free',
-      '7 days',
-      '30 days',
-      '90 days',
-      'KES 249',
+      'Starter',
+      'Plus',
+      'KES 149',
+      'KES 349',
       'KES 699',
-      'KES 1,699',
-      'Most popular',
-      'Pay by M-Pesa or card',
+      'Recommended',
+      '2 fit checks a month',
+      'Pay by M-Pesa or other mobile money',
       'Nothing renews on its own',
     ]) {
       expect(html).toContain(text)
+    }
+    expect(html).not.toContain('KES 249')
+    const dollars = renderToStaticMarkup(
+      <PassPrices currency="USD" onCurrency={() => {}} action={() => null} />,
+    )
+    for (const text of ['$5', '$12', '$29', 'Most popular', 'Pay by card']) {
+      expect(dollars).toContain(text)
     }
     expect(html).not.toContain('undefined')
     expect(html).not.toContain('NaN')

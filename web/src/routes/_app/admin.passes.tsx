@@ -18,9 +18,12 @@ const FIELD =
   'min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm'
 
 const CHOICES: { plan: PassPlan; days: number; label: string }[] = [
-  { plan: 'week', days: 7, label: '7 days' },
-  { plan: 'pro', days: 30, label: '30 days' },
-  { plan: 'pro', days: 90, label: '90 days' },
+  { plan: 'starter', days: 30, label: 'Starter, 30 days' },
+  { plan: 'plus', days: 30, label: 'Plus, 30 days' },
+  { plan: 'ke_pro', days: 30, label: 'Pro, 30 days' },
+  { plan: 'week', days: 7, label: 'Global, 7 days' },
+  { plan: 'pro', days: 30, label: 'Global, 30 days' },
+  { plan: 'pro', days: 90, label: 'Global, 90 days' },
   { plan: 'free', days: 0, label: 'End their pass' },
 ]
 

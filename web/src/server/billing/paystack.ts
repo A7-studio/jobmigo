@@ -54,7 +54,7 @@ async function call(
   }
 }
 
-/** Start a payment: M-Pesa and card, then send the person back to `callbackUrl`. */
+/** Start a payment by the given channels, then send the person back to `callbackUrl`. */
 export async function initializePayment(
   input: {
     email: string

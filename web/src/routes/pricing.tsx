@@ -6,7 +6,7 @@ import { getSiteConfig } from '#/lib/site.functions'
 
 const TITLE = 'Pricing | Jobmigo'
 const DESCRIPTION =
-  'Free to try. Passes of 7, 30 or 90 days in Kenya shillings (M-Pesa or card) or US dollars (card). Nothing renews on its own.'
+  'Free to try. 30-day passes in Kenya shillings by M-Pesa, or 7, 30 and 90-day passes in US dollars by card. Nothing renews on its own.'
 
 export const Route = createFileRoute('/pricing')({
   loader: () => getSiteConfig(),

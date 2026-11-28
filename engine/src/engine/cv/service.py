@@ -98,7 +98,14 @@ async def read_body(stream: AsyncIterator[bytes], declared: int | None) -> bytes
 
 
 # CV files a person may keep at once, by plan.
-CV_FILES_BY_PLAN = {"free": 5, "week": 10, "pro": 20}
+CV_FILES_BY_PLAN = {
+    "free": 5,
+    "starter": 10,
+    "plus": 10,
+    "week": 10,
+    "ke_pro": 20,
+    "pro": 20,
+}
 
 
 async def upload_cv(

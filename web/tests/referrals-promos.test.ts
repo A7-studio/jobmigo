@@ -7,7 +7,7 @@ import { createOrder, fulfil } from '#/server/billing/orders'
 import { cleanCode } from '#/server/billing/promos'
 import { handlePromoCreate, handlePromoToggle } from '#/server/admin/promos'
 import { claimReferral, cleanRef, referralCodeFor } from '#/server/referrals'
-import { PRODUCTS, discounted, money } from '#/lib/pricing'
+import { discounted, money, productById } from '#/lib/pricing'
 import { createRateLimiter } from '#/server/rate-limit'
 import type { EmailMessage } from '#/server/mail'
 import { closeDb, resetData } from './helpers'
@@ -21,8 +21,8 @@ const env = {
 }
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status })
-const week = PRODUCTS[0]
-const pro30 = PRODUCTS[1]
+const starter = productById('starter')!
+const pro30 = productById('pro30')!
 
 async function person(email: string, createdAt = new Date()) {
   const [row] = await db
@@ -48,6 +48,7 @@ const checkout = (body: unknown, who: { id: string; email: string }) => {
       env,
       db,
       payFetch,
+      fetchFn: async () => reply({ plan: 'free', until: null }),
       requireUser: async () => ({ ...who, guest: false }) as never,
       promoLimiter: createRateLimiter({ max: 100, windowMs: 1000 }),
     },
@@ -55,14 +56,18 @@ const checkout = (body: unknown, who: { id: string; email: string }) => {
   return { response, payFetch }
 }
 
-const paid = (order: { reference: string; amountMinor: number }) =>
+const paid = (order: {
+  reference: string
+  amountMinor: number
+  currency: string
+}) =>
   reply({
     status: true,
     data: {
       status: 'success',
       reference: order.reference,
       amount: order.amountMinor,
-      currency: 'KES',
+      currency: order.currency,
       id: 1,
     },
   })
@@ -92,7 +97,7 @@ describe('promo codes at checkout', () => {
     const ada = await person('ada@example.com')
     await db.insert(promoCode).values({ code: 'LAUNCH20', percentOff: 20 })
     const { response, payFetch } = checkout(
-      { product: 'pro30', promo: 'launch20' },
+      { product: 'kepro', promo: 'launch20' },
       ada,
     )
     expect((await response).status).toBe(200)
@@ -114,7 +119,10 @@ describe('promo codes at checkout', () => {
       { code: 'FULL10', percentOff: 10, maxUses: 2, usedCount: 2 },
     ])
     for (const promo of ['NOPE', 'OFF10', 'OLD10', 'FULL10']) {
-      const { response, payFetch } = checkout({ product: 'week', promo }, ada)
+      const { response, payFetch } = checkout(
+        { product: 'starter', promo },
+        ada,
+      )
       const result = await response
       expect(result.status).toBe(422)
       expect(await result.json()).toMatchObject({ code: 'promo_invalid' })
@@ -127,8 +135,8 @@ describe('promo codes at checkout', () => {
     const ada = await person('ada@example.com')
     await db.insert(promoCode).values({ code: 'ONCE', percentOff: 50 })
     const promo = { code: 'ONCE', percentOff: 50 }
-    const order = await createOrder(ada, week, db, 'KES', promo)
-    expect(order.amountMinor).toBe(12400) // 249 / 2 = 124.5, rounded down
+    const order = await createOrder(ada, starter, db, promo)
+    expect(order.amountMinor).toBe(7400) // 149 / 2 = 74.5, rounded down
     const [before] = await db.select().from(promoCode)
     expect(before.usedCount).toBe(0)
     const fetchFn = vi.fn(async () => reply({ plan: 'week', until: null }))
@@ -142,7 +150,7 @@ describe('promo codes at checkout', () => {
     expect(outcome).toBe('granted')
     const [after] = await db.select().from(promoCode)
     expect(after.usedCount).toBe(1)
-    const again = checkout({ product: 'week', promo: 'ONCE' }, ada)
+    const again = checkout({ product: 'starter', promo: 'ONCE' }, ada)
     expect((await again.response).status).toBe(422)
   })
 
@@ -282,5 +290,31 @@ describe('invites', () => {
     fetchFn.mockClear()
     expect(await buy()).toBe('granted')
     expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
+  it('gives an inviter without a pass the smallest one in the friend’s currency', async () => {
+    const ada = await person('ada@example.com')
+    const bea = await person('bea@example.com')
+    await claimReferral(bea, await referralCodeFor(ada.id, db), db)
+    const fetchFn = vi.fn(async (_url: string, init: RequestInit) =>
+      reply({
+        plan: init.method === 'GET' ? 'free' : 'starter',
+        until: null,
+      }),
+    )
+    const order = await createOrder(bea, starter, db)
+    await fulfil(order.reference, {
+      db,
+      env,
+      fetchFn,
+      mail: { send: vi.fn(async (_m: EmailMessage) => {}) },
+      payFetch: async () => paid(order),
+    })
+    const last = fetchFn.mock.calls.at(-1)!
+    expect(String(last[0])).toContain(ada.id)
+    expect(JSON.parse(String(last[1].body))).toEqual({
+      plan: 'starter',
+      days: 7,
+    })
   })
 })

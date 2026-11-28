@@ -6,26 +6,40 @@ import {
   currencyForCountry,
   currencyForZone,
   currencyOf,
+  isSmaller,
   money,
-  priceOf,
+  productById,
+  productsIn,
 } from '#/lib/pricing'
 
 describe('pricing by currency', () => {
-  it('has a price in both currencies for every pass', () => {
-    for (const p of PRODUCTS) {
-      expect(p.kes).toBeGreaterThan(0)
-      expect(p.usd).toBeGreaterThan(0)
-    }
-    const [week, mid, long] = PRODUCTS
-    expect([week.usd, mid.usd, long.usd]).toEqual([5, 12, 29])
+  it('sells three 30-day passes in shillings and three in dollars', () => {
+    expect(productsIn('KES').map((p) => [p.label, p.price, p.days])).toEqual([
+      ['Starter', 149, 30],
+      ['Plus', 349, 30],
+      ['Pro', 699, 30],
+    ])
+    expect(productsIn('USD').map((p) => [p.price, p.days])).toEqual([
+      [5, 7],
+      [12, 30],
+      [29, 90],
+    ])
+    expect(new Set(PRODUCTS.map((p) => p.id)).size).toBe(PRODUCTS.length)
   })
 
-  it('asks Paystack for cents of the chosen currency', () => {
-    const mid = PRODUCTS[1]
-    expect(amountMinor(mid)).toBe(69900)
-    expect(amountMinor(mid, 'KES')).toBe(69900)
-    expect(amountMinor(mid, 'USD')).toBe(1200)
-    expect(priceOf(mid, 'USD')).toBe(12)
+  it('asks Paystack for the smallest unit', () => {
+    expect(amountMinor(productById('kepro')!)).toBe(69900)
+    expect(amountMinor(productById('pro30')!)).toBe(1200)
+  })
+
+  it('knows which passes are smaller than the one held', () => {
+    const [starter, plus, pro] = productsIn('KES')
+    expect(isSmaller(starter, 'free')).toBe(false)
+    expect(isSmaller(starter, 'starter')).toBe(false)
+    expect(isSmaller(starter, 'plus')).toBe(true)
+    expect(isSmaller(plus, 'week')).toBe(true)
+    expect(isSmaller(pro, 'week')).toBe(false)
+    expect(isSmaller(pro, 'pro')).toBe(true)
   })
 
   it('writes an amount in the currency it was paid in', () => {
@@ -36,8 +50,8 @@ describe('pricing by currency', () => {
     expect(money(5, 'XXX')).toBe('KES 5')
   })
 
-  it('offers M-Pesa only in shillings', () => {
-    expect(channelsFor('KES')).toEqual(['mobile_money', 'card'])
+  it('takes shillings by mobile money only and dollars by card', () => {
+    expect(channelsFor('KES')).toEqual(['mobile_money'])
     expect(channelsFor('USD')).toEqual(['card'])
   })
 

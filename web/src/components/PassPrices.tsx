@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { PRODUCTS, currencyForZone, money, priceOf } from '#/lib/pricing'
+import { currencyForZone, money, productById, productsIn } from '#/lib/pricing'
 import type { Currency, Product, ProductId } from '#/lib/pricing'
 
 type Tier = {
@@ -18,13 +18,38 @@ const FREE: Tier = {
   free: true,
   points: [
     'A daily list of jobs that match you',
-    '5 fit checks a month',
+    '2 fit checks a month',
     'One CV and cover letter, on screen',
     'Track every application',
   ],
 }
 
 const POINTS: Record<Product['id'], { badge?: string; points: string[] }> = {
+  starter: {
+    points: [
+      'A daily list of jobs that match you',
+      '5 fit checks',
+      '2 CVs and cover letters, to download',
+      '2 messages to people at the company',
+    ],
+  },
+  plus: {
+    badge: 'Recommended',
+    points: [
+      'A daily list of jobs that match you',
+      '15 fit checks',
+      '6 CVs and cover letters, to download',
+      '5 messages to people at the company',
+    ],
+  },
+  kepro: {
+    points: [
+      '30 fit checks',
+      '15 CVs and cover letters, to download',
+      '15 messages to people at the company',
+      'Job study: what the jobs you want keep asking for',
+    ],
+  },
   week: {
     points: [
       'A daily list of jobs that match you',
@@ -53,29 +78,26 @@ const POINTS: Record<Product['id'], { badge?: string; points: string[] }> = {
 }
 
 /** About what one day of a pass costs, rounded the way the currency is written. */
-function perDay(product: Product, currency: Currency): string {
-  const day = priceOf(product, currency) / product.days
-  return currency === 'USD'
+function perDay(product: Product): string {
+  const day = product.price / product.days
+  return product.currency === 'USD'
     ? `About $${day.toFixed(2)} a day`
-    : `About ${money(Math.round(day), currency)} a day`
+    : `About ${money(Math.round(day), product.currency)} a day`
 }
 
 /** What the longest pass saves against buying the 30-day pass three times. */
-function savings(currency: Currency): string {
-  const mid = PRODUCTS.find((p) => p.id === 'pro30')
-  const long = PRODUCTS.find((p) => p.id === 'pro90')
+function savings(): string {
+  const mid = productById('pro30')
+  const long = productById('pro90')
   if (!mid || !long) return ''
-  const saved = priceOf(mid, currency) * 3 - priceOf(long, currency)
-  if (saved <= 0) return ''
-  return currency === 'USD'
-    ? `. Saves $${saved}`
-    : `. Saves about ${money(Math.round(saved / 10) * 10, currency)}`
+  const saved = mid.price * 3 - long.price
+  return saved > 0 ? `. Saves $${saved}` : ''
 }
 
 /**
- * The free plan and the three passes, in shillings or dollars. Shillings show first in
- * Kenya or when the device's place is unknown; anyone can switch. M-Pesa only works in
- * shillings, which the note under the prices says.
+ * The free plan and the passes sold in the chosen currency. Shillings show first in
+ * Kenya or when the device's place is unknown; anyone can switch. The note under the
+ * prices says how each currency is paid.
  */
 export function PassPrices({
   id = 'pass-prices',
@@ -116,12 +138,12 @@ export function PassPrices({
       price: money(0, currency),
       note: 'No card, no account to start',
     },
-    ...PRODUCTS.map((p) => ({
+    ...productsIn(currency).map((p) => ({
       name: p.label,
       product: p,
       ...POINTS[p.id],
-      price: money(priceOf(p, currency), currency),
-      note: perDay(p, currency) + (p.id === 'pro90' ? savings(currency) : ''),
+      price: money(p.price, p.currency),
+      note: perDay(p) + (p.id === 'pro90' ? savings() : ''),
     })),
   ]
 
@@ -194,8 +216,8 @@ export function PassPrices({
       </ul>
       <p className="text-sm text-muted">
         {currency === 'KES'
-          ? 'Pay by M-Pesa or card. '
-          : 'Pay by card. M-Pesa works in shillings. '}
+          ? 'Each pass lasts 30 days. Pay by M-Pesa or other mobile money. '
+          : 'Pay by card. '}
         Prices include taxes. Nothing renews on its own.
       </p>
     </div>

@@ -48,6 +48,7 @@ export const COVERAGE: Record<Coverage, { label: string; advice: string }> = {
 const ERRORS: Record<string, string> = {
   no_picks: 'Mark at least one job you could do, then try again.',
   no_profile: 'Add your CV first, then try again.',
+  plan_required: 'Job study comes with the Pro pass. See Plan and billing.',
   quota_reached:
     'You have used this month’s allowance for studying jobs. What was already read is kept.',
   too_many_picks: 'You can mark 25 jobs. Remove one to add another.',

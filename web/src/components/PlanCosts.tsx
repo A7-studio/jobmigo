@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getPlanCost } from '#/lib/admin-api'
 import { usd, workflowName } from '#/lib/admin-view'
+import { planName } from '#/lib/usage-api'
 
 const CARD = 'rounded-2xl border border-border bg-surface p-5'
 const TH = 'px-3 py-2 text-left text-xs font-bold uppercase text-faint'
@@ -17,9 +18,9 @@ const num = (text: string) => {
 
 /** What a full month on each plan costs, and whether a price covers it. */
 export function PlanCosts({ days }: { days: number }) {
-  const [price, setPrice] = useState('599')
+  const [price, setPrice] = useState('699')
   const [rate, setRate] = useState('129')
-  const [fee, setFee] = useState('2.9')
+  const [fee, setFee] = useState('1.5')
   const [share, setShare] = useState('30')
 
   const report = useQuery({
@@ -34,7 +35,7 @@ export function PlanCosts({ days }: { days: number }) {
   const data = report.data
   if (report.isPending || report.isError || !data) return null
 
-  const pro = data.plans.find((p) => p.plan === 'pro')
+  const pro = data.plans.find((p) => p.plan === 'ke_pro')
   const full = pro?.fullMonthUsd ? Number(pro.fullMonthUsd) : null
   const kes = num(price)
   const perUsd = num(rate)
@@ -72,12 +73,8 @@ export function PlanCosts({ days }: { days: number }) {
         {data.plans.map((plan) => (
           <div key={plan.plan}>
             <p className="font-bold text-ink">
-              {plan.plan === 'pro'
-                ? 'Pro'
-                : plan.plan === 'week'
-                  ? '7-day pass'
-                  : 'Free'}
-              : {usd(plan.fullMonthUsd)} a month at the limit
+              {planName(plan.plan)}: {usd(plan.fullMonthUsd)} a month at the
+              limit
             </p>
             <div className="overflow-x-auto">
               <table className="mt-1 w-full">

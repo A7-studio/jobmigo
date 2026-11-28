@@ -1,6 +1,6 @@
 import type { Result } from './profile-api'
 
-export type PassPlan = 'free' | 'week' | 'pro'
+export type PassPlan = 'free' | 'starter' | 'plus' | 'week' | 'ke_pro' | 'pro'
 export type Person = {
   email: string
   name: string | null

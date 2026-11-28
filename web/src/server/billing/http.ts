@@ -8,13 +8,14 @@ import {
 import { readBody } from '../body'
 import { createRateLimiter } from '../rate-limit'
 import type { RateLimiter } from '../rate-limit'
+import { callEngine } from '../engine/client'
 import { requireUser } from '../identity'
 import type { AppUser } from '../identity'
 import { createOrder, dropOrder, fulfil, orderFor, ordersOf } from './orders'
 import type { Deps as OrderDeps } from './orders'
 import { initializePayment, secretKey, signatureValid } from './paystack'
 import { usablePromo } from './promos'
-import { channelsFor, currencyOf, productById } from '#/lib/pricing'
+import { channelsFor, currencyOf, isSmaller, productById } from '#/lib/pricing'
 
 const MAX_BODY = 64 * 1024
 // Enough to fix a typo or two; too few to guess codes.
@@ -80,19 +81,40 @@ export async function handleCheckout(
     const body = await readBody(request, checkoutBody, MAX_BODY)
     const product = productById(body.product)
     if (!product) throw new ValidationFailedError()
-    // Absent means shillings (the first release); anything else must be one we sell in.
-    const currency =
-      body.currency === undefined ? 'KES' : currencyOf(body.currency)
-    if (!currency) throw new ValidationFailedError()
+    // Each pass has one currency. A page that names another is out of date or made up.
+    const { currency } = product
+    if (body.currency !== undefined && currencyOf(body.currency) !== currency) {
+      throw new ValidationFailedError()
+    }
     const base = baseUrl(deps)
     if (!base.startsWith('http')) throw new ValidationFailedError()
     // Before any order is made: with payments switched off there is nothing to record.
     secretKey(deps.env)
+    // One pass at a time: a smaller one is refused before any money moves. If the
+    // engine cannot say what they hold, nothing is charged.
+    const current = await callEngine<{ plan: string }>(
+      `/internal/admin/pass/${person.id}`,
+      {
+        userId: person.id,
+        method: 'GET',
+        fetchFn: deps.fetchFn,
+        env: deps.env,
+      },
+    )
+    if (isSmaller(product, current.plan)) {
+      return json(
+        {
+          code: 'pass_running',
+          message: 'You can buy this when your current pass ends.',
+        },
+        409,
+      )
+    }
     const promo =
       body.promo === undefined || body.promo === ''
         ? null
         : await tryPromo(body.promo, person.id, deps)
-    const order = await createOrder(person, product, deps.db, currency, promo)
+    const order = await createOrder(person, product, deps.db, promo)
     let url: string
     try {
       ;({ url } = await initializePayment(

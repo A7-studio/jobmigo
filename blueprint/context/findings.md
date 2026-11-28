@@ -942,3 +942,67 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Why it matters:** Every 3-second poll loads up to 25 full postings and, when an earlier result exists, hashes them and reads five fact tables. The job page fetches the whole result for each track only to learn whether one box is ticked. Not measured.
 **Suggested fix:** While `running`, skip the result and the key; measure before doing more.
 **Resolution:**
+
+### F-211 [P2] open - Converted days start further full allowance periods
+
+**File:** engine/src/engine/quota.py:245, engine/src/engine/quota.py:95
+**Found:** 2026-11-28 by /audit (scope: current; lens: security)
+**Why it matters:** An upgrade resets the allowance period and adds converted days to the new 30, and `period_start` gives a full new allowance for any remainder. Reproduced: Starter, then Plus one day later, gives 42.4 days and two allowance periods, so 12 days carry a second whole Plus allowance (KES 498 paid, two Plus periods of model work against KES 698 for two Plus passes). Even a fraction of a day over 30 does the same. The spec's build record names this as known; it is not an accepted finding.
+**Suggested fix:** Needs the user's decision: pro-rate the allowance of a part period, or let the first period run to the pass end when only converted days are over 30, or accept it with a reason.
+**Resolution:**
+
+### F-212 [P2] open - Free referral and staff days are converted at the full list price, and the 7-day plan has the dearest day
+
+**File:** engine/src/engine/quota.py:54, engine/src/engine/quota.py:245
+**Found:** 2026-11-28 by /audit (scope: current; lens: security)
+**Why it matters:** A `week` day is valued at 92.86 shillings against 23.3 for `ke_pro`, and the conversion does not know whether the days were bought. Reproduced: 7 unpaid `week` days (a referral reward from a dollar buyer) plus one KES 699 Pro payment give 57.9 days and two allowance periods; 70 unpaid days (ten rewards) give 309 days and eleven periods. Before this change an upgrade kept the day count (7 or 70 days). A `week` pass bought at the old KES 249 price, if any is running, converts at the dollar value too.
+**Suggested fix:** Needs the user's decision: convert only paid days by price and carry free days one for one (or drop them), or accept the rule with a reason.
+**Resolution:**
+
+### F-213 [P2] open - Wording about when an allowance renews is false for passes
+
+**File:** web/src/routes/_app/billing.index.tsx:274, web/src/components/UsageCard.tsx:72, engine/src/engine/ai/errors.py:45, web/src/lib/fit-view.ts:224
+**Found:** 2026-11-28 by /audit (scope: current; lens: quality)
+**Why it matters:** A pass counts 30-day periods from the day it was given. The billing page shows `It starts again on the 1st of each month` in the usage card under the new sentence that says otherwise, and the quota messages (engine, and the cv, fit, kit, prepare and research views) say the same to a pass holder. A Starter holder who runs out on 28 November is told to expect more on 1 December and gets nothing until the 30th day. The new sentence `a new allowance starts when these 30 days end` is also shown to 7-day holders (buying the same pass again adds days but no allowance until day 30; reproduced: two 7-day passes give 14 days and one period) and to passes longer than 30 days after conversion. Part of this wording predates the change.
+**Suggested fix:** Word the renewal by plan: the 1st for free, the period date (or `30 days after your pass started`) for a pass, and say plainly that a repeated 7-day pass adds days but no new allowance.
+**Resolution:**
+
+### F-214 [P2] open - A smaller pass paid over a bigger one is receipted as a full 30-day pass of the smaller plan
+
+**File:** web/src/server/billing/orders.ts:73, web/src/server/billing/orders.ts:163, web/src/routes/_app/billing.return.tsx:28
+**Found:** 2026-11-28 by /audit (scope: current; lens: quality)
+**Why it matters:** Two tabs or a late payment: a Starter order granted while Pro runs becomes about 6.4 Pro days with no new allowance (reproduced in the engine: 30 days become 36.4). `grant` discards the engine's answer, so the receipt says `Your Starter pass is active for 30 days` and the return page says the bigger allowance is ready. Both are untrue, and the receipt is the person's record of the payment (read, not exercised in the web app).
+**Suggested fix:** Keep the engine's returned plan and end date, and word the receipt and return page from them when the plan differs from the order.
+**Resolution:**
+
+### F-215 [P3] open - Two paid grants at once for a person with no pass row lose one
+
+**File:** engine/src/engine/quota.py:214
+**Found:** 2026-11-28 by /audit (scope: current; lens: tests)
+**Why it matters:** `select ... for update` locks nothing when no row exists, so both transactions insert and one fails on the primary key (reproduced: 19 of 20 concurrent pairs raised IntegrityError). The web app leaves that order `paid`, the webhook still answers 200 so Paystack does not retry, and the pass waits for the return page after two minutes or a staff retry. This code shape predates the change, but the spec's safety line relies on a two-tab payment never being refused. With an existing row the grants serialise correctly.
+**Suggested fix:** Take a per-user advisory lock, or insert with `on conflict do nothing` before locking the row, and add a concurrent first-grant test.
+**Resolution:**
+
+### F-216 [P3] open - A referral reward is lost when the buyer's running plan is bigger than the one bought
+
+**File:** web/src/server/referrals.ts:155
+**Found:** 2026-11-28 by /audit (scope: current; lens: quality)
+**Why it matters:** The buyer's reward is sent as an unpaid grant of the bought plan. If that payment was converted into a bigger running pass (a staff or inviter-reward pass, then a late smaller payment), the engine answers 409 `pass_running` (reproduced in the engine); `rewardedAt` is already set, so neither side gets days. Checkout makes the path rare.
+**Suggested fix:** Read the buyer's current pass first and extend that plan, as is done for the inviter.
+**Resolution:**
+
+### F-217 [P3] open - Stale or incomplete plan wording
+
+**File:** web/src/lib/title-research-view.ts:51, engine/src/engine/tracks/research.py:382, web/src/components/PassPrices.tsx:53, docs/autofill-extension.md:147, engine/src/engine/guest.py:5
+**Found:** 2026-11-28 by /audit (scope: current; lens: quality)
+**Why it matters:** `Job study comes with the Pro pass` is shown to Starter and Plus holders, but the dollar 7, 30 and 90-day passes include it too and their cards do not say so, while the app calls the dollar `pro` plan `Global pass`. The autofill plan table lacks the Kenya plans, and the guest module still says a guest may check fit a few times (now once).
+**Suggested fix:** Name the passes that include job study, list it on the dollar cards if intended, and update the table and docstring.
+**Resolution:**
+
+### F-218 [P3] open - The two copies of the price list and plan order are not tied by a test, and new screen states are untested
+
+**File:** engine/src/engine/quota.py:50, web/src/lib/pricing.ts:52
+**Found:** 2026-11-28 by /audit (scope: current; lens: tests)
+**Why it matters:** `DAY_VALUE` and `PLAN_ORDER` repeat the web price list and ranking; the engine test checks only that the keys match, so a price change on one side silently converts days at the old value. Nothing tests that the billing page replaces the pay button for a smaller pass, or the 0033 downgrade moving Kenya rows to `week` (checked by hand in this review: it works).
+**Suggested fix:** Assert the day values and order against a shared fixture or literal in both suites, and add a render test for the smaller-pass state.
+**Resolution:**

@@ -22,8 +22,11 @@ describe('usage', () => {
 
   it('names the plan', () => {
     expect(planName('free')).toBe('Free plan')
-    expect(planName('pro')).toBe('Pro pass')
+    expect(planName('starter')).toBe('Starter pass')
+    expect(planName('plus')).toBe('Plus pass')
+    expect(planName('ke_pro')).toBe('Pro pass')
     expect(planName('week')).toBe('7-day pass')
+    expect(planName('pro')).toBe('Global pass')
   })
 
   it('turns a failure into a result and never throws', async () => {

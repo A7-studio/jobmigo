@@ -11,7 +11,7 @@ import {
 } from '#/server/billing/http'
 import { createOrder, fulfil } from '#/server/billing/orders'
 import { signatureValid } from '#/server/billing/paystack'
-import { PRODUCTS } from '#/lib/pricing'
+import { productById } from '#/lib/pricing'
 import type { EmailMessage } from '#/server/mail'
 import { closeDb, resetData } from './helpers'
 
@@ -37,7 +37,13 @@ const reply = (body: unknown, status = 200) =>
 const sign = (raw: string) =>
   createHmac('sha512', SECRET).update(raw).digest('hex')
 
-const week = PRODUCTS[0]
+const starter = productById('starter')!
+
+/** The engine's answer to "what pass do they hold". */
+const holding = (plan = 'free') =>
+  vi.fn(async (_url: string, _init: RequestInit) =>
+    reply({ plan, until: null }),
+  )
 const paid = (order: { reference: string; amountMinor: number }, over = {}) =>
   reply({
     status: true,
@@ -101,9 +107,9 @@ describe('checkout', () => {
     const response = await handleCheckout(
       new Request('http://x.test', {
         method: 'POST',
-        body: JSON.stringify({ product: 'pro30', amount: 1 }),
+        body: JSON.stringify({ product: 'kepro', amount: 1 }),
       }),
-      { env, requireUser: asPerson(), payFetch, db },
+      { env, requireUser: asPerson(), payFetch, db, fetchFn: holding() },
     )
     expect(response.status).toBe(200)
     const sent = JSON.parse(String(payFetch.mock.calls[0][1].body))
@@ -115,7 +121,12 @@ describe('checkout', () => {
     })
     const rows = await db.select().from(paymentOrder)
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ status: 'pending', plan: 'pro', days: 30 })
+    expect(rows[0]).toMatchObject({
+      status: 'pending',
+      plan: 'ke_pro',
+      days: 30,
+    })
+    expect(sent.channels).toEqual(['mobile_money'])
     expect(sent.reference).toBe(rows[0].reference)
   })
 
@@ -131,7 +142,7 @@ describe('checkout', () => {
         method: 'POST',
         body: JSON.stringify({ product: 'pro30', currency: 'USD' }),
       }),
-      { env, requireUser: asPerson(), payFetch, db },
+      { env, requireUser: asPerson(), payFetch, db, fetchFn: holding() },
     )
     expect(response.status).toBe(200)
     const sent = JSON.parse(String(payFetch.mock.calls[0][1].body))
@@ -144,34 +155,73 @@ describe('checkout', () => {
     expect(rows[0]).toMatchObject({ amountMinor: 1200, currency: 'USD' })
   })
 
-  it('keeps M-Pesa for shillings and refuses a currency we do not sell in', async () => {
+  const buy = async (
+    body: object,
+    fetchFn: (url: string, init: RequestInit) => Promise<Response>,
+  ) => {
     const payFetch = vi.fn(async (_url: string, _init: RequestInit) =>
       reply({
         status: true,
         data: { authorization_url: 'https://checkout.paystack.com/kes' },
       }),
     )
-    const ok = await handleCheckout(
+    const response = await handleCheckout(
       new Request('http://x.test', {
         method: 'POST',
-        body: JSON.stringify({ product: 'week', currency: 'KES' }),
+        body: JSON.stringify(body),
       }),
-      { env, requireUser: asPerson(), payFetch, db },
+      { env, requireUser: asPerson(), payFetch, db, fetchFn },
     )
-    expect(ok.status).toBe(200)
+    return { response, payFetch }
+  }
+
+  it('sells each pass in its own currency only', async () => {
+    for (const body of [
+      { product: 'starter', currency: 'USD' },
+      { product: 'week', currency: 'KES' },
+      { product: 'week', currency: 'EUR' },
+    ]) {
+      const { response, payFetch } = await buy(body, holding())
+      expect(response.status).toBe(422)
+      expect(payFetch).not.toHaveBeenCalled()
+    }
+    const { payFetch } = await buy({ product: 'starter' }, holding())
     expect(JSON.parse(String(payFetch.mock.calls[0][1].body))).toMatchObject({
-      amount: 24900,
-      channels: ['mobile_money', 'card'],
+      amount: 14900,
+      currency: 'KES',
+      channels: ['mobile_money'],
     })
-    const bad = await handleCheckout(
-      new Request('http://x.test', {
-        method: 'POST',
-        body: JSON.stringify({ product: 'week', currency: 'EUR' }),
-      }),
-      { env, requireUser: asPerson(), payFetch, db },
+  })
+
+  it('refuses a smaller pass than the running one before any money moves', async () => {
+    const fetchFn = holding('ke_pro')
+    const { response, payFetch } = await buy({ product: 'starter' }, fetchFn)
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'pass_running' })
+    expect(payFetch).not.toHaveBeenCalled()
+    expect(await db.select().from(paymentOrder)).toEqual([])
+    expect(String(fetchFn.mock.calls[0][0])).toContain(
+      `/internal/admin/pass/${PERSON.id}`,
     )
-    expect(bad.status).toBe(422)
-    expect(payFetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('sells the same pass again and a bigger one', async () => {
+    for (const [held, product] of [
+      ['starter', 'starter'],
+      ['starter', 'plus'],
+      ['ke_pro', 'pro30'],
+    ]) {
+      const { response } = await buy({ product }, holding(held))
+      expect(response.status).toBe(200)
+    }
+  })
+
+  it('charges nothing when it cannot tell what pass they hold', async () => {
+    const down = vi.fn(async () => reply({ code: 'unavailable' }, 503))
+    const { response, payFetch } = await buy({ product: 'starter' }, down)
+    expect(response.status).toBeGreaterThanOrEqual(500)
+    expect(payFetch).not.toHaveBeenCalled()
+    expect(await db.select().from(paymentOrder)).toEqual([])
   })
 
   it('says payments are not on when no key is set', async () => {
@@ -199,6 +249,7 @@ describe('checkout', () => {
         env,
         requireUser: asPerson(),
         db,
+        fetchFn: holding(),
         payFetch: vi.fn(async () => reply({ status: false }, 400)),
       },
     )
@@ -209,9 +260,9 @@ describe('checkout', () => {
 
 describe('turning a payment into a pass', () => {
   it('gives the pass once, however many times it is told', async () => {
-    const order = await createOrder(PERSON, week, db)
+    const order = await createOrder(PERSON, starter, db)
     const fetchFn = vi.fn(async (_url: string, _init: RequestInit) =>
-      reply({ plan: 'week', until: null }),
+      reply({ plan: 'starter', until: null }),
     )
     const payFetch = vi.fn(async () => paid(order))
     const mail = { send: vi.fn(async (_m: EmailMessage) => {}) }
@@ -227,21 +278,21 @@ describe('turning a payment into a pass', () => {
     expect(mail.send).toHaveBeenCalledTimes(1)
     expect(mail.send.mock.calls[0][0]).toMatchObject({
       to: PERSON.email,
-      subject: expect.stringContaining('7 days') as string,
+      subject: expect.stringContaining('Starter') as string,
       text: expect.stringContaining(order.reference) as string,
     })
     const put = fetchFn.mock.calls[0]
     expect(String(put[0])).toContain(`/internal/admin/pass/${PERSON.id}`)
     expect(JSON.parse(String(put[1].body))).toEqual({
-      plan: 'week',
-      days: 7,
+      plan: 'starter',
+      days: 30,
       paid: true,
     })
   })
 
   it('gives nothing when the amount or currency is not ours', async () => {
     for (const over of [{ amount: 100 }, { currency: 'USD' }]) {
-      const order = await createOrder(PERSON, week, db)
+      const order = await createOrder(PERSON, starter, db)
       const fetchFn = vi.fn()
       const outcome = await fulfil(order.reference, {
         db,
@@ -255,7 +306,7 @@ describe('turning a payment into a pass', () => {
   })
 
   it('waits while Paystack says the payment is not done', async () => {
-    const order = await createOrder(PERSON, week, db)
+    const order = await createOrder(PERSON, starter, db)
     const fetchFn = vi.fn()
     const outcome = await fulfil(order.reference, {
       db,
@@ -268,7 +319,7 @@ describe('turning a payment into a pass', () => {
   })
 
   it('keeps a paid order for a person to see when the pass could not be given', async () => {
-    const order = await createOrder(PERSON, week, db)
+    const order = await createOrder(PERSON, starter, db)
     const outcome = await fulfil(order.reference, {
       db,
       env,
@@ -292,7 +343,7 @@ describe('confirm and webhook', () => {
   it("never shows or confirms someone else's payment", async () => {
     const order = await createOrder(
       { id: '9f2b8c1e-7d4a-4c19-9a55-0b6f1d2e3a99', email: 'b@example.com' },
-      week,
+      starter,
       db,
     )
     const response = await handleConfirm(
@@ -323,13 +374,13 @@ describe('confirm and webhook', () => {
   })
 
   it('gives the pass on a signed charge.success, after checking with Paystack', async () => {
-    const order = await createOrder(PERSON, week, db)
+    const order = await createOrder(PERSON, starter, db)
     const raw = JSON.stringify({
       event: 'charge.success',
       data: { reference: order.reference },
     })
     const fetchFn = vi.fn(async (_url: string, _init: RequestInit) =>
-      reply({ plan: 'week', until: null }),
+      reply({ plan: 'starter', until: null }),
     )
     const response = await handleWebhook(
       new Request('http://x.test', {
@@ -346,13 +397,13 @@ describe('confirm and webhook', () => {
 
 describe('payment history', () => {
   it('lists only the person’s own finished or recent payments', async () => {
-    const mine = await createOrder(PERSON, week, db)
-    const old = await createOrder(PERSON, week, db)
+    const mine = await createOrder(PERSON, starter, db)
+    const old = await createOrder(PERSON, starter, db)
     await db
       .update(paymentOrder)
       .set({ createdAt: new Date(Date.now() - 2 * 60 * 60 * 1000) })
       .where(eq(paymentOrder.reference, old.reference))
-    const failed = await createOrder(PERSON, week, db)
+    const failed = await createOrder(PERSON, starter, db)
     await db
       .update(paymentOrder)
       .set({
@@ -362,7 +413,7 @@ describe('payment history', () => {
       .where(eq(paymentOrder.reference, failed.reference))
     await createOrder(
       { id: '9f2b8c1e-7d4a-4c19-9a55-0b6f1d2e3a99', email: 'b@example.com' },
-      week,
+      starter,
       db,
     )
     const response = await handleOrders(new Request('http://x.test'), {
@@ -381,7 +432,7 @@ describe('payment history', () => {
   })
 
   it('gives a guest an empty list', async () => {
-    await createOrder(PERSON, week, db)
+    await createOrder(PERSON, starter, db)
     const response = await handleOrders(new Request('http://x.test'), {
       env,
       requireUser: asPerson(true),

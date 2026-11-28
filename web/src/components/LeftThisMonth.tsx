@@ -21,6 +21,13 @@ export function LeftThisMonth({
   })
   const item = usage.data?.items.find((i) => i.workflow === workflow)
   if (!item) return null
+  if (item.limit === 0) {
+    return (
+      <p className="text-xs font-bold text-muted">
+        Your plan does not include {noun}. See Plan and billing.
+      </p>
+    )
+  }
   const left = Math.max(item.limitWhole - item.usedWhole, 0)
   return (
     <p

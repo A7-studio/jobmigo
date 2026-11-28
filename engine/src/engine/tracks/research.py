@@ -21,8 +21,9 @@ from pydantic.alias_generators import to_camel
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from engine import quota
 from engine.ai.config import Env
-from engine.ai.errors import AiOutputInvalidError
+from engine.ai.errors import AiOutputInvalidError, PlanRequiredError
 from engine.ai.gateway import run_task
 from engine.ai.provider import AiProvider
 from engine.cv.service import not_found
@@ -376,6 +377,9 @@ async def start_research(
             and not _unread(row.result)
         )
         if not busy and not current:
+            plan = await quota.plan_of(session, user_id)
+            if quota.PLANS[plan]["research"] == 0:
+                raise PlanRequiredError("Job study comes with the Pro pass.")
             running = await session.scalar(
                 select(func.count())
                 .select_from(TitleResearch)

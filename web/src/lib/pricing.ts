@@ -1,41 +1,69 @@
 /**
- * What a pass costs and gives. Kenya pays in shillings (M-Pesa or card); everyone else
- * pays in US dollars by card. Prices include taxes.
+ * What a pass costs and gives. Kenya pays in shillings by mobile money; everyone else
+ * pays in US dollars by card. Each pass has one currency. Prices include taxes.
+ * The engine's limits and day values (`engine/src/engine/quota.py`) follow this list.
  */
 
-export type ProductId = 'week' | 'pro30' | 'pro90'
+export type ProductId =
+  'starter' | 'plus' | 'kepro' | 'week' | 'pro30' | 'pro90'
 export type Currency = 'KES' | 'USD'
+export type PaidPlan = 'starter' | 'plus' | 'week' | 'ke_pro' | 'pro'
 
 export type Product = {
   id: ProductId
   label: string
   /** The plan the person is on while it lasts. */
-  plan: 'week' | 'pro'
+  plan: PaidPlan
   days: number
-  kes: number
-  usd: number
+  currency: Currency
+  price: number
 }
 
+const kenya = (
+  id: ProductId,
+  label: string,
+  plan: PaidPlan,
+  price: number,
+): Product => ({ id, label, plan, days: 30, currency: 'KES', price })
+
+const dollars = (
+  id: ProductId,
+  label: string,
+  plan: PaidPlan,
+  days: number,
+  price: number,
+): Product => ({ id, label, plan, days, currency: 'USD', price })
+
 export const PRODUCTS: readonly Product[] = [
-  { id: 'week', label: '7 days', plan: 'week', days: 7, kes: 249, usd: 5 },
-  { id: 'pro30', label: '30 days', plan: 'pro', days: 30, kes: 699, usd: 12 },
-  { id: 'pro90', label: '90 days', plan: 'pro', days: 90, kes: 1699, usd: 29 },
+  kenya('starter', 'Starter', 'starter', 149),
+  kenya('plus', 'Plus', 'plus', 349),
+  kenya('kepro', 'Pro', 'ke_pro', 699),
+  dollars('week', '7 days', 'week', 7, 5),
+  dollars('pro30', '30 days', 'pro', 30, 12),
+  dollars('pro90', '90 days', 'pro', 90, 29),
 ]
 
 export const productById = (id: unknown): Product | undefined =>
   PRODUCTS.find((p) => p.id === id)
 
+export const productsIn = (currency: Currency): Product[] =>
+  PRODUCTS.filter((p) => p.currency === currency)
+
+/** Smallest to largest, as the engine ranks them. */
+const PLAN_ORDER = ['free', 'starter', 'plus', 'week', 'ke_pro', 'pro']
+
+/**
+ * Whether this pass is smaller than the plan the person is on, so it can only be bought
+ * after that one ends. One pass runs at a time.
+ */
+export const isSmaller = (product: Product, currentPlan: string): boolean =>
+  PLAN_ORDER.indexOf(product.plan) < PLAN_ORDER.indexOf(currentPlan)
+
 export const currencyOf = (value: unknown): Currency | undefined =>
   value === 'KES' || value === 'USD' ? value : undefined
 
-export const priceOf = (product: Product, currency: Currency): number =>
-  currency === 'USD' ? product.usd : product.kes
-
 /** Paystack takes the smallest unit: cents, for both shillings and dollars. */
-export const amountMinor = (
-  product: Product,
-  currency: Currency = 'KES',
-): number => priceOf(product, currency) * 100
+export const amountMinor = (product: Product): number => product.price * 100
 
 /**
  * The price after a share is taken off, in the smallest unit. Shillings round down to a
@@ -60,9 +88,12 @@ export const money = (value: number, currency: string): string =>
     ? `$${value.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(value) ? 0 : 2 })}`
     : kes(value)
 
-/** M-Pesa only works in shillings, so dollar payments are by card alone. */
+/**
+ * Shilling prices are paid by mobile money (M-Pesa), which people outside Kenya do not
+ * hold, so they cannot buy at them. Dollar payments are by card.
+ */
 export const channelsFor = (currency: Currency): ('mobile_money' | 'card')[] =>
-  currency === 'KES' ? ['mobile_money', 'card'] : ['card']
+  currency === 'KES' ? ['mobile_money'] : ['card']
 
 /**
  * The currency to offer first. Kenya, and anyone whose country is not known, sees

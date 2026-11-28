@@ -40,5 +40,13 @@ export const fillPercent = (item: UsageItem): number =>
     ? 100
     : Math.min(100, Math.round((item.used / item.limit) * 100))
 
+const PLAN_NAMES: Record<string, string> = {
+  starter: 'Starter pass',
+  plus: 'Plus pass',
+  ke_pro: 'Pro pass',
+  week: '7-day pass',
+  pro: 'Global pass',
+}
+
 export const planName = (plan: string): string =>
-  plan === 'pro' ? 'Pro pass' : plan === 'week' ? '7-day pass' : 'Free plan'
+  PLAN_NAMES[plan] ?? 'Free plan'
