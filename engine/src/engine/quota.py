@@ -233,8 +233,13 @@ async def grant_pass(
     it was already paid for: then it becomes days of the running plan at its price.
     Turned into another plan's days, days never grow in number.
     """
-    moment = now or datetime.now(UTC)
     async with AsyncSession(database.engine) as session, session.begin():
+        # One grant at a time per person. Before a first pass there is no row to lock,
+        # so two payments at once would both insert it and one would fail.
+        await session.execute(
+            select(func.pg_advisory_xact_lock(func.hashtext(f"pass:{user_id}")))
+        )
+        moment = now or datetime.now(UTC)
         row = await session.scalar(
             select(Entitlement).where(Entitlement.user_id == user_id).with_for_update()
         )

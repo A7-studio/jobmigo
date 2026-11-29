@@ -943,14 +943,6 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Suggested fix:** While `running`, skip the result and the key; measure before doing more.
 **Resolution:**
 
-### F-215 [P3] open - Two paid grants at once for a person with no pass row lose one
-
-**File:** engine/src/engine/quota.py:214
-**Found:** 2026-11-28 by /audit (scope: current; lens: tests)
-**Why it matters:** `select ... for update` locks nothing when no row exists, so both transactions insert and one fails on the primary key (reproduced: 19 of 20 concurrent pairs raised IntegrityError). The web app leaves that order `paid`, the webhook still answers 200 so Paystack does not retry, and the pass waits for the return page after two minutes or a staff retry. This code shape predates the change, but the spec's safety line relies on a two-tab payment never being refused. With an existing row the grants serialise correctly.
-**Suggested fix:** Take a per-user advisory lock, or insert with `on conflict do nothing` before locking the row, and add a concurrent first-grant test.
-**Resolution:**
-
 ### F-216 [P3] open - A referral reward is lost when the buyer's running plan is bigger than the one bought
 
 **File:** web/src/server/referrals.ts:155
@@ -975,14 +967,6 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Suggested fix:** Assert the day values and order against a shared fixture or literal in both suites, and add a render test for the smaller-pass state.
 **Resolution:**
 
-### F-220 [P3] open - Some new or remaining allowance and receipt sentences do not hold for every pass
-
-**File:** web/src/server/emails.ts:75-80, web/src/lib/fit-view.ts:224 (also cv-view.ts:138, kit-view.ts:186, prepare-view.ts:78, research-view.ts:130), extension/src/panel.ts:31, engine/src/engine/autofill.py:83, engine/src/engine/whatsapp/allowance.py:88
-**Found:** 2026-11-28 by /audit independent (scope: current; lens: quality)
-**Why it matters:** A late 7-day dollar payment reads `You already had a Pro pass, which is bigger than 7 days` (labels are `7 days` and `30 days`). `a bigger pass gives more` is shown to Global pass holders, who have no bigger pass. `A pass adds more` (autofill, extension, WhatsApp) is shown to pass holders although buying the same pass again may bring no new allowance. The receipt says the added days bring no allowance of their own, yet they can complete a 30-day block and so start one (reproduced: a 55-day Pro pass plus a late 7-day payment gets a period at day 30). The rest is read only.
-**Suggested fix:** Name the bought pass as `a 7-day pass`, offer a bigger pass only when one exists, and say when the allowance renews instead of that a pass adds more.
-**Resolution:** 2026-11-28: the receipt sentences and the 'bigger pass gives more' quota wording are corrected. Still open: 'A pass adds more' in the autofill, WhatsApp and extension messages. Re-examined 2026-11-28 at bf5c3ce (independent, read only): the same sentence is also at `extension/src/api.ts:117`. The billing page's `a second 7-day pass adds days only` (`billing.index.tsx:274`) does not hold when the added days take the pass past day 30, for example after reward days.
-
 ### F-221 [P3] open - The renewal note test depends on the machine's time zone
 
 **File:** web/tests/usage-api.test.ts:29-34, web/src/lib/usage-api.ts:40
@@ -991,10 +975,18 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Suggested fix:** Use a midday time in the test, or fix the zone for the run.
 **Resolution:** 2026-11-28: the test uses a noon time, so the date is the same from UTC-11 to UTC+11. Re-reviewed 2026-11-28 at bf5c3ce (independent): passes in America/New_York and Pacific/Pago_Pago, but now fails in Pacific/Auckland and Pacific/Kiritimati (`2 December`), zones where the old midnight time passed. Left open for the UTC+12 and later side only; fix the zone for the run or build the expected date in the same zone.
 
-### F-222 [P3] open - A failed time zone read after the pass is given skips the receipt and the referral reward for good
+### F-223 [P3] open - Two first payments granted at the same time lose the referral reward
 
-**File:** web/src/server/billing/orders.ts:170, web/src/server/billing/orders.ts:188-193
-**Found:** 2026-11-28 by /audit independent (scope: current; lens: quality)
-**Why it matters:** `endDate` adds a database query after the order is already `granted` and before the receipt is sent and `rewardReferral` runs. Only the date formatting is guarded. If that query fails, `fulfil` throws, later calls return `granted` at once, and neither the receipt nor the reward is ever sent. Narrow (the database must fail right after a successful update). Read only, not reproduced.
-**Suggested fix:** Put the query inside the fallback so a failed read uses `Africa/Nairobi`.
+**File:** web/src/server/referrals.ts:135, web/src/server/billing/orders.ts:153-183
+**Found:** 2026-11-29 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `rewardReferral` pays only when the buyer has exactly one `granted` order. Each `fulfil` marks its order granted, then counts the promo use, reads the time zone and sends the receipt before counting. When two first orders are fulfilled in that window, both count 2 and neither pays; no later payment can. Reproduced with two concurrent `fulfil` calls and a 300 ms mail fake: both `granted`, `rewardedAt` null (run one after the other, it is set). The count predates this change, but with F-215 repaired both first payments now reach it, where one used to fail its grant. Needs two paid first orders within moments of each other.
+**Suggested fix:** Drop the exactly-one count in favour of the existing `rewardedAt is null` claim, restricted to a first purchase by a rule that two concurrent grants cannot both fail (for example, the buyer's earliest granted order is this one or at least one granted order and the referral is unclaimed), with a concurrent test.
+**Resolution:**
+
+### F-224 [P3] open - A failed promo use count after the pass is given still skips the receipt and the referral reward for good
+
+**File:** web/src/server/billing/orders.ts:157
+**Found:** 2026-11-29 by /audit independent (scope: current; lens: quality)
+**Why it matters:** Same failure as F-222 one step earlier: `countUse` is an unguarded database write after the order is `granted`. If it fails, `fulfil` throws, later calls return `granted` at once, and neither the receipt nor the reward is sent. Reproduced with a failing `promo_code` update: first call throws, second returns `granted`, no mail. Predates this change; only orders with a promo code, and the database must fail right after a successful update.
+**Suggested fix:** Catch and log a `countUse` failure so the receipt and reward still run, with a test.
 **Resolution:**

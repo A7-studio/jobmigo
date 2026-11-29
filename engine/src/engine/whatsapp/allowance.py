@@ -85,7 +85,8 @@ async def reserve(
             raise PlanRequiredError("WhatsApp alerts are part of the paid passes.")
         if before.left <= 0:
             raise QuotaReachedError(
-                "You have used this period's WhatsApp alerts. A new pass adds more."
+                "You have used this period's WhatsApp alerts. Plan and billing shows "
+                "when it renews."
             )
         row = WhatsappMessage(user_id=user_id, kind="alert")
         session.add(row)

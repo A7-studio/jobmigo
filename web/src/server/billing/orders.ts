@@ -186,10 +186,6 @@ export async function fulfil(
 
 /** The day a pass ends, written for the person's own time zone. */
 async function endDate(until: string, userId: string, db: Db): Promise<string> {
-  const rows = await db
-    .select({ timezone: user.timezone })
-    .from(user)
-    .where(eq(user.id, userId))
   const write = (timeZone: string) =>
     new Date(until).toLocaleDateString('en-GB', {
       day: 'numeric',
@@ -198,9 +194,15 @@ async function endDate(until: string, userId: string, db: Db): Promise<string> {
       timeZone,
     })
   try {
+    const rows = await db
+      .select({ timezone: user.timezone })
+      .from(user)
+      .where(eq(user.id, userId))
     return write(rows.at(0)?.timezone ?? 'Africa/Nairobi')
   } catch {
-    return write('Africa/Nairobi') // a stored zone this machine does not know
+    // The pass is already given and nothing runs this again, so neither a failed read
+    // nor a zone this machine does not know may stop the receipt and what follows it.
+    return write('Africa/Nairobi')
   }
 }
 

@@ -318,6 +318,24 @@ async def test_a_bought_pass_is_never_refused_and_keeps_the_days_left(
         assert await quota.period_start(session, OTHER, later) == later
 
 
+async def test_two_first_payments_at_once_are_both_given(database: Database) -> None:
+    import asyncio
+
+    now = datetime(2026, 11, 15, tzinfo=UTC)
+    paid = quota.GrantIn(plan="starter", days=30, paid=True)
+    # Without a lock this fails on most pairs; several pairs make a miss unlikely.
+    for _ in range(10):
+        user = uuid.uuid4()
+        await asyncio.gather(
+            quota.grant_pass(database, user, paid, now),
+            quota.grant_pass(database, user, paid, now),
+        )
+        async with AsyncSession(database.engine) as session:
+            row = await session.get(Entitlement, user)
+        assert row is not None
+        assert row.until == now + timedelta(days=60)
+
+
 async def test_requests_at_the_same_time_cannot_all_use_the_last_of_the_allowance(
     db_url: str, database: Database
 ) -> None:

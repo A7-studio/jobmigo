@@ -80,7 +80,8 @@ async def record_fill(
         before = await _usage(session, user_id, now)
         if before.left <= 0:
             raise QuotaReachedError(
-                "You have used this period's autofills. A pass adds more."
+                "You have used this period's autofills. Plan and billing shows "
+                "when it renews."
             )
         session.add(AutofillEvent(user_id=user_id, host=fill.host))
         await session.flush()

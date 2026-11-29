@@ -28,7 +28,7 @@ ul{margin:6px 0 0;padding-left:18px}li{margin:2px 0}.row{display:flex;gap:8px;ma
 /** What to tell the person when a drafted answer cannot be made. */
 function answerProblem(code: string): string {
   if (code === 'quota_reached' || code === 'plan_required') {
-    return 'You have used your allowance of drafted answers. A pass adds more.'
+    return 'You have used your allowance of drafted answers. Plan and billing in Jobmigo shows when it renews.'
   }
   return problemText(code)
 }

@@ -99,6 +99,7 @@ describe('the panel', () => {
     await tick()
     expect(fill).not.toHaveBeenCalled()
     expect(shadow.textContent).toContain('used this period')
+    expect(shadow.textContent).toContain('shows when it renews')
     expect(shadow.textContent).toContain('Fill this form')
   })
 
@@ -270,6 +271,7 @@ describe('drafted answers', () => {
     click('Draft an answer')
     await tick()
     expect(shadow.textContent).toContain('your allowance of drafted answers')
+    expect(shadow.textContent).toContain('shows when it renews')
     document.body.innerHTML = ''
     withQuestion({ ok: true, data: { matched: false } })
     await open()

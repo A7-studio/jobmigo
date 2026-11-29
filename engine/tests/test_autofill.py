@@ -31,8 +31,10 @@ async def test_free_plan_gets_three_then_is_refused(database: Database) -> None:
     for expected_left in (2, 1, 0):
         out = await autofill.record_fill(database, USER, FILL)
         assert (out.plan, out.limit, out.left) == ("free", 3, expected_left)
-    with pytest.raises(QuotaReachedError):
+    with pytest.raises(QuotaReachedError) as refused:
         await autofill.record_fill(database, USER, FILL)
+    # It says when more come; buying a pass again may bring no new allowance.
+    assert "when it renews" in refused.value.message
     # The refusal wrote nothing, and another person is unaffected.
     assert (await autofill.usage(database, USER)).used == 3
     assert (await autofill.usage(database, OTHER)).left == 3

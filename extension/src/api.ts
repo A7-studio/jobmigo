@@ -114,7 +114,7 @@ export function problemText(code: string): string {
     case 'unauthorized':
       return 'Connect the extension to your Jobmigo account first.'
     case 'quota_reached':
-      return 'You have used this period’s autofills. A pass adds more.'
+      return 'You have used this period’s autofills. Plan and billing in Jobmigo shows when it renews.'
     case 'plan_required':
       return 'Attaching your CV is part of a paid pass.'
     case 'no_confirmed_profile':

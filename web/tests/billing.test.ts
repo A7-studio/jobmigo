@@ -335,6 +335,41 @@ describe('turning a payment into a pass', () => {
     expect(sent.text).not.toContain('Starter pass is on')
   })
 
+  it('still sends the receipt when the time zone cannot be read', async () => {
+    const order = await createOrder(PERSON, starter, db)
+    const mail = { send: vi.fn(async (_m: EmailMessage) => {}) }
+    let failed = 0
+    // The same database, except that reading a person's time zone fails.
+    const broken = new Proxy(db, {
+      get(target, key) {
+        if (key === 'select') {
+          return (fields?: Record<string, never>) => {
+            if (fields && 'timezone' in fields) {
+              failed += 1
+              throw new Error('the database went away')
+            }
+            return fields ? target.select(fields) : target.select()
+          }
+        }
+        const value: unknown = Reflect.get(target, key)
+        return typeof value === 'function' ? value.bind(target) : value
+      },
+    })
+    const outcome = await fulfil(order.reference, {
+      db: broken,
+      env,
+      mail,
+      // 22:00 UTC is already the next day in Nairobi, the zone used instead.
+      fetchFn: async () =>
+        reply({ plan: 'starter', until: '2027-01-04T22:00:00Z' }),
+      payFetch: async () => paid(order),
+    })
+    expect(failed).toBe(1)
+    expect(outcome).toBe('granted')
+    expect(mail.send).toHaveBeenCalledTimes(1)
+    expect(mail.send.mock.calls[0][0].text).toContain('5 January 2027')
+  })
+
   it('keeps a paid order for a person to see when the pass could not be given', async () => {
     const order = await createOrder(PERSON, starter, db)
     const outcome = await fulfil(order.reference, {
