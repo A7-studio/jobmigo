@@ -4,8 +4,6 @@ import {
   createRootRouteWithContext,
 } from '@tanstack/react-router'
 import type { QueryClient } from '@tanstack/react-query'
-import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
-import { TanStackDevtools } from '@tanstack/react-devtools'
 
 import { BrowserAlerts } from '#/components/BrowserAlerts'
 import { InviteRef } from '#/components/InviteRef'
@@ -61,17 +59,6 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         {children}
         <BrowserAlerts />
         <InviteRef />
-        <TanStackDevtools
-          config={{
-            position: 'bottom-right',
-          }}
-          plugins={[
-            {
-              name: 'Tanstack Router',
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-          ]}
-        />
         <Scripts />
       </body>
     </html>
