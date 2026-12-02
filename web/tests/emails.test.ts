@@ -9,6 +9,26 @@ describe('emails', () => {
     }
   })
 
+  it('links to the sign-in page, shows a hidden preview and keeps the code unlinked', () => {
+    const m = signInCodeEmail({
+      to: 'a@b.co',
+      code: '482913',
+      appUrl: 'https://jobmigo.test/',
+    })
+    expect(m.html).toContain('href="https://jobmigo.test/sign-in"')
+    expect(m.text).toContain('https://jobmigo.test/sign-in')
+    expect(m.html).toContain('display:none')
+    expect(m.html).toContain('prefers-color-scheme:dark')
+    expect(m.html).toContain('expires in 10 minutes')
+    expect(m.text).not.toContain('//sign-in')
+  })
+
+  it('has no button when the app address is not known', () => {
+    const m = signInCodeEmail({ to: 'a@b.co', code: '482913' })
+    expect(m.html).not.toContain('<a ')
+    expect(m.text).not.toContain('http')
+  })
+
   it('shows the price, taxes included, and the reference', () => {
     const m = receiptEmail({
       to: 'a@b.co',

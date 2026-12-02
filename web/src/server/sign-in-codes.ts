@@ -89,7 +89,13 @@ export async function hasAccount(email: string): Promise<boolean> {
 export async function sendCode(email: string, code: string): Promise<void> {
   failed.delete(key(email))
   try {
-    const sent = await sendQuietly(signInCodeEmail({ to: email, code }))
+    const sent = await sendQuietly(
+      signInCodeEmail({
+        to: email,
+        code,
+        appUrl: process.env.BETTER_AUTH_URL,
+      }),
+    )
     if (!sent) failed.add(key(email))
   } catch {
     // The mail setup itself is broken (for example no sender address): still a failure.

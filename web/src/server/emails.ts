@@ -11,8 +11,22 @@ export function esc(value: string): string {
     .replace(/"/g, '&quot;')
 }
 
-export function shell(body: string, footer: string): string {
-  return `<!doctype html><html><body style="margin:0;background:#FAF9F5;font-family:Arial,Helvetica,sans-serif;color:#1A1A18"><div style="max-width:520px;margin:0 auto;padding:32px 20px"><p style="font-size:22px;font-weight:700;margin:0 0 20px">job<span style="color:#B04A27">migo</span></p>${body}<p style="font-size:12px;color:#5E5D59;margin-top:28px">${footer} Jobmigo, a product of A7Studio.</p></div></body></html>`
+const darkStyles =
+  '@media (prefers-color-scheme:dark){.jm-bg{background:#1A1A18!important}.jm-text{color:#F2F0EA!important}.jm-muted{color:#B8B5AC!important}.jm-box{background:#262522!important;border-color:#4A4944!important}}'
+
+/**
+ * `preheader` is the grey line an inbox shows after the subject. It is hidden in the
+ * message itself.
+ */
+export function shell(
+  body: string,
+  footer: string,
+  preheader?: string,
+): string {
+  const hidden = preheader
+    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px">${esc(preheader)}</div>`
+    : ''
+  return `<!doctype html><html><head><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${darkStyles}</style></head><body class="jm-bg jm-text" style="margin:0;background:#FAF9F5;font-family:Arial,Helvetica,sans-serif;color:#1A1A18">${hidden}<div style="max-width:520px;margin:0 auto;padding:32px 20px"><p style="font-size:22px;font-weight:700;margin:0 0 20px">job<span style="color:#B04A27">migo</span></p>${body}<p class="jm-muted" style="font-size:12px;color:#5E5D59;margin-top:28px">${footer} Jobmigo, a product of A7Studio.</p></div></body></html>`
 }
 
 export const p = (text: string) =>
@@ -24,18 +38,39 @@ export const button = (href: string, label: string) =>
 export function signInCodeEmail(input: {
   to: string
   code: string
+  /** Where Jobmigo lives, such as `https://usejobmigo.com`. No button without it. */
+  appUrl?: string
 }): EmailMessage {
-  const note =
-    'The code works for 10 minutes. If you did not ask for it, ignore this email and nothing will happen. Never share it.'
+  const link = input.appUrl ? `${input.appUrl.replace(/\/+$/, '')}/sign-in` : ''
+  const text = [
+    `Your Jobmigo sign-in code is ${input.code}`,
+    '',
+    'Enter it on the sign-in page. It works once and expires in 10 minutes.',
+    link ? `\nOpen the sign-in page: ${link}` : '',
+    '',
+    'Did not ask for this? Ignore this email. Nobody is signed in unless they have this code, so do not share it with anyone.',
+  ]
+    .filter((line, i, all) => line !== '' || all[i - 1] !== '')
+    .join('\n')
+  const box = `<p class="jm-box" style="font-size:36px;font-weight:700;letter-spacing:8px;font-family:'Courier New',Courier,monospace;text-align:center;background:#FFFFFF;border:2px solid #E3E0D6;border-radius:12px;padding:20px 12px;margin:8px 0 20px">${esc(input.code)}</p>`
   return {
     to: input.to,
     subject: `${input.code} is your Jobmigo sign-in code`,
-    text: `Your sign-in code is ${input.code}\n\n${note}`,
+    text,
     html: shell(
-      p('Your sign-in code is') +
-        `<p style="font-size:34px;font-weight:700;letter-spacing:6px;margin:8px 0 20px">${esc(input.code)}</p>` +
-        p(`<span style="font-size:14px;color:#4A4944">${note}</span>`),
+      p(
+        'Use this code to sign in. Select it, copy it and paste it into the sign-in page.',
+      ) +
+        box +
+        (link ? button(link, 'Open the sign-in page') : '') +
+        p(
+          '<span class="jm-muted" style="font-size:14px;color:#4A4944">It works once and expires in 10 minutes.</span>',
+        ) +
+        p(
+          '<span class="jm-muted" style="font-size:14px;color:#4A4944">Did not ask for this? Ignore this email. Nobody is signed in unless they have this code, so do not share it with anyone.</span>',
+        ),
       'You are getting this because a sign-in code was asked for on this address.',
+      `Your code is ${input.code}. It expires in 10 minutes.`,
     ),
   }
 }
