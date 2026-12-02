@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from engine.cv.parse import _clean
 from engine.cv.service import not_found
 from engine.db import Database
-from engine.discovery import places, sources
+from engine.discovery import found, places, sources
 from engine.discovery.matching import (
     MIN_DESCRIPTION,
     TrackQuery,
@@ -61,10 +61,11 @@ from engine.profile.service import _validated, invalid
 
 log = logging.getLogger("engine")
 
-SERPAPI_MONTHLY_LIMIT = 200  # of the 250 a free plan gives, so a slip never costs
+# Google Jobs' share: with the 60 for finding boards, 200 of the 250 a free plan gives.
+SERPAPI_MONTHLY_LIMIT = 140
 # The key and its plan belong to the whole engine, so the allowance is counted for
 # everyone together under this id, as well as for each person.
-EVERYONE = uuid.UUID(int=0)
+EVERYONE = found.EVERYONE
 SERPAPI_SEARCHES_PER_RUN = 5
 MAX_NEW_PER_RUN = 50
 MAX_FILTERED_PER_RUN = 100
@@ -278,6 +279,12 @@ async def _search(
     )
     if "serpapi" in setting.sources:
         more, notes = await _google_jobs(user_id, queries, serpapi_key, database, get)
+        postings.extend(more)
+        problems.extend(notes)
+    if "serpapi" in setting.sources and serpapi_key:
+        more, notes = await found.read(
+            database, [q.roles for q in queries], setting.boards, get
+        )
         postings.extend(more)
         problems.extend(notes)
     if "reliefweb" in setting.sources:

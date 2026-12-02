@@ -585,7 +585,7 @@ async def test_a_google_jobs_run_counts_searches_and_keeps_the_key_out(
         matches = (
             await client.get("/internal/discovery/matches", headers=auth(USER_A))
         ).json()
-    assert over["serpapi"]["used"] == 1 and over["serpapi"]["limit"] == 200
+    assert over["serpapi"]["used"] == 1 and over["serpapi"]["limit"] == 140
     assert matches[0]["source"] == "serpapi" and KEY not in str(matches)
 
 
@@ -637,7 +637,7 @@ async def test_without_a_key_it_is_skipped_with_a_plain_sentence(
     assert result.status == "done" and "SerpApi key" in result.problems[0]
     async with http(app) as client:
         over = (await client.get("/internal/discovery", headers=auth(USER_A))).json()
-    assert over["serpapi"] == {"available": False, "used": 0, "limit": 200}
+    assert over["serpapi"] == {"available": False, "used": 0, "limit": 140}
 
 
 async def test_the_monthly_limit_stops_further_searches(

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 from defusedxml import ElementTree
@@ -62,6 +62,10 @@ Getter = Callable[[str], Awaitable[Any]]
 class FeedError(Exception):
     """A feed could not be read. The message is safe to show."""
 
+    def __init__(self, message: str, status: int | None = None) -> None:
+        super().__init__(message)
+        self.status = status
+
 
 async def http_get(url: str) -> Any:
     """GET one JSON document with a timeout and a size cap."""
@@ -79,7 +83,10 @@ async def http_get(url: str) -> Any:
             client.stream("GET", url) as response,
         ):
             if response.status_code != 200:
-                raise FeedError(f"answered with status {response.status_code}")
+                raise FeedError(
+                    f"answered with status {response.status_code}",
+                    response.status_code,
+                )
             body = bytearray()
             async for chunk in response.aiter_bytes():
                 body.extend(chunk)
@@ -635,3 +642,70 @@ async def collect(
         except Exception:  # a feed's own oddity must not stop the run
             problems.append(f"{label} sent something we could not read.")
     return postings, problems
+
+
+# The hosts a company board is found on. Only these exact hosts count.
+BOARD_HOSTS = {
+    "ashby": ("jobs.ashbyhq.com",),
+    "greenhouse": ("boards.greenhouse.io", "job-boards.greenhouse.io"),
+    "lever": ("jobs.lever.co",),
+}
+MAX_WORDS = 60
+_NOT_WORDS = re.compile(r"[^\w+#./ -]")
+
+
+def search_words(role: str) -> str:
+    """A target role as plain search words: no quotes, operators or leading signs."""
+    cleaned = _NOT_WORDS.sub(" ", role.casefold())
+    words = [w.lstrip("-./") for w in cleaned.split()]
+    return " ".join(w for w in words if w and w not in ("or", "and"))[
+        :MAX_WORDS
+    ].strip()
+
+
+def board_from_link(link: object, kind: str) -> str | None:
+    """`ashby:acme` from a link to that company's board, or None for any other link."""
+    if not isinstance(link, str):
+        return None
+    try:
+        parts = urlsplit(link.strip())
+    except ValueError:
+        return None
+    if parts.scheme != "https" or parts.netloc.lower() not in BOARD_HOSTS[kind]:
+        return None
+    segments = parts.path.split("/")
+    token = segments[1] if len(segments) > 1 else ""
+    if token.lower() == "embed":
+        return None
+    parsed = parse_board(f"{kind}:{token}")
+    return f"{parsed[0]}:{parsed[1]}" if parsed else None
+
+
+async def find_boards(
+    get: Getter,
+    key: str,
+    words: str,
+    kind: str,
+    answered: Callable[[], None] | None = None,
+) -> list[str]:
+    """One paid, site-limited Google search of the past week, for board names only.
+
+    The key is in the address, so neither it nor the answer is put into an error.
+    """
+    sites = " OR ".join(f"site:{host}" for host in BOARD_HOSTS[kind])
+    query = f'{sites} "{words}" remote'
+    data = await get(
+        "https://serpapi.com/search.json?engine=google&hl=en&num=20&tbs=qdr:w"
+        f"&q={quote(query)}&api_key={quote(key)}"
+    )
+    if answered is not None:  # only a search that was answered uses the allowance
+        answered()
+    if isinstance(data, dict) and data.get("error"):
+        if "hasn't returned any results" in str(data["error"]).lower():
+            return []
+        raise FeedError("answered with an error")
+    found = (
+        board_from_link(item.get("link"), kind)
+        for item in _items(data, "organic_results")
+    )
+    return list(dict.fromkeys(board for board in found if board))

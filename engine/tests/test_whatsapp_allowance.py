@@ -29,7 +29,10 @@ async def database(db_url: str) -> AsyncIterator[Database]:
 
 
 async def give(database: Database, plan: str, days: int = 30) -> None:
-    await quota.grant_pass(database, USER, quota.GrantIn(plan=plan, days=days))
+    # Dated a moment back: this machine's clock stamps the pass, the database's stamps
+    # a message, and a lag of milliseconds would put an alert before the pass.
+    given = datetime.now(UTC) - timedelta(seconds=1)
+    await quota.grant_pass(database, USER, quota.GrantIn(plan=plan, days=days), given)
 
 
 async def test_the_free_plan_has_no_alerts(database: Database) -> None:

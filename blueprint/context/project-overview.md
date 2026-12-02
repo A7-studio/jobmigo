@@ -1,6 +1,6 @@
 # Jobmigo - Project Overview
 
-<!-- blueprint:source-hash 99f1a60a5459a67db3afad091262195b6126aeb51d4d73cfd1adf4106255e872 -->
+<!-- blueprint:source-hash 3f4098b8011ac99ab5cc0f659cc33db28dc33dcd86a00753a2a394c9c1442a46 -->
 
 > AI job-application assistant for professionals: gets applications out of the ghost pipeline and into interviews (no outcome promised; winning the interview is up to the user). AI proposes, the user decides; workflow map in `docs/ai-workflows.md`: Discover -> Verify -> Evaluate -> Prepare -> Contact -> Apply -> Track -> Improve. First product of A7Studio.
 
@@ -48,6 +48,7 @@ _Slice 1, founder edition (in build order)_
 36. **One-step prepare** - one button runs evaluation, kit and fact check (later contacts and outreach draft) in the background; one review page, one approval; nothing is sent.
 6. **Job source ingestion** - adapter contract: company board feeds (Greenhouse, Lever, Ashby, Workable), free remote feeds, JSearch; verify live, expiry, dedupe, per-host limits, monthly call budget, dismissed-job memory, legitimacy flag; no LinkedIn or Indeed scraping.
 10. **Scheduled discovery** - daily run per track: fetch, gates without AI, evaluate the best within a budget, results in Today; gated jobs listed as "Filtered out" with the reason.
+45. **Find company boards** - at most 2 site-limited SerpApi searches a day (60 a month; Google Jobs keeps 140) for the target roles of people who tick Google Jobs; only board names are taken; found boards are shared, kept 30 days and read by the searches of people with the same role.
 7. **Jobs list** - search, filters by track, stage, fit, location, source; keep or skip.
 9. **Today** - home page as one queue: matches to keep or skip, applications to review, follow-ups due, interviews; one main button each; no widgets.
 14. **Company and recruiter research** - public hiring-team info with source links, user-confirmed; no email guessing.

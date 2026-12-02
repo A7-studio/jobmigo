@@ -668,6 +668,32 @@ class SourceCall(Base):
     calls: Mapped[int] = mapped_column(Integer, server_default=text("0"))
 
 
+class FoundBoard(Base):
+    """A company board a search returned for some role words. It belongs to no one."""
+
+    __tablename__ = "found_board"
+    __table_args__ = (PrimaryKeyConstraint("board", "words"),)
+
+    board: Mapped[str] = mapped_column(Text)
+    words: Mapped[str] = mapped_column(Text)
+    found_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class BoardSearch(Base):
+    """When role words were last searched on one board host."""
+
+    __tablename__ = "board_search"
+    __table_args__ = (PrimaryKeyConstraint("words", "kind"),)
+
+    words: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(Text)
+    searched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class Preparation(Base):
     """The background work of getting one job ready: fit check, then CV and letter."""
 

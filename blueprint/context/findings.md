@@ -990,3 +990,11 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Why it matters:** Same failure as F-222 one step earlier: `countUse` is an unguarded database write after the order is `granted`. If it fails, `fulfil` throws, later calls return `granted` at once, and neither the receipt nor the reward is sent. Reproduced with a failing `promo_code` update: first call throws, second returns `granted`, no mail. Predates this change; only orders with a promo code, and the database must fail right after a successful update.
 **Suggested fix:** Catch and log a `countUse` failure so the receipt and reward still run, with a test.
 **Resolution:**
+
+### F-228 [P3] open - A search that fails still takes its pair's turn for 7 days and one of the day's two slots
+
+**File:** engine/src/engine/discovery/found.py:106, engine/src/engine/discovery/found.py:150
+**Found:** 2026-12-02 by /audit independent (scope: current; lens: quality)
+**Why it matters:** `_claim` writes the `board_search` row before the request. On a failed request `_refund` returns the monthly count only, so the pair is not searched again for 7 days and the day's count has gone up. A short SerpApi outage over a few ticks (every 10 minutes) uses the day's two slots and delays two pairs by a week with no paid search made. `test_a_failed_search_is_not_counted_and_stops_this_round` checks only the monthly count.
+**Suggested fix:** On a failure with nothing answered, also restore the pair's previous `searched_at` (or delete the row if it had none) in `_refund`, and assert it in the test. Or record in the spec that a failed pair waits a week. Nothing shipped is lost by the first.
+**Resolution:**

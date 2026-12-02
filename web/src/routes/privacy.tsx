@@ -135,7 +135,12 @@ function Privacy() {
           Our email provider, Resend, sends our emails for us. They process your
           address only to deliver them. The pages load fonts from Google Fonts,
           so your browser contacts Google when you visit, and Google can see
-          your IP address.
+          your IP address. If you turn on Google Jobs in your job search, we
+          send SerpApi, which searches Google for us, your target job titles (a
+          track&apos;s name if it has none) and your preferred location, or
+          Kenya if you gave none. We keep the titles we search for company
+          boards without your name. Once nobody&apos;s search uses a title, we
+          delete it within 30 days.
         </p>
       </section>
 

@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine import alerts
 from engine.db import Database
-from engine.discovery import service
+from engine.discovery import found, service, sources
 from engine.discovery.models import DEFAULTS
 from engine.models import DiscoveryRun, DiscoverySetting, Track
 from engine.whatsapp.digest import AlertSender, send_digest
@@ -50,6 +50,13 @@ async def tick(
 ) -> int:
     """Start the search of everyone who is due. Returns how many were started."""
     now = now or datetime.now(UTC)
+    # Before the searches, so a board found today is read today. Its own try: a failure
+    # here must not stop anyone's search.
+    try:
+        await found.find(database, serpapi_key, sources.http_get, now)
+    except Exception as error:
+        # The type only: a request error can carry the address, which holds the key.
+        log.warning("finding company boards failed: %s", type(error).__name__)
     # Everyone who has said what they look for, with or without saved settings: a person
     # who never opened the settings still gets the defaults the screen promises.
     people = select(Track.user_id).distinct().subquery()

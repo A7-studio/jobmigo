@@ -145,10 +145,10 @@ export function googleJobsNote(serpapi: {
   limit: number
 }): string {
   if (!serpapi.available) {
-    return 'Add SERPAPI_API_KEY to .env and restart the engine to use this. It reaches Kenyan and local jobs the remote feeds miss.'
+    return 'Add SERPAPI_API_KEY to .env and restart the engine to use this. It reaches Kenyan and local jobs the remote feeds miss, and finds company boards for your target roles.'
   }
   const left = Math.max(serpapi.limit - serpapi.used, 0)
-  return `Reaches Kenyan and local jobs. ${serpapi.used} of ${serpapi.limit} searches used this month, ${left} left.`
+  return `Reaches Kenyan and local jobs, and finds company boards for your target roles. ${serpapi.used} of ${serpapi.limit} searches used this month, ${left} left.`
 }
 
 export type FitBand = 'strong' | 'good' | 'possible'
