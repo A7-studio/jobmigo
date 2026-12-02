@@ -20,6 +20,8 @@ describe('emails', () => {
     expect(m.html).toContain('display:none')
     expect(m.html).toContain('prefers-color-scheme:dark')
     expect(m.html).toContain('expires in 10 minutes')
+    expect(m.html).toContain('user-select:all')
+    expect(m.html).toContain('verification code is')
     expect(m.text).not.toContain('//sign-in')
   })
 

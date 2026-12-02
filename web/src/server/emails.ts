@@ -52,14 +52,14 @@ export function signInCodeEmail(input: {
   ]
     .filter((line, i, all) => line !== '' || all[i - 1] !== '')
     .join('\n')
-  const box = `<p class="jm-box" style="font-size:36px;font-weight:700;letter-spacing:8px;font-family:'Courier New',Courier,monospace;text-align:center;background:#FFFFFF;border:2px solid #E3E0D6;border-radius:12px;padding:20px 12px;margin:8px 0 20px">${esc(input.code)}</p>`
+  const box = `<p class="jm-box" style="font-size:36px;font-weight:700;letter-spacing:8px;font-family:'Courier New',Courier,monospace;text-align:center;background:#FFFFFF;border:2px solid #E3E0D6;border-radius:12px;padding:20px 12px;margin:8px 0 20px;user-select:all;-webkit-user-select:all">${esc(input.code)}</p>`
   return {
     to: input.to,
     subject: `${input.code} is your Jobmigo sign-in code`,
     text,
     html: shell(
       p(
-        'Use this code to sign in. Select it, copy it and paste it into the sign-in page.',
+        'Your Jobmigo verification code is below. Tap or click it to select it, copy it and paste it into the sign-in page.',
       ) +
         box +
         (link ? button(link, 'Open the sign-in page') : '') +

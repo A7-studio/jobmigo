@@ -7,6 +7,7 @@ import { authClient } from '#/lib/auth-client'
 import { AuthShell } from './AuthShell'
 import { Spinner } from './Spinner'
 import { codeMessage, googleMessage } from '#/lib/auth-copy'
+import { CODE_LENGTH, codeFromText, digitsOnly } from '#/lib/code-input'
 
 type Mode = 'sign-in' | 'sign-up'
 type Busy = 'google' | 'send' | 'verify' | null
@@ -106,10 +107,35 @@ export function AuthForm({
     void send(address)
   }
 
-  async function onCode(event: FormEvent<HTMLFormElement>) {
+  function onCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const otp = code.replace(/\s/g, '')
-    if (!/^\d{6}$/.test(otp)) {
+    void verify(code)
+  }
+
+  /** Typing or pasting the sixth digit signs in without another tap. */
+  function onCodeChange(value: string) {
+    const next = digitsOnly(value)
+    setCode(next)
+    if (next.length === CODE_LENGTH && busy === null) void verify(next)
+  }
+
+  async function pasteCode() {
+    setErrors({})
+    try {
+      const found = codeFromText(await navigator.clipboard.readText())
+      if (found) onCodeChange(found)
+      else setErrors({ code: 'No 6-digit code found in what you copied.' })
+    } catch {
+      setErrors({
+        code: 'Could not read what you copied. Paste it into the box instead.',
+      })
+    }
+    codeRef.current?.focus()
+  }
+
+  async function verify(value: string) {
+    const otp = digitsOnly(value)
+    if (otp.length !== CODE_LENGTH) {
       setErrors({ code: 'Enter the 6 digits from the email.' })
       codeRef.current?.focus()
       return
@@ -187,7 +213,7 @@ export function AuthForm({
           <form onSubmit={onCode} noValidate className="flex flex-col gap-4">
             <Field
               id="code"
-              label="Code"
+              label="6-digit code"
               error={errors.code}
               hint="It works for 10 minutes. Check your spam folder too."
             >
@@ -196,14 +222,26 @@ export function AuthForm({
                 id="code"
                 name="code"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => onCodeChange(e.target.value)}
                 inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete="one-time-code"
-                maxLength={7}
+                maxLength={CODE_LENGTH}
+                spellCheck={false}
                 aria-invalid={Boolean(errors.code)}
                 aria-describedby={errors.code ? 'code-error' : 'code-hint'}
-                className={`${INPUT} tracking-[0.35em]`}
+                className={CODE_INPUT}
               />
+              {typeof navigator !== 'undefined' && 'clipboard' in navigator && (
+                <button
+                  type="button"
+                  onClick={() => void pasteCode()}
+                  disabled={busy !== null}
+                  className={`${TEXT_BUTTON} self-start`}
+                >
+                  Paste code
+                </button>
+              )}
             </Field>
             <button type="submit" disabled={busy !== null} className={PRIMARY}>
               {busy === 'verify' ? 'Signing in…' : 'Sign in'}
@@ -327,6 +365,10 @@ const SECONDARY =
   'min-h-12 w-full rounded-full border border-border-strong bg-surface px-5 text-[15px] font-bold text-ink hover:bg-surface-muted disabled:opacity-70'
 const TEXT_BUTTON = 'min-h-11 text-sm font-bold text-accent-strong'
 const LINK = 'font-bold text-accent-strong'
+
+/** One box that reads as six: big, centred, evenly spaced digits with a rule under each. */
+const CODE_INPUT =
+  'min-h-14 w-full rounded-md border-[1.5px] border-border-strong bg-surface px-3.5 text-center font-mono text-3xl font-bold tracking-[0.6em] text-ink indent-[0.6em] aria-[invalid=true]:border-alert'
 
 const INPUT =
   'min-h-12 w-full rounded-md border-[1.5px] border-border-strong bg-surface px-3.5 text-base text-ink aria-[invalid=true]:border-alert'
