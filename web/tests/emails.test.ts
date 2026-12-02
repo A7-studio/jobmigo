@@ -1,27 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import {
-  receiptEmail,
-  resetEmail,
-  sendQuietly,
-  verifyEmail,
-} from '#/server/emails'
+import { receiptEmail, sendQuietly, signInCodeEmail } from '#/server/emails'
 
 describe('emails', () => {
-  it('escapes a name before it reaches the page', () => {
-    const m = verifyEmail({
-      to: 'a@b.co',
-      name: '<script>alert(1)</script>',
-      url: 'https://x.test/v?t=1&u=2',
-    })
-    expect(m.html).not.toContain('<script>')
-    expect(m.html).toContain('&amp;u=2')
-    expect(m.text).toContain('https://x.test/v?t=1&u=2')
-  })
-
-  it('carries the link in both the text and the button', () => {
-    const m = resetEmail({ to: 'a@b.co', url: 'https://x.test/r?token=abc' })
-    expect(m.text).toContain('token=abc')
-    expect(m.html).toContain('token=abc')
+  it('carries the sign-in code in the subject, text and page', () => {
+    const m = signInCodeEmail({ to: 'a@b.co', code: '482913' })
+    for (const part of [m.subject, m.text, m.html]) {
+      expect(part).toContain('482913')
+    }
   })
 
   it('shows the price, taxes included, and the reference', () => {
@@ -59,7 +44,7 @@ describe('emails', () => {
 
   it('never throws when sending fails', async () => {
     const provider = { send: vi.fn().mockRejectedValue(new Error('down')) }
-    const m = resetEmail({ to: 'a@b.co', url: 'https://x.test' })
+    const m = signInCodeEmail({ to: 'a@b.co', code: '000000' })
     await expect(sendQuietly(m, provider)).resolves.toBe(false)
   })
 })

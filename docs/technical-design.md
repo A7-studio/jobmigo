@@ -372,8 +372,8 @@ permission check.
 **Choice: Better Auth** (open source, TypeScript), running inside the TanStack Start
 web server, with its data in our own PostgreSQL database.
 
-- Why: no per-user fee and no external account or vendor lock-in, our users live in our database, email and password plus Google sign-in out of the box, a plugin for two-factor authentication (staff), and first-class TanStack Start support.
-- Trade-offs accepted: we own the security configuration (password rules, rate limits, cookie settings), keep it patched, and build the sign-in screens ourselves. Email verification and password reset need the email service (feature 24).
+- Why: no per-user fee and no external account or vendor lock-in, our users live in our database, Google and emailed-code sign-in out of the box, a plugin for two-factor authentication (staff), and first-class TanStack Start support.
+- Trade-offs accepted: we own the security configuration (code rules, rate limits, cookie settings), keep it patched, and build the sign-in screens ourselves. Emailed codes need the email service, so without it only Google works.
 - Alternatives kept in view: Clerk (managed UI and a free tier, but per-user pricing later and vendor lock-in) and WorkOS AuthKit.
 - Portability: server code depends only on the `AuthProvider` shape (`getSession`). The application `user` row stores `auth_subject` (the Better Auth user id) and email; everything else about people stays in our tables.
 
@@ -389,7 +389,7 @@ sequenceDiagram
   participant B as Browser
   participant S as Web server
   participant D as PostgreSQL
-  B->>S: Sign up or sign in (email and password, or Google)
+  B->>S: Sign up or sign in (Google, or a code sent by email)
   S->>D: Create user, account and session rows
   S-->>B: Session cookie
   B->>S: Server function call (cookie attached)
@@ -399,7 +399,8 @@ sequenceDiagram
 ```
 
 - `requireUser` is the only source of the acting user. It creates the `user` row on first use (concurrent first requests create one row), refuses suspended or deleted users, and refuses an email already owned by another identity.
-- Account linking is disabled until email verification exists (feature 24), so a pre-registered unverified email cannot be taken over by a later social sign-in.
+- Google joins an existing account only when both Google and Jobmigo have confirmed the address. A code proves it; an older unconfirmed account loses its earlier sign-in methods and sessions at that moment.
+- No passwords are held. Codes have 6 digits, work for 10 minutes, allow 3 tries and are stored hashed; at most 5 are sent to one address per hour. Sessions last 30 days.
 
 ### Authorisation
 
@@ -410,8 +411,8 @@ sequenceDiagram
 
 ### Security settings we own
 
-Password minimum length 8 and a breached-password check when available, rate limits
-on sign-in and sign-up, secure and `HttpOnly` cookies, CSRF protection, a long random
+Rate limits
+on sign-in and on sending codes, secure and `HttpOnly` cookies, CSRF protection, a long random
 `BETTER_AUTH_SECRET` per environment, trusted origins limited to our domains, and a
 separate database role for migrations once deployed.
 
@@ -536,7 +537,7 @@ broadcast later, with separate streams for transactional and broadcast mail.
 
 | Email | Stream | Examples |
 |---|---|---|
-| Account | Transactional | Verification and reset (if sent by us), welcome |
+| Account | Transactional | Sign-in codes, welcome |
 | Billing | Transactional | Receipt, renewal reminder, M-Pesa renewal prompt, failed payment |
 | Product | Transactional | Daily digest, strong-fit alert, ghost-watch nudge |
 | Support | Transactional and inbound | Ticket confirmation, staff replies, inbound to `support@` |
@@ -612,7 +613,7 @@ flowchart LR
 ### Safeguards
 
 - **Least privilege:** support staff cannot refund or change prices.
-- **View as user:** read-only, requires a ticket reference, time-limited, and is audited. Staff never see passwords or payment credentials, and CV text is shown only when the ticket needs it.
+- **View as user:** read-only, requires a ticket reference, time-limited, and is audited. Staff never see sign-in codes or payment credentials, and CV text is shown only when the ticket needs it.
 - **Dual control (optional):** refunds above a threshold need a second approver.
 - The audit log is append-only.
 

@@ -71,6 +71,13 @@
       "when": 1795076608543,
       "tag": "0009_referrals_promos",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795917527768,
+      "tag": "0010_remove_passwords",
+      "breakpoints": true
     }
   ]
 }

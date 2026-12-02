@@ -4,12 +4,34 @@
 export function googleMessage(code: string | undefined): string | undefined {
   if (!code) return undefined
   if (code === 'account_not_linked') {
-    return 'An account with this email already exists. Sign in with your password, then confirm your email from the message we sent. After that, Continue with Google works too.'
+    return 'An account with this email already exists. Sign in once with an emailed code. After that, Continue with Google works too.'
   }
   if (code === 'access_denied') {
     return 'Google sign-in was cancelled. You can try again or use your email.'
   }
   return 'We could not sign you in with Google. Please try again or use your email.'
+}
+
+/** What to say when asking for a code, or using one, does not work. */
+export function codeMessage(code: string | undefined, status?: number): string {
+  switch (code) {
+    case 'INVALID_OTP':
+      return 'That code is not right. Check it and try again.'
+    case 'OTP_EXPIRED':
+      return 'That code has expired. Send a new one.'
+    case 'TOO_MANY_ATTEMPTS':
+      return 'Too many wrong tries. Send a new code.'
+    case 'TOO_MANY_CODES':
+      return 'Too many codes for this address. Try again in an hour.'
+    case 'CODES_BUSY':
+      return 'Sign-in codes are busy right now. Try again in a few minutes, or continue with Google.'
+    case 'INVALID_EMAIL':
+      return 'Enter a valid email address.'
+    case 'CODE_NOT_SENT':
+      return 'We could not send the code. Try again in a moment.'
+  }
+  if (status === 429) return 'Too many tries. Wait a minute, then try again.'
+  return 'Something went wrong. Please try again.'
 }
 
 /** The first name to greet with, or null for a guest or a placeholder name. */

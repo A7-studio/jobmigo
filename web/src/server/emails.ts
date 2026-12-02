@@ -21,40 +21,21 @@ export const p = (text: string) =>
 export const button = (href: string, label: string) =>
   `<p style="margin:24px 0"><a href="${esc(href)}" style="background:#B04A27;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:12px;display:inline-block">${esc(label)}</a></p>`
 
-const IGNORE = 'If this was not you, ignore this email and nothing will happen.'
-
-export function verifyEmail(input: {
+export function signInCodeEmail(input: {
   to: string
-  name: string
-  url: string
+  code: string
 }): EmailMessage {
-  const name = input.name.trim().split(/\s+/)[0] || 'there'
+  const note =
+    'The code works for 10 minutes. If you did not ask for it, ignore this email and nothing will happen. Never share it.'
   return {
     to: input.to,
-    subject: 'Confirm your email for Jobmigo',
-    text: `Hi ${name},\n\nConfirm your email so we know it is really you:\n${input.url}\n\n${IGNORE}`,
+    subject: `${input.code} is your Jobmigo sign-in code`,
+    text: `Your sign-in code is ${input.code}\n\n${note}`,
     html: shell(
-      p(`Hi ${esc(name)},`) +
-        p('Confirm your email so we know it is really you.') +
-        button(input.url, 'Confirm my email') +
-        p(`<span style="font-size:14px;color:#4A4944">${IGNORE}</span>`),
-      'You are getting this because someone used this address to join Jobmigo.',
-    ),
-  }
-}
-
-export function resetEmail(input: { to: string; url: string }): EmailMessage {
-  return {
-    to: input.to,
-    subject: 'Reset your Jobmigo password',
-    text: `Choose a new password here (the link works for one hour):\n${input.url}\n\nIf you did not ask for this, ignore this email. Your password stays the same.`,
-    html: shell(
-      p('Choose a new password. The link works for one hour.') +
-        button(input.url, 'Choose a new password') +
-        p(
-          '<span style="font-size:14px;color:#4A4944">If you did not ask for this, ignore this email. Your password stays the same.</span>',
-        ),
-      'You are getting this because a password reset was asked for on this address.',
+      p('Your sign-in code is') +
+        `<p style="font-size:34px;font-weight:700;letter-spacing:6px;margin:8px 0 20px">${esc(input.code)}</p>` +
+        p(`<span style="font-size:14px;color:#4A4944">${note}</span>`),
+      'You are getting this because a sign-in code was asked for on this address.',
     ),
   }
 }
@@ -128,7 +109,7 @@ export async function sendQuietly(
     return true
   } catch (error) {
     logger.warn('email not sent', {
-      subject: message.subject,
+      subject: message.subject.replace(/^\d{6} /, ''),
       error: error instanceof Error ? error.message : 'unknown',
     })
     return false

@@ -90,6 +90,10 @@ free tiers to start, object storage a few cents.
 
 ## 5. Email: Resend and your contact address
 
+Email is needed to sign in: without `RESEND_API_KEY`, `MAIL_FROM` and a verified
+domain, only Google sign-in works. Each email sign-in sends one message, so watch
+Resend's daily limit (**verify**).
+
 1. Create a Resend account (resend.com), Domains, Add domain `usejobmigo.com`. Resend
    shows the DNS records (SPF, DKIM, and optionally DMARC). Add each in Cloudflare DNS
    exactly as shown, with **DNS only**. Click Verify in Resend. (**Verify** the record
@@ -177,7 +181,7 @@ docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.y
 4. Check the site still loads. Then lock the origin so only Cloudflare can reach it:
    in `deploy/.env.production` set `CLOUDFLARE_ONLY=true` and
    `TRUST_PROXY_HEADERS=true` **together**, then `./deploy/deploy.sh` again. The
-   second setting makes the waitlist rate limit trust Cloudflare's header, which is
+   second setting makes the waitlist and sign-in rate limits trust Cloudflare's header, which is
    only safe because the first makes direct requests fail.
 5. About the firewall: Docker publishes Caddy's ports itself and bypasses `ufw`, so
    `ufw` rules for ports 80 and 443 do **not** limit who can reach the site. The
@@ -293,6 +297,23 @@ for `https://usejobmigo.com/healthz` every 5 minutes with email alerts to you.
 Database migrations only go forward. A rollback restores the previous code, not the
 previous data. A change that deletes or reshapes data must come with its own restore
 note in its feature.
+
+**Before the deploy that removes passwords (web migration `0010_remove_passwords`).** It
+deletes every stored password and cannot be undone. On a server that already has
+accounts:
+
+1. Run `./deploy/backup.sh` and check it ends with "removed backups older than 30d".
+2. Count password accounts whose address was never confirmed. After the deploy they are
+   signed out and get in only with a code sent to that address, so anyone who cannot
+   receive mail there is locked out:
+
+   ```bash
+   docker compose --env-file deploy/.env.production -f deploy/docker-compose.prod.yml exec -T db \
+     psql -U jobmigo -d jobmigo -c "select count(*) from auth_user u where not u.email_verified and exists (select 1 from auth_account a where a.user_id = u.id and a.provider_id = 'credential') and not exists (select 1 from auth_account g where g.user_id = u.id and g.provider_id <> 'credential')"
+   ```
+
+3. If the count is above zero, decide whether those people need a message first. To undo
+   the migration, restore the backup (section 10).
 
 ## 14. When something fails
 

@@ -179,7 +179,7 @@ message or model text). Deleting a CV deletes its stored file and its draft.
 | Area | State |
 |---|---|
 | Public homepage, waitlist with consented email, privacy notice | Built |
-| Sign-up and sign-in (Better Auth), per-user scoping, app shell | Built |
+| Sign-in with Google or an emailed code (Better Auth), per-user scoping, app shell | Built |
 | Python engine, AI gateway, per-user cache and usage ledger | Built |
 | CV storage, safe text extraction, owner-scoped download and delete (3a) | Built |
 | AI parse into an unconfirmed profile draft, engine and web routes (3b) | Built |

@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { googleMessage, greetingName, safeNext } from '#/lib/auth-copy'
+import {
+  codeMessage,
+  googleMessage,
+  greetingName,
+  safeNext,
+} from '#/lib/auth-copy'
 
 describe('googleMessage', () => {
   it('says nothing without an error', () => {
     expect(googleMessage(undefined)).toBeUndefined()
   })
   it('explains an account that could not be joined', () => {
-    expect(googleMessage('account_not_linked')).toMatch(/confirm your email/)
+    expect(googleMessage('account_not_linked')).toMatch(/emailed code/)
   })
   it('explains a cancelled Google screen', () => {
     expect(googleMessage('access_denied')).toMatch(/cancelled/)
@@ -48,5 +53,21 @@ describe('safeNext', () => {
     ]) {
       expect(safeNext(bad)).toBeUndefined()
     }
+  })
+})
+
+describe('codeMessage', () => {
+  it('names each way a code can fail', () => {
+    expect(codeMessage('INVALID_OTP')).toMatch(/not right/)
+    expect(codeMessage('OTP_EXPIRED')).toMatch(/expired/)
+    expect(codeMessage('TOO_MANY_ATTEMPTS')).toMatch(/new code/)
+    expect(codeMessage('TOO_MANY_CODES')).toMatch(/an hour/)
+    expect(codeMessage('CODE_NOT_SENT')).toMatch(/could not send/)
+    expect(codeMessage('CODES_BUSY')).toMatch(/busy/)
+    expect(codeMessage('INVALID_EMAIL')).toMatch(/valid email/)
+  })
+  it('asks for a pause when rate limited', () => {
+    expect(codeMessage(undefined, 429)).toMatch(/Wait a minute/)
+    expect(codeMessage(undefined)).toMatch(/went wrong/)
   })
 })

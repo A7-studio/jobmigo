@@ -44,10 +44,10 @@ function Terms() {
 
       <Section title="Your account">
         <P>
-          Give a real email address and keep your password to yourself. You are
-          responsible for what happens under your account. You can use Jobmigo
-          without an account to try it, but a guest session is temporary and a
-          pass needs an account.
+          Give a real email address and keep your sign-in codes to yourself. You
+          are responsible for what happens under your account. You can use
+          Jobmigo without an account to try it, but a guest session is temporary
+          and a pass needs an account.
         </P>
       </Section>
 

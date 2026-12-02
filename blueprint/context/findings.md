@@ -14,6 +14,7 @@
 **Why it matters:** Email and password sign-up needs no verification (an accepted out-of-scope item until feature 24). If Google is enabled later and Better Auth links a verified Google identity to an existing unverified email-password user, whoever pre-registered that address keeps the password. Not exercised: Google is not configured and the linking behavior of the installed Better Auth version was not tested.
 **Suggested fix:** Before enabling Google, or with feature 24, require email verification before sign-in, or disable implicit account linking for unverified users; confirm with a test.
 **Resolution:** Feature 27 disables `account.accountLinking` in `src/lib/auth.ts:26`. Re-examined 2026-11-07 by independent review: the setting is present, but no test or live check exercises Google linking and the config is untested (see F-07). Stays unverified until Google is configured.
+Re-examined 2026-12-02 by independent review (761b63a): the premise changed. Linking is now on with `requireLocalEmailVerified`, and a code sign-in on an unconfirmed account removes its accounts and sessions (checked: an attacker's pre-made session is deleted). The Google side is still untested (see F-232), so this stays unverified.
 
 ### F-06 [P3] open - Better Auth config (model names, `accountLinking: false`, no JWT) still has no test
 
@@ -997,4 +998,37 @@ Re-examined 2026-11-10 by /audit independent, left open: the 401 redirect is now
 **Found:** 2026-12-02 by /audit independent (scope: current; lens: quality)
 **Why it matters:** `_claim` writes the `board_search` row before the request. On a failed request `_refund` returns the monthly count only, so the pair is not searched again for 7 days and the day's count has gone up. A short SerpApi outage over a few ticks (every 10 minutes) uses the day's two slots and delays two pairs by a week with no paid search made. `test_a_failed_search_is_not_counted_and_stops_this_round` checks only the monthly count.
 **Suggested fix:** On a failure with nothing answered, also restore the pair's previous `searched_at` (or delete the row if it had none) in `_refund`, and assert it in the test. Or record in the spec that a failed pair waits a week. Nothing shipped is lost by the first.
+**Resolution:**
+
+### F-231 [P3] open - Anyone who knows an address can keep it from signing in by code (needs a decision)
+
+**File:** web/src/server/sign-in-codes.ts:19, web/src/lib/auth.ts:100
+**Found:** 2026-12-02 by /audit independent (scope: current; lens: security)
+**Why it matters:** Five requests fill the address's hour (reproduced: the sixth answers 429 `TOO_MANY_CODES`), and three wrong tries burn the pending code. Repeated, the owner of an email-only account cannot get in for an hour at a time; the cost is about five requests an hour. The 5-an-hour cap is in the spec, so this is a trade-off to confirm, not a defect against it. The same cap is the reason guessing is bounded (about 15 guesses an hour per address, about 1 in 100 over a month of nonstop effort).
+**Suggested fix:** Decide whether to accept it. If not, shorten the window (for example 5 per 15 minutes) or keep the cap but offer Google as the fallback copy on `TOO_MANY_CODES`. Nothing shipped is lost by either.
+**Resolution:**
+
+### F-232 [P3] open - Some listed guarantees have no test: Google joining, leftover routes, the migration, and several screen states
+
+**File:** web/tests/sign-in.test.ts:194, web/src/lib/auth.ts:63, web/drizzle/0010_remove_passwords.sql:2
+**Found:** 2026-12-02 by /audit independent (scope: current; lens: tests)
+**Why it matters:** (1) "Google joins only when both sides confirmed" (the spec's Must-not-break item and F-06) is still exercised by nothing. (2) The routes test posts to 8 of the 14 disabled paths and never to a GET; `GET /reset-password/:token` is not matched by `disabledPaths` (exact match) and still answers, and the test environment skips Better Auth's origin check, so a test cannot show the production redirect check. It finds nothing to redirect for today. (3) The migration SQL has no test (checked by hand here: it keeps `google` rows and removes only `credential`). (4) The old-account test asserts that accounts go but not that the unverified account's sessions go, which the technical-design text claims. (5) Spec step 2 asks for a test or browser evidence for every screen state; the evidence names the first code, the wrong code and 375 px only, and `AuthForm` has no test for the resend wait, a different address, the 429 message, a Google error, `next`, or the 503 message.
+**Suggested fix:** Add: a `requireLocalEmailVerified` test with a mocked Google profile or a recorded decision that it stays unverified; the remaining disabled paths and `/reset-password/:token` (also mounted in `disabledPaths` or answered 404 by the before hook); a migration test over a temp table; a sessions assertion in the old-account test; and a component test for the listed states.
+**Resolution:**
+Re-examined 2026-12-02 by independent review of 1281ab3..e43544c: item (3) is now covered by the migration test (it runs the real SQL file). Items (1), (2), (4) (the old-account test still asserts no sessions) and (5) are still untested, so this stays open.
+
+### F-235 [P3] open - Addresses the plugin rejects still use up the per-address and overall allowance
+
+**File:** web/src/lib/auth.ts:103, web/src/server/sign-in-codes.ts:15
+**Found:** 2026-12-02 by /audit independent (scope: current; lens: security)
+**Why it matters:** `looksLikeAddress` is a loose pattern (`a@b.c` passes) while Better Auth then applies a stricter email check and answers 400 INVALID_EMAIL. The counter was already incremented, so a typo or a made-up address spends one of the overall 60 and one of the address's 5 although nothing was sent. Only a small share of the hour, but it adds to F-234.
+**Suggested fix:** Count only after the request is accepted: move the increment to the after hook when the response succeeded, or reuse the plugin's validation (`z.email`) in `looksLikeAddress`. Nothing is lost.
+**Resolution:**
+
+### F-238 [P3] open - Until the origin is locked to Cloudflare, every visitor may share one rate-limit address, and the runbook does not say so for sign-in
+
+**File:** docs/deploy.md:151, docs/deploy.md:326, web/src/server/sign-in-codes.ts:28
+**Found:** 2026-12-02 by /audit independent (scope: current; lens: security)
+**Why it matters:** The first deploy step leaves `TRUST_PROXY_HEADERS=false`, so only `x-forwarded-for` is read, and behind Cloudflare Caddy writes Cloudflare's edge address there. Before this change `cf-connecting-ip` was read first, so each visitor had a real address. Now everyone on one edge shares the limits (3 code sends a minute, 3 sign-ins a minute, 10 guests an hour), so sign-in and the try page can fail for many people until step 4 is done. The troubleshooting row for "too many attempts" names only the waitlist. Inferred from the Caddy and compose files; not run against a real Cloudflare setup.
+**Suggested fix:** Say in docs/deploy.md that email sign-in and guests need step 4 (or run with grey-cloud DNS until then) and add sign-in codes to the troubleshooting row. Nothing is lost.
 **Resolution:**

@@ -25,6 +25,12 @@ function Page() {
   const { google } = Route.useLoaderData()
   const { error, next } = Route.useSearch()
   return (
-    <AuthForm mode="sign-in" google={google} googleError={error} next={next} />
+    <AuthForm
+      key="sign-in"
+      mode="sign-in"
+      google={google}
+      googleError={error}
+      next={next}
+    />
   )
 }

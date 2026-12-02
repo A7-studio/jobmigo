@@ -144,7 +144,7 @@ Two services over one Postgres: the TypeScript web app and a Python AI engine. N
 - **Postgres-backed queue (pg-boss) + Node worker + scheduler** - background work; Redis only when volume or retries justify it
 - **Private S3-compatible object storage** - CVs and exports via signed URLs
 - **AI gateway (in the engine)** - provider-independent; per-task model routing, prompt versioning, schema-validated outputs, content-hash caching, usage ledger. Managed keys by default; BYOK later through the same interface
-- **Better Auth** - in the web server, data in our PostgreSQL (`auth_*` tables), email and Google sign-in, sessions read directly by server functions, behind an auth interface; the application `user` stores `auth_subject` only
+- **Better Auth** - in the web server, data in our PostgreSQL (`auth_*` tables), sign-in by Google or an emailed code (no passwords), sessions read directly by server functions, behind an auth interface; the application `user` stores `auth_subject` only
 - **Resend** (free tier) first for transactional email behind an email interface; Postmark or another later for inbound support and broadcast
 - **Paystack (Kenya, KES, M-Pesa and cards) and Paddle (international, USD, merchant of record)** - behind one billing interface
 - **i18n catalogs** - English first, Swahili next
