@@ -217,21 +217,39 @@ export function AuthForm({
               error={errors.code}
               hint="It works for 10 minutes. Check your spam folder too."
             >
-              <input
-                ref={codeRef}
-                id="code"
-                name="code"
-                value={code}
-                onChange={(e) => onCodeChange(e.target.value)}
-                inputMode="numeric"
-                pattern="[0-9]*"
-                autoComplete="one-time-code"
-                maxLength={CODE_LENGTH}
-                spellCheck={false}
-                aria-invalid={Boolean(errors.code)}
-                aria-describedby={errors.code ? 'code-error' : 'code-hint'}
-                className={CODE_INPUT}
-              />
+              <div className="relative">
+                <div className="flex justify-between gap-2" aria-hidden="true">
+                  {Array.from({ length: CODE_LENGTH }, (_, i) => (
+                    <div
+                      key={i}
+                      className={`flex h-14 w-full items-center justify-center rounded-md border-[1.5px] bg-surface font-mono text-3xl font-bold text-ink ${
+                        errors.code
+                          ? 'border-alert'
+                          : i === Math.min(code.length, CODE_LENGTH - 1)
+                            ? 'border-ink'
+                            : 'border-border-strong'
+                      }`}
+                    >
+                      {code[i] ?? ''}
+                    </div>
+                  ))}
+                </div>
+                <input
+                  ref={codeRef}
+                  id="code"
+                  name="code"
+                  value={code}
+                  onChange={(e) => onCodeChange(e.target.value)}
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoComplete="one-time-code"
+                  maxLength={CODE_LENGTH}
+                  spellCheck={false}
+                  aria-invalid={Boolean(errors.code)}
+                  aria-describedby={errors.code ? 'code-error' : 'code-hint'}
+                  className="absolute inset-0 h-full w-full cursor-text bg-transparent text-transparent caret-transparent opacity-0"
+                />
+              </div>
               {typeof navigator !== 'undefined' && 'clipboard' in navigator && (
                 <button
                   type="button"
@@ -367,9 +385,6 @@ const TEXT_BUTTON = 'min-h-11 text-sm font-bold text-accent-strong'
 const LINK = 'font-bold text-accent-strong'
 
 /** One box that reads as six: big, centred, evenly spaced digits with a rule under each. */
-const CODE_INPUT =
-  'min-h-14 w-full rounded-md border-[1.5px] border-border-strong bg-surface px-3.5 text-center font-mono text-3xl font-bold tracking-[0.6em] text-ink indent-[0.6em] aria-[invalid=true]:border-alert'
-
 const INPUT =
   'min-h-12 w-full rounded-md border-[1.5px] border-border-strong bg-surface px-3.5 text-base text-ink aria-[invalid=true]:border-alert'
 
