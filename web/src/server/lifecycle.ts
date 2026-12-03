@@ -33,7 +33,15 @@ export type Summary = {
   plan: string | null
   until: string | null
   newMatches: number
-  top: { title: string; company: string; score: number }[]
+  top: {
+    title: string
+    company: string
+    score: number
+    location?: string | null
+    salary?: string | null
+    postedAt?: string | null
+    reason?: string | null
+  }[]
 }
 
 export type Planned = { kind: Kind; key: string }

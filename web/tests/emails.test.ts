@@ -70,3 +70,40 @@ describe('emails', () => {
     await expect(sendQuietly(m, provider)).resolves.toBe(false)
   })
 })
+
+describe('digest email details', () => {
+  it('shows fit, location, pay, age, reason and a link per job', async () => {
+    const { digestEmail } = await import('../src/server/lifecycle-emails')
+    const mail = digestEmail({
+      to: 'a@b.c',
+      name: 'Ada Lovelace',
+      count: 5,
+      now: new Date('2026-11-19T06:00:00Z'),
+      top: [
+        {
+          title: 'Dev <b>',
+          company: 'Acme',
+          score: 91,
+          location: 'Nairobi',
+          salary: 'KES 300k',
+          postedAt: '2026-11-17T06:00:00Z',
+          reason: 'Flutter match',
+        },
+        { title: 'Bare', company: 'Zed' },
+      ],
+      appUrl: 'https://x.test',
+      unsubscribeUrl: 'https://x.test/u',
+    })
+    expect(mail.html).toContain('91% fit')
+    expect(mail.html).toContain('Nairobi')
+    expect(mail.html).toContain('KES 300k')
+    expect(mail.html).toContain('Posted 2 days ago')
+    expect(mail.html).toContain('Flutter match')
+    expect(mail.html).toContain('See all 5 jobs')
+    expect(mail.html).toContain('...and 3 more')
+    expect(mail.html).toContain('Dev &lt;b&gt;')
+    expect(mail.html).not.toContain('Dev <b>')
+    expect(mail.text).toContain('Dev <b> at Acme (91% fit, Nairobi')
+    expect(mail.text).toContain('- Bare at Zed')
+  })
+})

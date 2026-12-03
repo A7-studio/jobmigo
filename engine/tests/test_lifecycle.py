@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine import lifecycle
@@ -74,3 +75,21 @@ async def test_an_ended_pass_is_still_reported(database: Database) -> None:
     out = await lifecycle.summary(database, USER, now=NOW)
     assert out.plan == "week" and out.until == ended
     assert out.model_dump(by_alias=True)["newMatches"] == 0
+
+
+async def test_top_matches_carry_what_the_email_shows(database: Database) -> None:
+    await seed(database, ("A", 88, "new", timedelta(hours=2)))
+    async with AsyncSession(database.engine) as s, s.begin():
+        row = (await s.execute(select(DiscoveryMatch))).scalars().one()
+        row.location = "Nairobi"
+        row.salary = "KES 300k"
+        row.posted_at = NOW - timedelta(days=2)
+        row.reasons = ["Flutter and payments match", "Remote friendly"]
+    top = (
+        (await lifecycle.summary(database, USER, now=NOW))
+        .top[0]
+        .model_dump(by_alias=True)
+    )
+    assert top["location"] == "Nairobi" and top["salary"] == "KES 300k"
+    assert top["reason"] == "Flutter and payments match"
+    assert top["postedAt"] == NOW - timedelta(days=2)

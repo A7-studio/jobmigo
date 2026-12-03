@@ -12,11 +12,15 @@ export function esc(value: string): string {
 }
 
 const darkStyles =
-  '@media (prefers-color-scheme:dark){.jm-bg{background:#1A1A18!important}.jm-text{color:#F2F0EA!important}.jm-muted{color:#B8B5AC!important}.jm-box{background:#262522!important;border-color:#4A4944!important}}'
+  '@media (prefers-color-scheme:dark){.jm-bg{background:#14140F!important}.jm-card{background:#1E1D1A!important;border-color:#33322D!important}.jm-text{color:#F2F0EA!important}.jm-muted{color:#B8B5AC!important}.jm-box{background:#262522!important;border-color:#4A4944!important}}@media only screen and (max-width:600px){.jm-pad{padding:24px 20px!important}}'
+
+const FONT =
+  "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
 
 /**
  * `preheader` is the grey line an inbox shows after the subject. It is hidden in the
- * message itself.
+ * message itself. The layout is table based because Outlook and some phone apps ignore
+ * most modern CSS.
  */
 export function shell(
   body: string,
@@ -24,16 +28,24 @@ export function shell(
   preheader?: string,
 ): string {
   const hidden = preheader
-    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px">${esc(preheader)}</div>`
+    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;font-size:1px;line-height:1px">${esc(preheader)}&#8199;&#847;&zwnj;&nbsp;&#8199;&#847;&zwnj;&nbsp;&#8199;&#847;&zwnj;&nbsp;</div>`
     : ''
-  return `<!doctype html><html><head><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${darkStyles}</style></head><body class="jm-bg jm-text" style="margin:0;background:#FAF9F5;font-family:Arial,Helvetica,sans-serif;color:#1A1A18">${hidden}<div style="max-width:520px;margin:0 auto;padding:32px 20px"><p style="font-size:22px;font-weight:700;margin:0 0 20px">job<span style="color:#B04A27">migo</span></p>${body}<p class="jm-muted" style="font-size:12px;color:#5E5D59;margin-top:28px">${footer} Jobmigo, a product of A7Studio.</p></div></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><style>${darkStyles}</style></head><body class="jm-bg jm-text" style="margin:0;padding:0;background:#F3F1EA;font-family:${FONT};color:#1A1A18">${hidden}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="jm-bg" style="background:#F3F1EA"><tr><td align="center" style="padding:32px 16px"><table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px"><tr><td style="padding:0 4px 16px;font-size:24px;font-weight:800;letter-spacing:-0.5px;font-family:${FONT}">job<span style="color:#B04A27">migo</span></td></tr><tr><td class="jm-card" style="background:#FFFFFF;border:1px solid #E8E5DB;border-radius:16px;overflow:hidden"><div style="height:4px;background:#B04A27;line-height:4px;font-size:4px">&nbsp;</div><div class="jm-pad" style="padding:32px 32px 28px">${body}</div></td></tr><tr><td class="jm-muted" style="padding:20px 8px 0;font-size:12px;line-height:1.6;color:#6B6A64;text-align:center;font-family:${FONT}">${footer}<br>Jobmigo, a product of A7Studio.</td></tr></table></td></tr></table></body></html>`
 }
 
 export const p = (text: string) =>
-  `<p style="font-size:16px;line-height:1.6">${text}</p>`
+  `<p style="font-size:16px;line-height:1.6;margin:0 0 16px">${text}</p>`
+
+/** A large title at the top of the card. */
+export const heading = (text: string) =>
+  `<h1 style="font-size:24px;line-height:1.25;font-weight:800;letter-spacing:-0.4px;margin:0 0 16px">${text}</h1>`
+
+/** Small grey text for the less important lines. */
+export const note = (text: string) =>
+  `<p class="jm-muted" style="font-size:13px;line-height:1.6;color:#6B6A64;margin:16px 0 0">${text}</p>`
 
 export const button = (href: string, label: string) =>
-  `<p style="margin:24px 0"><a href="${esc(href)}" style="background:#B04A27;color:#ffffff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:12px;display:inline-block">${esc(label)}</a></p>`
+  `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 8px"><tr><td align="center" bgcolor="#B04A27" style="border-radius:12px"><a href="${esc(href)}" style="display:inline-block;background:#B04A27;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:12px;font-family:${FONT}">${esc(label)}</a></td></tr></table>`
 
 export function signInCodeEmail(input: {
   to: string
@@ -52,7 +64,7 @@ export function signInCodeEmail(input: {
   ]
     .filter((line, i, all) => line !== '' || all[i - 1] !== '')
     .join('\n')
-  const box = `<p class="jm-box" style="font-size:36px;font-weight:700;letter-spacing:8px;font-family:'Courier New',Courier,monospace;text-align:center;background:#FFFFFF;border:2px solid #E3E0D6;border-radius:12px;padding:20px 12px;margin:8px 0 20px;user-select:all;-webkit-user-select:all">${esc(input.code)}</p>`
+  const box = `<p class="jm-box" style="font-size:36px;font-weight:700;letter-spacing:8px;font-family:'Courier New',Courier,monospace;text-align:center;background:#FAF9F5;border:2px solid #E3E0D6;border-radius:12px;padding:20px 12px;margin:8px 0 20px;user-select:all;-webkit-user-select:all">${esc(input.code)}</p>`
   return {
     to: input.to,
     subject: `${input.code} is your Jobmigo sign-in code`,
