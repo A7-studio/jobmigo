@@ -1,10 +1,18 @@
-# Merging into `staging` deploys the staging server; merging into `main` deploys
-# production. Both run the tests on the merged commit first. The server does the
-# work: it pulls the branch and runs deploy/deploy.sh, which builds, waits for the
-# containers to be healthy and rolls back by itself if they are not.
+# The release pipeline.
 #
-# Manual run (Actions tab, "Run workflow"): pick a target and tick "rollback" to go
-# back to the previous good commit on that server.
+#   pull request -> CI (ci.yml)
+#   merge to staging -> CI -> build and scan images -> deploy STAGING -> smoke test
+#                       -> promote: staging is fast-forwarded into main
+#   push to main     -> CI -> (images already built for this commit) -> deploy PRODUCTION
+#                       -> smoke test
+#
+# Nothing reaches main unless the same commit passed every check, built, scanned clean,
+# deployed to staging, and passed the smoke test there. The server does the deploy work:
+# it pulls the images for that commit and runs deploy/deploy.sh, which backs up the
+# database, waits for the containers to be healthy and rolls back by itself if not.
+#
+# Manual run (Actions tab, "Run workflow"): pick a server and tick "rollback" to go
+# back to the previous good commit there.
 name: Deploy
 
 on:
@@ -30,25 +38,45 @@ jobs:
     if: github.event_name == 'push'
     uses: ./.github/workflows/ci.yml
 
+  build:
+    if: github.event_name == 'push'
+    needs: ci
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build.yml
+    with:
+      sha: ${{ github.sha }}
+
   deploy:
     name: Deploy to ${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
-    needs: ci
-    # Runs after passing tests, or straight away for a manual run; never after a failure.
-    if: ${{ !cancelled() && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    needs: [ci, build]
+    # Runs after passing tests and a clean build, or straight away for a manual run;
+    # never after a failure.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Secrets and variables live on the GitHub Environment of the same name.
     # Add "required reviewers" to `production` if you want an approval click.
-    environment: ${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
+    environment:
+      name: ${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
+      url: ${{ vars.SITE_URL }}
     # One deploy at a time per server; a second waits instead of racing the first.
     concurrency:
       group: deploy-${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
       cancel-in-progress: false
     env:
+      TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
       BRANCH: ${{ github.event_name == 'workflow_dispatch' && (inputs.target == 'production' && 'main' || 'staging') || github.ref_name }}
       ROLLBACK: ${{ github.event_name == 'workflow_dispatch' && inputs.rollback || false }}
-      SHA: ${{ github.sha }}
+      # Only a push deploys one exact, tested commit; a manual run deploys the branch tip.
+      SHA: ${{ github.event_name == 'push' && github.sha || '' }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          sparse-checkout: deploy/smoke.sh
+          sparse-checkout-cone-mode: false
+
       - name: Set up SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -67,6 +95,7 @@ jobs:
           APP_DIR: ${{ vars.APP_DIR }}
         run: |
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 \
             "$SSH_USER@$SSH_HOST" bash -s -- "$APP_DIR" "$BRANCH" "$SHA" "$ROLLBACK" <<'REMOTE'
           set -euo pipefail
           app_dir="$1"; branch="$2"; sha="$3"; rollback="$4"
@@ -75,16 +104,81 @@ jobs:
           git checkout --quiet "$branch"
           if [ "$rollback" = "true" ]; then
             ./deploy/deploy.sh --rollback
+          elif [ -n "$sha" ]; then
+            ./deploy/deploy.sh --sha "$sha"
           else
             ./deploy/deploy.sh
-            # The server must now be at (or past) the commit that was just tested.
-            git merge-base --is-ancestor "$sha" HEAD
           fi
           REMOTE
 
-      - name: Check the site answers
+      - name: Smoke test the site
         env:
           SITE_URL: ${{ vars.SITE_URL }}
         run: |
-          curl --fail --silent --show-error --retry 6 --retry-delay 5 --retry-all-errors \
-            "$SITE_URL/readyz"
+          if [ "$TARGET" = "staging" ]; then
+            ./deploy/smoke.sh "$SITE_URL" --expect-noindex
+          else
+            ./deploy/smoke.sh "$SITE_URL"
+          fi
+
+  # Staging passed everything: move main to the very same commit. A fast-forward keeps
+  # the commit id, so production runs the image that was already built and scanned.
+  # The push uses a GitHub App token because a push made with the default token does not
+  # start other workflows (so production would never deploy).
+  promote:
+    name: Promote staging to main
+    needs: deploy
+    if: ${{ github.event_name == 'push' && github.ref_name == 'staging' && needs.deploy.result == 'success' && vars.AUTO_PROMOTE != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: promote
+      cancel-in-progress: false
+    steps:
+      - name: Create the App token
+        id: app
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        with:
+          app-id: ${{ secrets.PROMOTE_APP_ID }}
+          private-key: ${{ secrets.PROMOTE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+      - name: Fast-forward main
+        run: |
+          set -euo pipefail
+          git fetch --quiet origin main staging
+          # A newer commit on staging will run its own pipeline; promoting this older
+          # one now would only push production back and forth.
+          if [ "$(git rev-parse origin/staging)" != "$GITHUB_SHA" ]; then
+            echo "staging has moved on; the newer commit will be promoted instead"
+            exit 0
+          fi
+          if git merge-base --is-ancestor origin/main "$GITHUB_SHA"; then
+            git push origin "$GITHUB_SHA:refs/heads/main"
+            echo "main is now at $GITHUB_SHA"
+          else
+            echo "::error::main has commits that staging does not. Merge main into staging, then try again."
+            exit 1
+          fi
+
+  # Optional: set the NOTIFY_WEBHOOK_URL secret (a Slack-style incoming webhook, also
+  # accepted by Discord with /slack appended) to be told when a release fails.
+  notify:
+    name: Tell me if it failed
+    needs: [ci, build, deploy, promote]
+    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send the message
+        env:
+          WEBHOOK: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REF: ${{ github.ref_name }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then echo "NOTIFY_WEBHOOK_URL is not set; no message sent"; exit 0; fi
+          curl -fsS -m 15 -X POST -H 'Content-Type: application/json' \
+            -d "{\"text\":\"Jobmigo release on ${REF} failed: ${RUN}\"}" "$WEBHOOK" >/dev/null

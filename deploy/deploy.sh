@@ -3,6 +3,10 @@
 #   deploy.sh              pull, build, restart, wait for healthy; roll back on failure
 #   deploy.sh --dry-run    print each command without running it
 #   deploy.sh --rollback   redeploy the commit that was good before the current one
+#   deploy.sh --sha SHA    deploy exactly that commit (the one CI tested), not the branch tip
+# With IMAGE_REGISTRY set in .env.production (for example ghcr.io/a7-studio/jobmigo) the
+# server pulls the images CI built for the commit instead of building them itself, so
+# staging and production run the same tested image.
 # Run from the repository checkout on the server. Needs deploy/.env.production.
 set -euo pipefail
 
@@ -15,13 +19,15 @@ compose=(docker compose --env-file "$env_file" -f "$here/docker-compose.prod.yml
 timeout="${DEPLOY_HEALTH_TIMEOUT:-120}"
 reload_attempts=15
 
-dry=false; rollback=false
-for arg in "$@"; do
-  case "$arg" in
+dry=false; rollback=false; sha=""
+while [ "$#" -gt 0 ]; do
+  case "$1" in
     --dry-run) dry=true ;;
     --rollback) rollback=true ;;
-    *) echo "deploy: unknown option: $arg" >&2; exit 2 ;;
+    --sha) shift; sha="${1:-}"; [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "deploy: --sha needs a full 40-character commit id" >&2; exit 2; } ;;
+    *) echo "deploy: unknown option: $1" >&2; exit 2 ;;
   esac
+  shift
 done
 
 log() { echo "deploy: $*"; }
@@ -44,6 +50,11 @@ engine_token="$(get_var ENGINE_TOKEN)"
 # The waitlist rate limit may trust Cloudflare's header only when direct requests are refused.
 if [ "$(get_var TRUST_PROXY_HEADERS)" = "true" ] && [ "$(get_var CLOUDFLARE_ONLY)" != "true" ]; then
   die "TRUST_PROXY_HEADERS=true requires CLOUDFLARE_ONLY=true"
+fi
+
+registry="$(get_var IMAGE_REGISTRY)"
+if [ -n "$registry" ] && ! [[ "$registry" =~ ^[a-z0-9.:/_-]+$ ]]; then
+  die "IMAGE_REGISTRY must be lowercase letters, digits and . : / _ - (for example ghcr.io/a7-studio/jobmigo)"
 fi
 
 if ! $dry && [ -n "$(git -C "$root" status --porcelain)" ]; then
@@ -88,9 +99,27 @@ reload_caddy() {
 }
 
 start_stack() {
-  run "${compose[@]}" up -d --build || return 1
+  if [ -n "$registry" ]; then
+    # The image tag is the commit id, so what runs is exactly what CI built and scanned.
+    local tag
+    tag="$(git -C "$root" rev-parse HEAD)"
+    export WEB_IMAGE="$registry-web:$tag" ENGINE_IMAGE="$registry-engine:$tag"
+    log "using images $WEB_IMAGE and $ENGINE_IMAGE"
+    run "${compose[@]}" pull web engine || return 1
+    run "${compose[@]}" up -d --no-build || return 1
+  else
+    run "${compose[@]}" up -d --build || return 1
+  fi
   reload_caddy || return 1
   wait_healthy
+}
+
+# A backup before anything changes, so a bad migration can be undone from a restore.
+# Production sets PRE_DEPLOY_BACKUP=true; a failed backup then stops the deploy.
+pre_deploy_backup() {
+  [ "$(get_var PRE_DEPLOY_BACKUP)" = "true" ] || return 0
+  log "backing up the database before deploying"
+  run "$here/backup.sh" || die "the pre-deploy backup failed; nothing was deployed"
 }
 
 before="$(git -C "$root" rev-parse HEAD)"
@@ -102,7 +131,13 @@ if $rollback; then
   run git -C "$root" reset --hard "$target"
 else
   log "current commit: $before"
-  run git -C "$root" pull --ff-only
+  pre_deploy_backup
+  if [ -n "$sha" ]; then
+    run git -C "$root" fetch --quiet origin
+    run git -C "$root" merge --ff-only "$sha"
+  else
+    run git -C "$root" pull --ff-only
+  fi
 fi
 
 current="$(git -C "$root" rev-parse HEAD)"
