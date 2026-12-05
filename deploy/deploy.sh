@@ -52,6 +52,19 @@ if [ "$(get_var TRUST_PROXY_HEADERS)" = "true" ] && [ "$(get_var CLOUDFLARE_ONLY
   die "TRUST_PROXY_HEADERS=true requires CLOUDFLARE_ONLY=true"
 fi
 
+# Real money only on production: staging (NOINDEX=true) must use a Paystack test key, and
+# production must not use one. An empty key is allowed (payments stay switched off).
+paystack_key="$(get_var PAYSTACK_SECRET_KEY)"
+if [ -n "$paystack_key" ]; then
+  [[ "$paystack_key" =~ ^sk_(test|live)_ ]] || die "PAYSTACK_SECRET_KEY must start with sk_test_ or sk_live_"
+  if [ "$(get_var NOINDEX)" = "true" ] && [[ "$paystack_key" == sk_live_* ]]; then
+    die "staging (NOINDEX=true) must use a Paystack test key (sk_test_...), not a live key"
+  fi
+  if [ "$(get_var NOINDEX)" != "true" ] && [[ "$paystack_key" == sk_test_* ]]; then
+    die "production needs the Paystack live key (sk_live_...); this one is a test key"
+  fi
+fi
+
 registry="$(get_var IMAGE_REGISTRY)"
 if [ -n "$registry" ] && ! [[ "$registry" =~ ^[a-z0-9.:/_-]+$ ]]; then
   die "IMAGE_REGISTRY must be lowercase letters, digits and . : / _ - (for example ghcr.io/a7-studio/jobmigo)"

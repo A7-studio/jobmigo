@@ -345,6 +345,11 @@ Pricing link there. Paying happens on Paystack's own page, then the person comes
 2. On the same page set the **Webhook URL** to `https://usejobmigo.com/api/billing/webhook`
    (and the staging address on the test side). The webhook turns the pass on even when
    someone closes the tab after paying. Requests without Paystack's signature are refused.
+   Paystack keeps **test** and **live** webhook settings apart, and the test side takes one
+   URL, so point it at staging. On your laptop the webhook never arrives (Paystack cannot
+   reach localhost); the pass still turns on from the return page after you pay.
+   `deploy.sh` refuses to run when staging (`NOINDEX=true`) holds an `sk_live_` key or
+   production holds an `sk_test_` key, so the two cannot be swapped by accident.
 3. Callback URL: leave it empty; each payment sends its own (`PUBLIC_URL` + `/billing/return`).
 4. Test with Paystack's test cards and test M-Pesa numbers on staging before going live
    (**verify** the current test numbers in Paystack's docs).
