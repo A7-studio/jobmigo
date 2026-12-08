@@ -115,7 +115,7 @@ export async function verifyPayment(
   }
 }
 
-/** Paystack signs each webhook with HMAC-SHA512 of the raw body, using the secret key. */
+/** The older `x-paystack-signature` header: HMAC-SHA512 of the raw body with the secret key. */
 export function signatureValid(
   rawBody: string,
   header: string | null,
@@ -128,4 +128,55 @@ export function signatureValid(
   const given = Buffer.from(header.trim().toLowerCase(), 'utf8')
   const wanted = Buffer.from(expected, 'utf8')
   return given.length === wanted.length && timingSafeEqual(given, wanted)
+}
+
+const SIGNATURE_TOLERANCE_SECONDS = 300
+
+/**
+ * The `Paystack-Signature` header (`t=<unix seconds>,v1=<key id>:<hex>`): HMAC-SHA512 of
+ * `t.body` with the webhook signing secret. Old and new secrets both sign while one is
+ * being replaced, so any matching `v1` counts; an old timestamp never does.
+ */
+function signedWithWebhookSecret(
+  rawBody: string,
+  header: string,
+  secret: string,
+  nowMs: number,
+): boolean {
+  const parts = header.split(',').map((part) => part.trim())
+  const t = parts.find((part) => part.startsWith('t='))?.slice(2) ?? ''
+  if (!/^\d+$/.test(t)) return false
+  if (Math.abs(nowMs / 1000 - Number(t)) > SIGNATURE_TOLERANCE_SECONDS) {
+    return false
+  }
+  const wanted = createHmac('sha512', secret)
+    .update(`${t}.`)
+    .update(rawBody)
+    .digest()
+  return parts.some((part) => {
+    const hex = /^v1=[^:]*:([0-9a-f]{128})$/.exec(part)?.[1]
+    return !!hex && timingSafeEqual(wanted, Buffer.from(hex, 'hex'))
+  })
+}
+
+/**
+ * Did Paystack send this webhook? A restricted key (`rk_`) signs nothing, so it relies on
+ * `PAYSTACK_WEBHOOK_SECRET` (`whsec_`); a full secret key also verifies the older header.
+ */
+export function webhookTrusted(
+  rawBody: string,
+  headers: Headers,
+  env: Env = process.env,
+  nowMs: number = Date.now(),
+): boolean {
+  const key = secretKey(env)
+  const secret = env.PAYSTACK_WEBHOOK_SECRET?.trim()
+  const signed = headers.get('paystack-signature')
+  if (secret && signed) {
+    if (signedWithWebhookSecret(rawBody, signed, secret, nowMs)) return true
+  }
+  return (
+    key.startsWith('sk_') &&
+    signatureValid(rawBody, headers.get('x-paystack-signature'), env)
+  )
 }

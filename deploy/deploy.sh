@@ -56,12 +56,15 @@ fi
 # production must not use one. An empty key is allowed (payments stay switched off).
 paystack_key="$(get_var PAYSTACK_SECRET_KEY)"
 if [ -n "$paystack_key" ]; then
-  [[ "$paystack_key" =~ ^sk_(test|live)_ ]] || die "PAYSTACK_SECRET_KEY must start with sk_test_ or sk_live_"
-  if [ "$(get_var NOINDEX)" = "true" ] && [[ "$paystack_key" == sk_live_* ]]; then
-    die "staging (NOINDEX=true) must use a Paystack test key (sk_test_...), not a live key"
+  [[ "$paystack_key" =~ ^(sk|rk)_(test|live)_ ]] || die "PAYSTACK_SECRET_KEY must start with sk_test_, sk_live_, rk_test_ or rk_live_"
+  if [[ "$paystack_key" == rk_* ]] && [[ "$(get_var PAYSTACK_WEBHOOK_SECRET)" != whsec_* ]]; then
+    die "a restricted Paystack key (rk_) cannot verify webhooks; also set PAYSTACK_WEBHOOK_SECRET=whsec_..."
   fi
-  if [ "$(get_var NOINDEX)" != "true" ] && [[ "$paystack_key" == sk_test_* ]]; then
-    die "production needs the Paystack live key (sk_live_...); this one is a test key"
+  if [ "$(get_var NOINDEX)" = "true" ] && [[ "$paystack_key" == ?k_live_* ]]; then
+    die "staging (NOINDEX=true) must use a Paystack test key (sk_test_ or rk_test_), not a live key"
+  fi
+  if [ "$(get_var NOINDEX)" != "true" ] && [[ "$paystack_key" == ?k_test_* ]]; then
+    die "production needs a Paystack live key (sk_live_ or rk_live_); this one is a test key"
   fi
 fi
 

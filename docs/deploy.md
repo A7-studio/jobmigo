@@ -350,6 +350,10 @@ Pricing link there. Paying happens on Paystack's own page, then the person comes
    reach localhost); the pass still turns on from the return page after you pay.
    `deploy.sh` refuses to run when staging (`NOINDEX=true`) holds an `sk_live_` key or
    production holds an `sk_test_` key, so the two cannot be swapped by accident.
+   A **restricted** key (`rk_test_...` / `rk_live_...`) also works. Give it **Transactions:
+   Write** only. It cannot verify webhooks, so also generate the **webhook signing secret**
+   under Developers, API configuration (test and live each have their own) and set it as
+   `PAYSTACK_WEBHOOK_SECRET=whsec_...`.
 3. Callback URL: leave it empty; each payment sends its own (`PUBLIC_URL` + `/billing/return`).
 4. Test with Paystack's test cards and test M-Pesa numbers on staging before going live
    (**verify** the current test numbers in Paystack's docs).

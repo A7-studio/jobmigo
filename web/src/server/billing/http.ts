@@ -13,7 +13,7 @@ import { requireUser } from '../identity'
 import type { AppUser } from '../identity'
 import { createOrder, dropOrder, fulfil, orderFor, ordersOf } from './orders'
 import type { Deps as OrderDeps } from './orders'
-import { initializePayment, secretKey, signatureValid } from './paystack'
+import { initializePayment, secretKey, webhookTrusted } from './paystack'
 import { usablePromo } from './promos'
 import { channelsFor, currencyOf, isSmaller, productById } from '#/lib/pricing'
 
@@ -199,8 +199,7 @@ export async function handleWebhook(
   try {
     const raw = await request.text()
     if (raw.length > MAX_BODY) return json({ code: 'too_large' }, 413)
-    const header = request.headers.get('x-paystack-signature')
-    if (!signatureValid(raw, header, deps.env)) {
+    if (!webhookTrusted(raw, request.headers, deps.env)) {
       return json({ code: 'bad_signature' }, 401)
     }
     let event: { event?: unknown; data?: { reference?: unknown } }

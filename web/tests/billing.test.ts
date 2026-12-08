@@ -10,7 +10,7 @@ import {
   handleWebhook,
 } from '#/server/billing/http'
 import { createOrder, fulfil } from '#/server/billing/orders'
-import { signatureValid } from '#/server/billing/paystack'
+import { signatureValid, webhookTrusted } from '#/server/billing/paystack'
 import { productById } from '#/lib/pricing'
 import type { EmailMessage } from '#/server/mail'
 import { closeDb, resetData } from './helpers'
@@ -67,6 +67,47 @@ describe('webhook signature', () => {
     expect(signatureValid(raw, sign(raw + ' '), env)).toBe(false)
     expect(signatureValid(raw, null, env)).toBe(false)
     expect(signatureValid(raw, 'abc', env)).toBe(false)
+  })
+})
+
+describe('webhook signing secret', () => {
+  const raw = '{"event":"charge.success"}'
+  const now = 1_760_270_400_000
+  const whsec = 'whsec_unit_secret'
+  const restricted = {
+    PAYSTACK_SECRET_KEY: 'rk_test_unit_key',
+    PAYSTACK_WEBHOOK_SECRET: whsec,
+  }
+  const header = (secret = whsec, t = now / 1000) => ({
+    'paystack-signature': `t=${t},v1=whk_1:${createHmac('sha512', secret)
+      .update(`${t}.${raw}`)
+      .digest('hex')}`,
+  })
+  const trusted = (
+    headers: Record<string, string>,
+    settings: Record<string, string> = restricted,
+    body = raw,
+  ) => webhookTrusted(body, new Headers(headers), settings, now)
+
+  it('trusts Paystack-Signature made with the signing secret', () => {
+    expect(trusted(header())).toBe(true)
+  })
+
+  it('refuses a wrong secret, a changed body or an old timestamp', () => {
+    expect(trusted(header('whsec_other'))).toBe(false)
+    expect(trusted(header(), restricted, raw + ' ')).toBe(false)
+    expect(trusted(header(whsec, now / 1000 - 301))).toBe(false)
+  })
+
+  it('never trusts the old header signed with a restricted key', () => {
+    const forged = createHmac('sha512', 'rk_test_unit_key')
+      .update(raw)
+      .digest('hex')
+    expect(trusted({ 'x-paystack-signature': forged })).toBe(false)
+  })
+
+  it('still trusts the old header with a full secret key', () => {
+    expect(trusted({ 'x-paystack-signature': sign(raw) }, env)).toBe(true)
   })
 })
 
