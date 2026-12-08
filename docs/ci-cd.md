@@ -117,8 +117,8 @@ Application secrets (Paystack, model keys, Resend) are not in GitHub. They stay 
 
 ### 5. Oracle: the servers
 
-Create two Arm VMs (VM.Standard.A1.Flex; for example staging 1 OCPU / 6 GB, production
-2 OCPU / 12 GB; Ubuntu 24.04; add your SSH public key). Then, in the console for the
+Create two Arm VMs (VM.Standard.A1.Flex; 1 OCPU / 6 GB each, which is all that is free: 2 OCPU
+and 12 GB in total; Ubuntu 24.04; add your SSH public key). Then, in the console for the
 virtual network's Security List, add ingress rules for TCP **80** and **443** from
 `0.0.0.0/0`. Port 22 must stay reachable from GitHub's runners (they use changing
 addresses), so key-only login on 22 is what protects it.

@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+# Saved job-board pages used as test fixtures carried that site's own public keys.
+# They are redacted now; this covers the earlier commits that still hold them.
+[[allowlists]]
+description = "Captured web pages used as test fixtures"
+paths = ['''^extension/tests/fixtures/.*\.html$''']
