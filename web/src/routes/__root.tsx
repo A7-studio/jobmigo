@@ -7,6 +7,7 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { BrowserAlerts } from '#/components/BrowserAlerts'
 import { InviteRef } from '#/components/InviteRef'
+import { PlanGate } from '#/components/PlanGate'
 import { THEME_SCRIPT } from '#/lib/theme'
 import { NavProgress } from '#/components/RouteStatus'
 import appCss from '../styles.css?url'
@@ -59,6 +60,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         {children}
         <BrowserAlerts />
         <InviteRef />
+        <PlanGate />
         <Scripts />
       </body>
     </html>

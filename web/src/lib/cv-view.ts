@@ -1,4 +1,4 @@
-import { QUOTA_TITLE } from './quota'
+import { PLAN_TITLE, QUOTA_TITLE } from './quota'
 /** Pure rules for the CV screen: what a file may be, and what each state says. */
 
 export const MAX_CV_BYTES = 5 * 1024 * 1024
@@ -131,6 +131,13 @@ export function copyFor(code: string): Copy {
         title: 'The AI service is not set up yet',
         body: 'Your CV is safe. We cannot read it until that is done, so please check back later.',
         ...UPLOAD_ANOTHER,
+      }
+    case 'plan_required':
+      return {
+        title: PLAN_TITLE,
+        body: 'Your current plan does not include this. Nothing was changed.',
+        retry: false,
+        another: false,
       }
     case 'quota_reached':
       return {

@@ -7,7 +7,7 @@ import type {
   Importance,
   RequirementStatus,
 } from './jobs-api'
-import { QUOTA_TITLE } from './quota'
+import { PLAN_TITLE, QUOTA_TITLE } from './quota'
 
 const STATUS_WORDS: Record<RequirementStatus, string> = {
   met: 'Evidence found',
@@ -216,6 +216,12 @@ export function fitCopy(code: string): Copy {
       return {
         title: 'The fit check is not switched on',
         body: 'No model is set up on this machine yet. Nothing was saved.',
+        action: 'none',
+      }
+    case 'plan_required':
+      return {
+        title: PLAN_TITLE,
+        body: 'Your current plan does not include this. Nothing was changed.',
         action: 'none',
       }
     case 'quota_reached':

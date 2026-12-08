@@ -26,6 +26,7 @@ import {
   validateFile,
 } from '#/lib/cv-view'
 import type { Copy, CvRow } from '#/lib/cv-view'
+import { showPlanGate } from '#/lib/plan-gate'
 
 export const Route = createFileRoute('/_app/onboarding')({
   head: () => ({ meta: [{ title: 'Upload your CV | Jobmigo' }] }),
@@ -114,6 +115,7 @@ function Onboarding() {
 
   // A problem is shown calmly; an ended session goes back to sign-in instead.
   function fail(code: string) {
+    showPlanGate(code)
     if (code === 'unauthorized') void navigate({ to: '/sign-in' })
     else setProblem(copyFor(code))
   }

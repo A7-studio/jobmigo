@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Migo } from '#/components/Migo'
-import { QUOTA_TITLE } from '#/lib/quota'
+import { PLAN_TITLE, QUOTA_TITLE } from '#/lib/quota'
 
 const ICON = {
   fill: 'none',
@@ -77,6 +77,7 @@ export function Problem({
   body: string
   children?: ReactNode
 }) {
+  const toPasses = title === QUOTA_TITLE || title === PLAN_TITLE
   return (
     <div
       role="alert"
@@ -84,9 +85,9 @@ export function Problem({
     >
       <h2 className="font-display text-[17px] font-bold text-ink">{title}</h2>
       <p className="text-[13px] leading-relaxed text-muted">{body}</p>
-      {(children || title === QUOTA_TITLE) && (
+      {(children || toPasses) && (
         <div className="flex flex-wrap gap-2.5 pt-1">
-          {title === QUOTA_TITLE ? (
+          {toPasses ? (
             <Link to="/billing" className={BTN_PRIMARY}>
               See the passes
             </Link>

@@ -1,10 +1,17 @@
 import { createRouter as createTanStackRouter } from '@tanstack/react-router'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+  MutationCache,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query'
 import { routeTree } from './routeTree.gen'
 import { NotFound } from './components/RouteStatus'
+import { showPlanGate } from './lib/plan-gate'
 
 export function getRouter() {
   const queryClient = new QueryClient({
+    // Any action a plan refuses opens the plan dialog, whatever screen it is on.
+    mutationCache: new MutationCache({ onError: showPlanGate }),
     defaultOptions: { queries: { staleTime: 30_000, retry: 1 } },
   })
 

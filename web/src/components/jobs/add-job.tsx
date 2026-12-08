@@ -20,6 +20,7 @@ import {
 import type { AddField, AddForm } from '#/lib/jobs-view'
 import { OPPORTUNITY_KINDS, kindLabel } from '#/lib/opportunity'
 import type { OpportunityKind } from '#/lib/opportunity'
+import { showPlanGate } from '#/lib/plan-gate'
 
 const FIELD =
   'w-full rounded-xl border border-border-strong bg-surface px-3 text-sm font-normal text-ink'
@@ -89,6 +90,7 @@ export function AddJob({
     setReading(false)
     if (!result.ok) {
       if (result.code === 'unauthorized') return onUnauthorized()
+      showPlanGate(result.code)
       setFailure({ code: result.code })
       return
     }
@@ -138,6 +140,7 @@ export function AddJob({
     setSaving(false)
     if (!result.ok) {
       if (result.code === 'unauthorized') return onUnauthorized()
+      showPlanGate(result.code)
       setFailure({ code: result.code })
       return
     }

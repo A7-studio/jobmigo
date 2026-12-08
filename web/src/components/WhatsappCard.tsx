@@ -15,6 +15,7 @@ import {
 } from '#/lib/whatsapp-api'
 import type { WhatsappState } from '#/lib/whatsapp-api'
 import type { Result } from '#/lib/profile-api'
+import { showPlanGate } from '#/lib/plan-gate'
 
 const INPUT =
   'min-h-11 w-full rounded-md border-[1.5px] border-border-strong bg-surface px-3 text-[15px] text-ink'
@@ -51,6 +52,7 @@ export function WhatsappCard() {
     const result = await run()
     setBusy(null)
     if (!result.ok) {
+      showPlanGate(result.code)
       setProblem(whatsappProblem(result.code))
       return false
     }

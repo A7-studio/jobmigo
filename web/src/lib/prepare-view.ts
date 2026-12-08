@@ -1,7 +1,7 @@
 /** Pure rules for getting a job ready: the steps the person watches, and what to say. */
 
 import type { Preparation, PreparationItem } from './prepare-api'
-import { QUOTA_TITLE } from './quota'
+import { PLAN_TITLE, QUOTA_TITLE } from './quota'
 
 export type LoaderStep = { label: string; state: 'done' | 'active' | 'todo' }
 
@@ -71,6 +71,12 @@ export function prepareCopy(code: string | null): Copy {
         title: 'A few are already being prepared',
         body: 'Wait for the jobs you started to finish getting ready, then try this one.',
         action: 'retry',
+      }
+    case 'plan_required':
+      return {
+        title: PLAN_TITLE,
+        body: 'Your current plan does not include this. Nothing was changed.',
+        action: 'none',
       }
     case 'quota_reached':
       return {
