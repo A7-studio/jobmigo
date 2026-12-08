@@ -25,7 +25,7 @@ jobs:
     runs-on: ${{ vars.BUILD_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 45
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         image: [web, engine]
     env:
@@ -72,6 +72,8 @@ jobs:
           tags: ${{ steps.name.outputs.ref }}:${{ inputs.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          # Always re-run the final stage, so a cached layer cannot hold back new OS fixes.
+          no-cache-filters: runtime
           provenance: mode=max
           sbom: true
           labels: |

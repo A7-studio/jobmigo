@@ -10,7 +10,11 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 RUN uv sync --frozen --no-dev
 
-FROM python:3.13-slim
+FROM python:3.13-slim AS runtime
+# Take the security fixes Debian released since the base image was built, and drop pip:
+# nothing uses it at runtime and it carries old copies of some libraries.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && python -m pip uninstall -y pip
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app
 RUN useradd --system --uid 10001 --no-create-home engine

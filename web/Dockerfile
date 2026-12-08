@@ -12,7 +12,13 @@ RUN mkdir /migrate && cd /migrate && npm init -y >/dev/null \
     "drizzle-orm@$(node -p "require('/app/node_modules/drizzle-orm/package.json').version")" \
     "pg@$(node -p "require('/app/node_modules/pg/package.json').version")"
 
-FROM node:22-slim
+FROM node:22-slim AS runtime
+# Take the security fixes Debian released since the base image was built, and drop npm
+# and yarn: the server runs on plain node and their bundled libraries age quickly.
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn* \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=build /app/.output ./.output
