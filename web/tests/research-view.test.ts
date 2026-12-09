@@ -37,6 +37,7 @@ const message = (over: Partial<Message>): Message => ({
   edited: false,
   status: 'draft',
   sentAt: null,
+  repliedAt: null,
   createdAt: '',
   ...over,
 })

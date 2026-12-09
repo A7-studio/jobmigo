@@ -36,6 +36,9 @@ from engine.jobs.models import (
 from engine.models import Job
 from engine.profile.service import _validated, invalid
 
+# Outcomes that can only follow an answer from the company.
+REPLY_OUTCOMES = ("interview", "offer", "rejected")
+
 
 def _id(value: str) -> uuid.UUID:
     try:
@@ -171,6 +174,17 @@ async def set_status(
             changed = True
         if "outcome" in sent and job.outcome != parsed.outcome:
             job.outcome = parsed.outcome
+            changed = True
+        # An interview, offer or rejection means someone answered; an explicit
+        # `replied` in the same change wins.
+        replied = parsed.replied
+        if replied is None and parsed.outcome in REPLY_OUTCOMES and "outcome" in sent:
+            replied = True
+        if replied is True and job.replied_at is None:
+            job.replied_at = func.now()
+            changed = True
+        elif replied is False and job.replied_at is not None:
+            job.replied_at = None
             changed = True
         if "follow_up_on" in sent and job.follow_up_on != parsed.follow_up_on:
             job.follow_up_on = parsed.follow_up_on

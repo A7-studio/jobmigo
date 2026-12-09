@@ -153,7 +153,7 @@ _Text = Annotated[
 
 
 class OutreachPatch(BaseModel):
-    """Only what is sent changes: the wording, the subject, or whether it was sent."""
+    """Only what is sent changes: the wording, subject, sent state or a reply."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -162,8 +162,9 @@ class OutreachPatch(BaseModel):
     )
     subject: Annotated[_Text, StringConstraints(max_length=240)] | None = None
     status: Literal["draft", "sent"] | None = None
+    replied: bool | None = None
 
-    @field_validator("body", "status")
+    @field_validator("body", "status", "replied")
     @classmethod
     def _not_null(cls, value: object) -> object:
         if value is None:
@@ -192,6 +193,7 @@ class OutreachOut(BaseModel):
     edited: bool
     status: str
     sent_at: datetime | None = Field(serialization_alias="sentAt")
+    replied_at: datetime | None = Field(serialization_alias="repliedAt")
     created_at: datetime = Field(serialization_alias="createdAt")
 
 
@@ -210,6 +212,7 @@ def outreach_out(row: Outreach) -> OutreachOut:
         edited=row.edited,
         status=row.status,
         sent_at=row.sent_at,
+        replied_at=row.replied_at,
         created_at=row.created_at,
     )
 

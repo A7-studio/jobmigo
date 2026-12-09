@@ -378,6 +378,8 @@ class Job(Base):
     outcome: Mapped[str | None] = mapped_column(Text)
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     follow_up_on: Mapped[date | None] = mapped_column(Date)
+    # When someone at the company answered; set by the person or by an outcome.
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str] = mapped_column(Text, server_default=text("''"))
     stage_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -850,6 +852,9 @@ class Outreach(Base):
             "channel in ('email', 'linkedin', 'other')", name="ck_outreach_channel"
         ),
         CheckConstraint("status in ('draft', 'sent')", name="ck_outreach_status"),
+        CheckConstraint(
+            "replied_at is null or status = 'sent'", name="ck_outreach_replied_sent"
+        ),
         Index("outreach_user_job_idx", "user_id", "job_id"),
     )
 
@@ -874,6 +879,7 @@ class Outreach(Base):
     edited: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     status: Mapped[str] = mapped_column(Text, server_default=text("'draft'"))
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -175,3 +175,25 @@ async def test_the_database_refuses_a_stage_or_outcome_it_does_not_know(
                 await connection.execute(statement)
     finally:
         await connection.close()
+
+
+async def test_a_reply_is_marked_by_hand_or_by_an_outcome(app: FastAPI) -> None:
+    async with http(app) as client:
+        job = await add(client)
+        assert job["repliedAt"] is None
+        marked = (await patch(client, job, {"replied": True})).json()
+        assert marked["repliedAt"]
+        again = (await patch(client, job, {"replied": True})).json()
+        assert again["repliedAt"] == marked["repliedAt"]  # never restamped
+        assert (await patch(client, job, {"replied": False})).json()[
+            "repliedAt"
+        ] is None
+        silent = (await patch(client, job, {"outcome": "no_response"})).json()
+        assert silent["repliedAt"] is None
+        interview = (await patch(client, job, {"outcome": "interview"})).json()
+        assert interview["repliedAt"]
+        cleared = (await patch(client, job, {"replied": False})).json()
+        assert cleared["repliedAt"] is None and cleared["outcome"] == "interview"
+        # Saying so in the same change wins over the outcome.
+        quiet = await patch(client, job, {"outcome": "offer", "replied": False})
+        assert quiet.json()["repliedAt"] is None

@@ -5,6 +5,7 @@ import {
   daysUntil,
   followUpNote,
   outcomeLabel,
+  replyCounts,
   stageLabel,
   trackingCopy,
 } from '#/lib/tracking-view'
@@ -115,5 +116,36 @@ describe('countByStage', () => {
       offer: 0,
       closed: 0,
     })
+  })
+})
+
+describe('replies', () => {
+  const job = (over: Partial<Job>) => ({
+    appliedAt: '2026-12-01T00:00:00Z',
+    repliedAt: null,
+    outcome: null,
+    stage: 'applied' as const,
+    ...over,
+  })
+
+  it('counts applications, replies and interviews', () => {
+    expect(replyCounts([job({ appliedAt: null })])).toBeNull()
+    expect(
+      replyCounts([
+        job({}),
+        job({ repliedAt: '2026-12-02T00:00:00Z', stage: 'interviewing' }),
+        job({}),
+        job({ appliedAt: null }),
+      ]),
+    ).toBe('3 applied · 1 replied (33%) · 1 interview')
+  })
+
+  it('stops chasing an application that was answered', () => {
+    const today = new Date('2026-12-09T09:00:00')
+    const due = { followUpOn: '2026-12-01', repliedAt: '2026-12-02T00:00:00Z' }
+    expect(followUpNote({ ...due, stage: 'applied' }, today)).toBeNull()
+    expect(
+      followUpNote({ ...due, stage: 'interviewing' }, today),
+    ).not.toBeNull()
   })
 })

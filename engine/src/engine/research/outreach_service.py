@@ -156,6 +156,17 @@ async def update(
         ):
             row.status = parsed.status
             row.sent_at = func.now() if parsed.status == "sent" else None
+            if parsed.status == "draft":
+                row.replied_at = None
+        if "replied" in sent:
+            if parsed.replied and row.status != "sent":
+                raise ApiError(
+                    422, "not_sent", "Only a message you have sent can get a reply."
+                )
+            if not parsed.replied:
+                row.replied_at = None
+            elif row.replied_at is None:
+                row.replied_at = func.now()
         await session.commit()
         await session.refresh(row)
         return outreach_out(row)

@@ -30,6 +30,8 @@ export type Job = {
   appliedAt: string | null
   /** A calendar day, YYYY-MM-DD. */
   followUpOn: string | null
+  /** When someone at the company answered. */
+  repliedAt: string | null
   notes: string
   stageChangedAt: string
   flag: 'ok' | 'review'
@@ -103,6 +105,7 @@ export type TrackingChange = {
   stage?: Stage
   outcome?: Outcome | null
   followUpOn?: string | null
+  replied?: boolean
   notes?: string | null
 }
 

@@ -57,6 +57,7 @@ export function buildQueue(
       } else if (
         job.followUpOn === null &&
         job.outcome === null &&
+        !job.repliedAt &&
         days >= NUDGE_AFTER_DAYS
       ) {
         items.push({

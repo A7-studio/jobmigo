@@ -7,7 +7,12 @@ import { JobRow } from '#/components/jobs/job-row'
 import type { RowActions } from '#/components/jobs/job-row'
 import { deleteJob, listJobs, setJobStatus } from '#/lib/jobs-api'
 import type { Job, JobStatus, Stage } from '#/lib/jobs-api'
-import { STAGES, countByStage, stageLabel } from '#/lib/tracking-view'
+import {
+  STAGES,
+  countByStage,
+  replyCounts,
+  stageLabel,
+} from '#/lib/tracking-view'
 import type { Result } from '#/lib/profile-api'
 import { jobsCopy } from '#/lib/jobs-view'
 
@@ -63,6 +68,7 @@ function JobsPage() {
   // After a failed read show the error and no rows: stale rows must not be acted on.
   const jobs = query.isError ? undefined : query.data
   const counts = countByStage(jobs ?? [])
+  const replies = view === 'saved' ? replyCounts(jobs ?? []) : null
   // Stages only filter the saved list; a dismissed job is never in a stage view.
   const shown =
     view === 'saved' && stage !== 'all'
@@ -235,6 +241,8 @@ function JobsPage() {
           )}
         </section>
       )}
+
+      {replies ? <p className="text-sm text-muted">{replies}</p> : null}
 
       {jobs && jobs.length > 0 && view === 'saved' && (
         <div

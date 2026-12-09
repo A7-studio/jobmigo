@@ -203,6 +203,19 @@ export function TrackStep({ job }: { job: JobFull }) {
         </select>
       </label>
 
+      {!beforeApplied || job.repliedAt ? (
+        <label className="flex min-h-11 items-center gap-2 text-sm font-bold text-ink">
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={job.repliedAt !== null}
+            disabled={save.isPending}
+            onChange={(event) => save.mutate({ replied: event.target.checked })}
+          />
+          They replied
+        </label>
+      ) : null}
+
       <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
         Notes
         <textarea

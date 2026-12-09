@@ -263,6 +263,9 @@ export function JobPeople({ jobId }: { jobId: string }) {
                     change: { status: sent ? 'sent' : 'draft' },
                   })
                 }
+                onReplied={(replied) =>
+                  edit.mutate({ id: m.id, change: { replied } })
+                }
                 onDiscard={() => discard.mutate(m.id)}
                 onCopied={() =>
                   notify({
@@ -587,6 +590,7 @@ function MessageCard({
   busy,
   onSave,
   onSent,
+  onReplied,
   onDiscard,
   onCopied,
 }: {
@@ -595,6 +599,7 @@ function MessageCard({
   busy: boolean
   onSave: (body: string, subject: string) => void
   onSent: (sent: boolean) => void
+  onReplied: (replied: boolean) => void
   onDiscard: () => void
   onCopied: () => void
 }) {
@@ -714,6 +719,23 @@ function MessageCard({
           </p>
         </>
       )}
+      {sent ? (
+        <div className="flex flex-wrap items-center gap-3">
+          {message.repliedAt ? (
+            <p className="text-sm font-bold text-ink">
+              Replied {new Date(message.repliedAt).toLocaleDateString()}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            className="inline-flex min-h-11 items-center text-sm font-bold text-accent-soft-ink underline"
+            disabled={busy}
+            onClick={() => onReplied(!message.repliedAt)}
+          >
+            {message.repliedAt ? 'Undo reply' : 'Got a reply'}
+          </button>
+        </div>
+      ) : null}
       {needs.length > 0 ? (
         <ul className="rounded-lg bg-warn-bg px-3 py-2 text-xs text-warn-ink">
           {needs.map((n) => (

@@ -247,3 +247,25 @@ def test_a_null_subject_is_accepted() -> None:
     except ValueError:
         return
     raise AssertionError("a very long subject should be refused")
+
+
+async def test_only_a_sent_message_can_get_a_reply(app: FastAPI, db_url: str) -> None:
+    await confirm_profile(db_url)
+    async with http(app) as client:
+        jid, cid = await setup(client)
+        out = await write(app, jid, cid, Writer())
+        base = f"/internal/jobs/{jid}/outreach/{out.id}"
+
+        async def change(body: dict[str, Any]) -> Any:
+            return await client.patch(base, headers=auth(USER_A), json=body)
+
+        draft = await change({"replied": True})
+        assert draft.status_code == 422 and draft.json()["code"] == "not_sent"
+        await change({"status": "sent"})
+        marked = (await change({"replied": True})).json()
+        assert marked["repliedAt"]
+        assert (await change({"replied": False})).json()["repliedAt"] is None
+        await change({"replied": True})
+        back = (await change({"status": "draft"})).json()
+        assert back["repliedAt"] is None
+        assert (await change({"replied": None})).status_code == 422

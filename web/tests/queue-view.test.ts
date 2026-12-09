@@ -17,6 +17,7 @@ const job = (over: Partial<Job> = {}): Job => ({
   outcome: null,
   appliedAt: null,
   followUpOn: null,
+  repliedAt: null,
   notes: '',
   stageChangedAt: '2026-11-10T00:00:00Z',
   flag: 'ok',
@@ -128,5 +129,14 @@ describe('queue view', () => {
       NOW,
     )
     expect(none).toEqual([])
+  })
+})
+
+describe('after a reply', () => {
+  it('does not ask for news about an application that was answered', () => {
+    const waiting = job({ stage: 'applied', appliedAt: '2026-10-01T00:00:00Z' })
+    expect(buildQueue([waiting], [], NOW)).toHaveLength(1)
+    const answered = { ...waiting, repliedAt: '2026-11-01T00:00:00Z' }
+    expect(buildQueue([answered], [], NOW)).toHaveLength(0)
   })
 })

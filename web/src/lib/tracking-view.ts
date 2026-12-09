@@ -74,15 +74,17 @@ export type FollowUp = { text: string; due: boolean }
 
 /**
  * What to say about a follow-up day. Once a job is closed, or has an offer, there is
- * nothing left to follow up, so nothing is said.
+ * nothing left to follow up, so nothing is said. Nor while the stage is still Applied
+ * and they have replied: that day was set to chase an answer.
  */
 export function followUpNote(
-  job: Pick<Job, 'followUpOn' | 'stage'>,
+  job: Pick<Job, 'followUpOn' | 'stage'> & { repliedAt?: string | null },
   today: Date = new Date(),
 ): FollowUp | null {
   if (!job.followUpOn || job.stage === 'closed' || job.stage === 'offer') {
     return null
   }
+  if (job.stage === 'applied' && job.repliedAt) return null
   const days = daysUntil(job.followUpOn, today)
   if (days === null) return null
   if (days < 0) {
@@ -202,4 +204,22 @@ export function weekSummary(
     )
   }
   return parts.length === 0 ? null : `This week: ${parts.join(', ')}.`
+}
+
+/** "3 applied · 1 replied (33%) · 1 interview", or null before any application. */
+export function replyCounts(
+  jobs: readonly Pick<Job, 'appliedAt' | 'repliedAt' | 'outcome' | 'stage'>[],
+): string | null {
+  const applied = jobs.filter((job) => job.appliedAt !== null)
+  if (applied.length === 0) return null
+  const replied = applied.filter((job) => job.repliedAt !== null).length
+  const interviews = applied.filter(
+    (job) =>
+      job.stage === 'interviewing' ||
+      job.stage === 'offer' ||
+      job.outcome === 'interview' ||
+      job.outcome === 'offer',
+  ).length
+  const share = Math.round((replied / applied.length) * 100)
+  return `${applied.length} applied · ${replied} replied (${share}%) · ${interviews} ${interviews === 1 ? 'interview' : 'interviews'}`
 }

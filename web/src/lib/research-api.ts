@@ -39,6 +39,7 @@ export type Message = {
   edited: boolean
   status: 'draft' | 'sent'
   sentAt: string | null
+  repliedAt: string | null
   createdAt: string
 }
 
@@ -153,7 +154,12 @@ export const draftMessage = (
 export const changeMessage = (
   jobId: string,
   messageId: string,
-  change: { body?: string; subject?: string; status?: 'draft' | 'sent' },
+  change: {
+    body?: string
+    subject?: string
+    status?: 'draft' | 'sent'
+    replied?: boolean
+  },
   deps: Deps = {},
 ) =>
   call<Message>(

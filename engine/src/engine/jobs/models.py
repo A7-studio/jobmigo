@@ -86,6 +86,8 @@ class JobPatch(BaseModel):
     stage: Stage | None = None
     outcome: Outcome | None = None
     follow_up_on: date | None = Field(default=None, alias="followUpOn")
+    # Whether someone answered. An interview, offer or rejection outcome sets it too.
+    replied: bool | None = None
     notes: (
         Annotated[str, BeforeValidator(_notes), Field(max_length=MAX_NOTES)] | None
     ) = None
@@ -117,6 +119,7 @@ class JobOut(BaseModel):
     outcome: str | None
     applied_at: datetime | None = Field(serialization_alias="appliedAt")
     follow_up_on: date | None = Field(serialization_alias="followUpOn")
+    replied_at: datetime | None = Field(serialization_alias="repliedAt")
     notes: str
     stage_changed_at: datetime = Field(serialization_alias="stageChangedAt")
     flag: str
@@ -141,6 +144,7 @@ def summary(job: Job) -> JobOut:
         outcome=job.outcome,
         applied_at=job.applied_at,
         follow_up_on=job.follow_up_on,
+        replied_at=job.replied_at,
         notes=job.notes,
         stage_changed_at=job.stage_changed_at,
         flag=job.flag,
