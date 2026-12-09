@@ -2,6 +2,7 @@
 
 import pytest
 
+from engine.jobs import fx
 from engine.jobs.eval_band import (
     Judged,
     Pay,
@@ -138,7 +139,8 @@ def test_a_lone_minimum_is_never_below() -> None:
         (None, 1000, "USD"),
         (pay(1500, 2500), None, "USD"),
         (pay(1500, 2500), 1000, None),
-        (pay(1500, 2500, currency="EUR"), 1000, "USD"),
+        (pay(1500, 2500, currency="NGN"), 1000, "USD"),
+        (pay(1500, 2500), 1000, "XYZ"),
         (pay(1500, 2500, currency=None), 1000, "USD"),
         (pay(1500, 2500, period=None), 1000, "USD"),
         (pay(15, 25, period="hour"), 1000, "USD"),
@@ -151,6 +153,38 @@ def test_anything_that_cannot_be_compared_is_unknown(
     result = salary_check(posting, floor, currency)
     assert result["status"] == "unknown"
     assert result["postingMonthly"] is None
+
+
+def test_another_currency_is_converted_into_the_floors() -> None:
+    usd = fx.UNITS_PER_USD
+    result = salary_check(pay(None, 4000), 150_000, "KES")
+    assert result["status"] == "meets"
+    assert result["postingMonthly"] == round(4000 * usd["KES"])
+    assert result["converted"] is True
+    assert result["postingCurrency"] == "USD"
+    assert result["postingOriginalMonthly"] == 4000
+    assert result["ratesAsOf"] == fx.RATES_AS_OF
+
+    assert salary_check(pay(500, 1000), 150_000, "KES")["status"] == "below"
+    # A yearly posting is made monthly first, then converted.
+    yearly = salary_check(pay(None, 60_000, "EUR", "year"), 3000, "USD")
+    assert yearly["postingOriginalMonthly"] == 5000
+    assert yearly["postingMonthly"] == round(5000 / usd["EUR"])
+    assert yearly["status"] == "meets"
+
+
+def test_a_same_currency_result_is_not_marked_converted() -> None:
+    result = salary_check(pay(1500, 2500, currency="kes"), 1000, "KES")
+    assert result["converted"] is False
+    assert result["postingCurrency"] is None
+    assert result["ratesAsOf"] is None
+
+
+def test_convert_needs_both_currencies_in_the_table() -> None:
+    assert fx.convert(100, "USD", "USD") == 100
+    assert fx.convert(100, "usd", "kes") == round(100 * fx.UNITS_PER_USD["KES"])
+    assert fx.convert(100, "NGN", "KES") is None
+    assert fx.convert(100, "KES", "NGN") is None
 
 
 def test_the_currency_is_compared_ignoring_case() -> None:

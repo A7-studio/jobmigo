@@ -33,6 +33,20 @@ export type CheckRow = {
 const money = (amount: number, currency: string | null) =>
   `${Math.round(amount).toLocaleString('en-US')}${currency ? ` ${currency}` : ''}`
 
+/** A closing sentence when the posting's pay was converted from another currency. */
+function conversionNote(salary: EvaluationChecks['salary']): string {
+  if (
+    salary.converted !== true ||
+    !salary.postingCurrency ||
+    salary.postingOriginalMonthly == null
+  ) {
+    return ''
+  }
+  const original = `${Math.round(salary.postingOriginalMonthly).toLocaleString('en-US')} ${salary.postingCurrency}`
+  const asOf = salary.ratesAsOf ? ` from ${salary.ratesAsOf}` : ''
+  return ` Converted from ${original} a month at a fixed rate${asOf}, so treat it as approximate.`
+}
+
 /** The practical checks as rows, in a fixed order (coverage first when known). */
 export function checkRows(checks: EvaluationChecks): CheckRow[] {
   const { salary, workMode, region } = checks
@@ -44,7 +58,7 @@ export function checkRows(checks: EvaluationChecks): CheckRow[] {
           tone: 'good',
           note:
             salary.postingMonthly !== null
-              ? `About ${money(salary.postingMonthly, salary.currency)} a month in the posting.`
+              ? `About ${money(salary.postingMonthly, salary.currency)} a month in the posting.${conversionNote(salary)}`
               : null,
         }
       : salary.status === 'below'
@@ -54,7 +68,7 @@ export function checkRows(checks: EvaluationChecks): CheckRow[] {
             tone: 'warn',
             note:
               salary.postingMonthly !== null && salary.floorMonthly !== null
-                ? `The posting is about ${money(salary.postingMonthly, salary.currency)} a month; your floor is ${money(salary.floorMonthly, salary.currency)}.`
+                ? `The posting is about ${money(salary.postingMonthly, salary.currency)} a month; your floor is ${money(salary.floorMonthly, salary.currency)}.${conversionNote(salary)}`
                 : null,
           }
         : {

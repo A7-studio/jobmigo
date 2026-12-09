@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from engine.jobs import gates
+from engine.jobs import fx, gates
 
 STRONG, GOOD, STRETCH, POOR = "strong", "good", "stretch", "poor"
 
@@ -125,10 +125,12 @@ def salary_check(
 ) -> dict[str, Any]:
     """The posting's pay against the track's monthly floor.
 
-    Compared only when both sides name the same currency and the posting's period is a
-    month or a year; anything else is `unknown`. With a range the top counts, because
-    the range can reach it; a lone minimum below the floor stays `unknown` for the same
-    reason.
+    Compared when the posting's period is a month or a year and both sides name a
+    currency: the same one, or two in the fixed rate table (`fx`), in which case the
+    posting's pay is converted into the floor's currency and marked `converted`.
+    Anything else is `unknown`. With a range the top counts, because the range can
+    reach it; a lone minimum below the floor stays `unknown` for the same reason.
+    `postingMonthly` is always in the floor's currency.
     """
     result: dict[str, Any] = {
         "status": "unknown",
@@ -136,17 +138,33 @@ def salary_check(
         "floorMonthly": floor_monthly,
         "currency": currency,
         "quote": pay.quote if pay else None,
+        "converted": False,
+        "postingCurrency": None,
+        "postingOriginalMonthly": None,
+        "ratesAsOf": None,
     }
     if pay is None or floor_monthly is None or not currency or not pay.currency:
         return result
-    if pay.currency.upper() != currency.upper() or pay.period is None:
+    if pay.period is None:
         return result
     top = pay.maximum if pay.maximum is not None else pay.minimum
     if top is None:
         return result
-    monthly = _monthly(top, pay.period)
-    if monthly is None:
+    original = _monthly(top, pay.period)
+    if original is None:
         return result
+    monthly = original
+    if pay.currency.upper() != currency.upper():
+        converted = fx.convert(original, pay.currency, currency)
+        if converted is None:
+            return result
+        monthly = converted
+        result.update(
+            converted=True,
+            postingCurrency=pay.currency.upper(),
+            postingOriginalMonthly=original,
+            ratesAsOf=fx.RATES_AS_OF,
+        )
     result["postingMonthly"] = monthly
     if monthly >= floor_monthly:
         result["status"] = "meets"

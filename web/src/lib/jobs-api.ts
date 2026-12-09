@@ -202,6 +202,14 @@ export type EvaluationChecks = {
     floorMonthly: number | null
     currency: string | null
     quote: string | null
+    /**
+     * The posting's pay was in another currency and converted at a fixed rate, so
+     * `postingMonthly` is approximate. Absent on evaluations made before conversion.
+     */
+    converted?: boolean
+    postingCurrency?: string | null
+    postingOriginalMonthly?: number | null
+    ratesAsOf?: string | null
   }
   workMode: {
     status: 'matches' | 'differs' | 'unclear'

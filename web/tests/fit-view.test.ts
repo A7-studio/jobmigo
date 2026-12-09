@@ -54,6 +54,41 @@ describe('checkRows', () => {
     expect(rows[2].tone).toBe('neutral')
   })
 
+  it('says when the pay was converted from another currency', () => {
+    const converted = {
+      floorMonthly: 150000,
+      currency: 'KES',
+      quote: null,
+      converted: true,
+      postingCurrency: 'USD',
+      postingOriginalMonthly: 4000,
+      ratesAsOf: '2026-12-08',
+    }
+    const workMode = { status: 'unclear' as const, posting: null }
+    const region = { status: 'unclear' as const, region: null }
+    const meets = checkRows({
+      salary: { ...converted, status: 'meets', postingMonthly: 520400 },
+      workMode,
+      region,
+    })
+    expect(meets[0]).toMatchObject({ value: 'Meets your floor', tone: 'good' })
+    expect(meets[0].note).toBe(
+      'About 520,400 KES a month in the posting. Converted from 4,000 USD a month at a fixed rate from 2026-12-08, so treat it as approximate.',
+    )
+    const below = checkRows({
+      salary: {
+        ...converted,
+        status: 'below',
+        postingMonthly: 130100,
+        postingOriginalMonthly: 1000,
+      },
+      workMode,
+      region,
+    })
+    expect(below[0].note).toContain('Converted from 1,000 USD a month')
+    expect(below[0].note).toContain('your floor is 150,000 KES')
+  })
+
   it('is neutral when nothing is stated', () => {
     const rows = checkRows({
       salary: {

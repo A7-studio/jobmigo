@@ -539,7 +539,8 @@ async def test_no_posting_fact_or_quote_text_is_logged(
     ("statement", "expected"),
     [
         ("update engine.track set salary_floor = 5000 where id = $1", "below"),
-        ("update engine.track set currency = 'EUR' where id = $1", "unknown"),
+        # A currency outside the rate table, so the pay cannot be compared.
+        ("update engine.track set currency = 'NGN' where id = $1", "unknown"),
     ],
 )
 async def test_an_edit_to_the_salary_floor_or_currency_is_not_served_from_the_old_row(
