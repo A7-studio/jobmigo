@@ -1,18 +1,19 @@
-# The release pipeline.
+# The release pipeline. There is one server: production.
 #
-#   pull request -> CI (ci.yml)
-#   merge to staging -> CI -> build and scan images -> deploy STAGING -> smoke test
-#                       -> promote: staging is fast-forwarded into main
-#   push to main     -> CI -> (images already built for this commit) -> deploy PRODUCTION
-#                       -> smoke test
+#   pull request     -> CI (ci.yml)
+#   push to staging  -> CI only. Nothing is deployed: pull the branch and test it locally.
+#   push to main     -> CI -> build and scan images -> deploy PRODUCTION -> smoke test
 #
-# Nothing reaches main unless the same commit passed every check, built, scanned clean,
-# deployed to staging, and passed the smoke test there. The server does the deploy work:
-# it pulls the images for that commit and runs deploy/deploy.sh, which backs up the
-# database, waits for the containers to be healthy and rolls back by itself if not.
+# The server does the deploy work: it pulls the images for that commit and runs
+# deploy/deploy.sh, which backs up the database, waits for the containers to be healthy
+# and rolls back by itself if not.
 #
-# Manual run (Actions tab, "Run workflow"): pick a server and tick "rollback" to go
-# back to the previous good commit there.
+# To add a staging server later, set the repository variable STAGING_ENABLED to true.
+# A push to staging then builds, deploys there, smoke tests, and fast-forwards main to
+# the same commit (see docs/ci-cd.md).
+#
+# Manual run (Actions tab, "Run workflow"): tick "rollback" to go back to the previous
+# good commit.
 name: Deploy
 
 on:
@@ -23,7 +24,8 @@ on:
       target:
         description: Which server
         type: choice
-        options: [staging, production]
+        options: [production, staging]
+        default: production
         required: true
       rollback:
         description: Go back to the previous good commit instead of deploying
@@ -38,8 +40,9 @@ jobs:
     if: github.event_name == 'push'
     uses: ./.github/workflows/ci.yml
 
+  # Images are only needed where something gets deployed.
   build:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && (github.ref_name == 'main' || vars.STAGING_ENABLED == 'true')
     needs: ci
     permissions:
       contents: read
@@ -52,8 +55,8 @@ jobs:
     name: Deploy to ${{ github.event_name == 'workflow_dispatch' && inputs.target || (github.ref_name == 'main' && 'production' || 'staging') }}
     needs: [ci, build]
     # Runs after passing tests and a clean build, or straight away for a manual run;
-    # never after a failure.
-    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.ci.result == 'success' || needs.ci.result == 'skipped') }}
+    # never after a failure. A push to staging deploys only when there is a staging server.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.ci.result == 'success' || needs.ci.result == 'skipped') && (github.event_name == 'workflow_dispatch' || github.ref_name == 'main' || vars.STAGING_ENABLED == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Secrets and variables live on the GitHub Environment of the same name.
@@ -121,7 +124,8 @@ jobs:
             ./deploy/smoke.sh "$SITE_URL"
           fi
 
-  # Staging passed everything: move main to the very same commit. A fast-forward keeps
+  # Only with a staging server (STAGING_ENABLED=true); otherwise deploy is skipped and so
+  # is this. Staging passed everything: move main to the very same commit. A fast-forward keeps
   # the commit id, so production runs the image that was already built and scanned.
   # The push uses a GitHub App token because a push made with the default token does not
   # start other workflows (so production would never deploy).

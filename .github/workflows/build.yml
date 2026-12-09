@@ -1,10 +1,10 @@
 # Builds the web and engine images once per commit, scans them, and pushes them to
-# GitHub's container registry tagged with the commit id. Staging and production both
-# run exactly this image, so what was tested and scanned is what runs.
+# GitHub's container registry tagged with the commit id. The server runs exactly this
+# image, so what was scanned is what runs.
 #
-# The Oracle servers are Arm (Ampere), so the images are built for linux/arm64. On an
-# Intel runner that means emulation (slow, a few minutes longer). If you have an Arm
-# runner, set the repository variable BUILD_RUNNER (for example ubuntu-24.04-arm).
+# The server is Intel/AMD (Contabo), so the images are built for linux/amd64. For an Arm
+# server, set the repository variable BUILD_PLATFORMS to linux/arm64, and BUILD_RUNNER
+# to an Arm runner (for example ubuntu-24.04-arm) to avoid slow emulation.
 name: Build images
 
 on:
@@ -29,8 +29,8 @@ jobs:
       matrix:
         image: [web, engine]
     env:
-      PLATFORMS: ${{ vars.BUILD_PLATFORMS || 'linux/arm64' }}
-      TRIVY_PLATFORM: ${{ vars.BUILD_PLATFORMS || 'linux/arm64' }}
+      PLATFORMS: ${{ vars.BUILD_PLATFORMS || 'linux/amd64' }}
+      TRIVY_PLATFORM: ${{ vars.BUILD_PLATFORMS || 'linux/amd64' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

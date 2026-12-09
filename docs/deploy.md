@@ -5,6 +5,11 @@ Cloudflare. The repository does the engineering; the steps below are the ones th
 need your accounts. Do them in order. Where a price, a limit or a screen in a
 provider's dashboard may have changed, it says **verify**.
 
+**Releasing through GitHub Actions (the current setup, one Contabo server):** follow
+`docs/ci-cd.md` for the server, the code and the first deploy, in place of sections 2, 3
+and 8 here. It uses the user `deploy` and the folder `/srv/jobmigo`, so read those where
+this guide says `jobmigo` and `/opt/jobmigo`. The other sections still apply.
+
 What you end up with: Caddy (HTTPS) in front of the app and Postgres on one VPS,
 Cloudflare in front of Caddy, nightly encrypted database backups in object storage,
 and `deploy/deploy.sh` for updates and rollbacks.
@@ -340,23 +345,22 @@ Pricing link there. Paying happens on Paystack's own page, then the person comes
 `/billing/return`, which confirms the payment and turns the pass on.
 
 1. Paystack dashboard, Settings, API Keys & Webhooks. Copy the **secret** key into
-   `PAYSTACK_SECRET_KEY`: `sk_live_...` on production, `sk_test_...` on staging and on your
-   laptop (in `../.env`). Without it every pay button says "Payments are not open yet."
-2. On the same page set the **Webhook URL** to `https://usejobmigo.com/api/billing/webhook`
-   (and the staging address on the test side). The webhook turns the pass on even when
-   someone closes the tab after paying. Requests without Paystack's signature are refused.
-   Paystack keeps **test** and **live** webhook settings apart, and the test side takes one
-   URL, so point it at staging. On your laptop the webhook never arrives (Paystack cannot
-   reach localhost); the pass still turns on from the return page after you pay.
-   `deploy.sh` refuses to run when staging (`NOINDEX=true`) holds an `sk_live_` key or
-   production holds an `sk_test_` key, so the two cannot be swapped by accident.
+   `PAYSTACK_SECRET_KEY`: `sk_live_...` on production, `sk_test_...` on your laptop (in
+   `../.env`). Without it every pay button says "Payments are not open yet."
+2. On the same page set the **Webhook URL** to `https://usejobmigo.com/api/billing/webhook`.
+   The webhook turns the pass on even when someone closes the tab after paying. Requests
+   without Paystack's signature are refused. On your laptop the webhook never arrives
+   (Paystack cannot reach localhost); the pass still turns on from the return page after
+   you pay. `deploy.sh` refuses to run when production holds an `sk_test_` key, so test
+   payments cannot hand out real passes.
    A **restricted** key (`rk_test_...` / `rk_live_...`) also works. Give it **Transactions:
    Write** only. It cannot verify webhooks, so also generate the **webhook signing secret**
    under Developers, API configuration (test and live each have their own) and set it as
    `PAYSTACK_WEBHOOK_SECRET=whsec_...`.
 3. Callback URL: leave it empty; each payment sends its own (`PUBLIC_URL` + `/billing/return`).
-4. Test with Paystack's test cards and test M-Pesa numbers on staging before going live
-   (**verify** the current test numbers in Paystack's docs).
+4. Test with Paystack's test cards and test M-Pesa numbers on your laptop before going
+   live (**verify** the current test numbers in Paystack's docs). Then make one small real
+   payment on production to check the webhook.
 
 Kenya passes (Starter, Plus, Pro; 30 days) are charged in shillings by mobile money only,
 so enable M-Pesa on the Paystack account. Dollar passes are charged by card.

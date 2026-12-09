@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# One-time preparation of a fresh Ubuntu 24.04 server (built for Oracle Cloud Arm VMs).
+# One-time preparation of a fresh Ubuntu 24.04 server (Contabo, or an Oracle Cloud VM).
 #   sudo ./bootstrap-server.sh [--dry-run]
-# Run it as a user with sudo (Oracle's default `ubuntu`). It is safe to run twice.
+# Run it as root (Contabo's default login) or with sudo. It is safe to run twice.
 #
 # It installs Docker, creates the `deploy` user and /srv/jobmigo, adds a small swap file,
 # turns on automatic security updates and fail2ban, and opens ports 80 and 443 in the
 # server's own firewall (Oracle's Ubuntu image blocks them by default). It does NOT touch
 # SSH settings or port 22, so it cannot lock you out. It never prints or stores secrets.
-# You still open ports 80 and 443 in Oracle's console (Security List), see docs/ci-cd.md.
+# On Oracle you also open ports 80 and 443 in the console (Security List).
 set -euo pipefail
 
 dry=false
