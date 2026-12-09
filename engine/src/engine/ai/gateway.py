@@ -13,6 +13,7 @@ import logging
 import time
 import uuid
 import weakref
+from collections.abc import Awaitable
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, ClassVar
@@ -183,7 +184,8 @@ class _Slot:
 
     The ledger row is written only after the answer comes back, so without this a burst
     of parallel requests could all read "allowance left" and all run. A claim counts
-    against the limit until the request finishes. Calls still run side by side.
+    against the limit until the ledger row that replaces it is written, or the request
+    ends. Calls still run side by side.
     """
 
     _pending: ClassVar[dict[tuple[uuid.UUID, str], int]] = {}
@@ -195,19 +197,34 @@ class _Slot:
         self.key = (user_id, workflow)
         self.taken = False
 
-    async def take(self, database: Database) -> None:
+    def _lock(self) -> asyncio.Lock:
         lock = self._locks.get(self.key)
         if lock is None:
             lock = self._locks[self.key] = asyncio.Lock()
-        async with lock:
+        return lock
+
+    async def take(self, database: Database) -> None:
+        async with self._lock():
             await quota.check(
                 database,
                 self.key[0],
                 self.key[1],
                 pending=self._pending.get(self.key, 0),
             )
+            self.hold()
+
+    def hold(self) -> None:
+        """Claim without asking: also used to retry a call already allowed."""
+        if not self.taken:
             self._pending[self.key] = self._pending.get(self.key, 0) + 1
             self.taken = True
+
+    async def settle(self, write: Awaitable[uuid.UUID]) -> uuid.UUID:
+        """Swap the claim for its ledger row, so a check never counts the call twice."""
+        async with self._lock():
+            event_id = await write
+            self.release()
+        return event_id
 
     def release(self) -> None:
         if not self.taken:
@@ -401,13 +418,15 @@ async def _run_task[I: BaseModel, O: BaseModel](
                     outcome="failed",
                 )
                 raise
-        event_id = await _record(
-            database,
-            base,
-            tokens_in=response.tokens_in,
-            tokens_out=response.tokens_out,
-            cost=cost_usd(response.tokens_in, response.tokens_out, setting.price),
-            cache_hit=False,
+        event_id = await slot.settle(
+            _record(
+                database,
+                base,
+                tokens_in=response.tokens_in,
+                tokens_out=response.tokens_out,
+                cost=cost_usd(response.tokens_in, response.tokens_out, setting.price),
+                cache_hit=False,
+            )
         )
 
         parsed = parse_model_output(response.text, task.output_model)
@@ -427,6 +446,8 @@ async def _run_task[I: BaseModel, O: BaseModel](
             )
             return RunResult(parsed.value, False, task.prompt_version, event_id)
 
+        # A rejected reply does not count, so the claim covers the retry again.
+        slot.hold()
         await _mark_rejected(database, event_id)
         log.warning(
             "ai output rejected",

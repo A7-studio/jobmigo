@@ -5,10 +5,12 @@ import uuid
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from decimal import Decimal
+from typing import Any
 
 import pytest
 from pydantic import BaseModel, Field
 
+from engine.ai import gateway
 from engine.ai.errors import (
     AiInputInvalidError,
     AiNotConfiguredError,
@@ -607,3 +609,37 @@ async def test_a_down_paid_model_falls_back_to_the_tier_model(
         ("model-fast", "failed"),
         ("model-a", "ok"),
     ]
+
+
+async def test_a_finished_call_counts_once_against_the_allowance(
+    database: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The free plan allows two: one that has just finished must leave room for one."""
+    task = replace(TASK, workflow="tailor")
+    user_id = uuid.uuid4()
+    store = gateway._store
+    second: list[str] = []
+
+    async def while_the_first_is_wrapping_up(*args: Any) -> None:
+        monkeypatch.setattr(gateway, "_store", store)
+        result = await run_task(
+            task,
+            {"text": "second"},
+            user_id=user_id,
+            database=database,
+            env=ENV,
+            provider=Fake(reply('{"name": "B"}')),
+        )
+        second.append(result.output.name)
+        await store(*args)
+
+    monkeypatch.setattr(gateway, "_store", while_the_first_is_wrapping_up)
+    await run_task(
+        task,
+        {"text": "first"},
+        user_id=user_id,
+        database=database,
+        env=ENV,
+        provider=Fake(reply('{"name": "A"}')),
+    )
+    assert second == ["B"]
