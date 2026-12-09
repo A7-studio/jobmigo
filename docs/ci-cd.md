@@ -133,15 +133,18 @@ turn password login off (`PasswordAuthentication no` in `/etc/ssh/sshd_config`).
 Push `main` once (`git push origin main`). CI builds the images; the deploy step fails
 until the server is ready, which is expected.
 
-On the server, as `deploy`, in `/srv/jobmigo`, make `deploy/.env.production` from the
-example file, fill it in (see `docs/deploy.md` section 7), and add:
+On the server, as `deploy`, in `/srv/jobmigo`:
 
-```
-IMAGE_REGISTRY=ghcr.io/a7-studio/jobmigo
+```bash
+./deploy/setup-env.sh
 ```
 
-Leave `PAYSTACK_SECRET_KEY` empty until you are ready to charge: production refuses a
-test key.
+It asks for each setting, generates the passwords and writes `deploy/.env.production`.
+Run it again any time to change a value, then `./deploy/deploy.sh` to apply it. Have
+ready: the Resend key, your AI model names and key, and an R2 bucket for CV files with
+its access keys (`docs/deploy.md` sections 5 and 6 explain the accounts).
+
+Leave the Paystack key empty until you are ready to charge: production refuses a test key.
 
 Let the server pull images. In GitHub, your profile, Settings, Developer settings,
 Personal access tokens, with only **read:packages**, then on the server:
