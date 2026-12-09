@@ -231,7 +231,10 @@ describe('upload', () => {
     const fetchFn = vi.fn<Fetch>(async (_url, init) => {
       await drain(init.body)
       return jsonResponse(
-        { code: 'storage_unavailable', message: 'File storage is unavailable.' },
+        {
+          code: 'storage_unavailable',
+          message: 'File storage is unavailable.',
+        },
         502,
       )
     })

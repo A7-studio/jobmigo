@@ -55,7 +55,10 @@ function engineConfig(env: Record<string, string | undefined>) {
  * failed: file storage being down is not the AI being down. Any other 5xx stays
  * `engine_unavailable`.
  */
-const NAMED_SERVER_ERRORS = new Set(['storage_unavailable', 'storage_not_configured'])
+const NAMED_SERVER_ERRORS = new Set([
+  'storage_unavailable',
+  'storage_not_configured',
+])
 
 /** An engine error body in the stable shape, or null if it is not. */
 async function stableError(response: Response): Promise<DomainError | null> {

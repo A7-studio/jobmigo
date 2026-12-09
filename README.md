@@ -224,7 +224,7 @@ The full stack in containers: `docker compose up --build`.
 ### Checks
 
 ```bash
-(cd web && npm run lint && npm run typecheck && npm run build && npm test) \
+(cd web && npx prettier --check src tests && npm run lint && npm run typecheck && npm run build && npm test) \
   && (cd engine && uv run ruff check . && uv run ruff format --check . && uv run mypy \
       && uv run --env-file ../.env pytest)
 ```
