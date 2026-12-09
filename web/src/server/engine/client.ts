@@ -50,7 +50,14 @@ function engineConfig(env: Record<string, string | undefined>) {
   return { base, token }
 }
 
-/** A 4xx body from the engine in the stable shape, or null if it is not. */
+/**
+ * Server errors the engine names on purpose, passed through so the page can say what
+ * failed: file storage being down is not the AI being down. Any other 5xx stays
+ * `engine_unavailable`.
+ */
+const NAMED_SERVER_ERRORS = new Set(['storage_unavailable', 'storage_not_configured'])
+
+/** An engine error body in the stable shape, or null if it is not. */
 async function stableError(response: Response): Promise<DomainError | null> {
   try {
     const body = (await response.json()) as {
@@ -75,7 +82,7 @@ async function stableError(response: Response): Promise<DomainError | null> {
  * Call the Python AI engine on behalf of one verified user. Sends the shared token,
  * the user id and the request id; never logs or returns the token, and never passes
  * an engine response body through unless it has the stable `{ code, message }` shape
- * and is a client error. Nothing is retried.
+ * and is a client error or a named storage failure. Nothing is retried.
  */
 export async function callEngine<TResult = unknown>(
   path: string,
@@ -152,6 +159,9 @@ export async function callEngine<TResult = unknown>(
   ) {
     const known = await stableError(response)
     if (known) throw known
+  } else if (response.status === 502 || response.status === 503) {
+    const known = await stableError(response)
+    if (known && NAMED_SERVER_ERRORS.has(known.code)) throw known
   }
   // The body may already be read or locked; releasing it is best effort.
   void response.body?.cancel().catch(() => undefined)

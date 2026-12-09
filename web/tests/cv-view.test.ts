@@ -77,6 +77,8 @@ describe('copyFor', () => {
     'ai_not_configured',
     'ai_unavailable',
     'engine_unavailable',
+    'storage_unavailable',
+    'storage_not_configured',
     'ai_output_invalid',
     'ai_input_invalid',
     'interrupted',
@@ -102,6 +104,7 @@ describe('copyFor', () => {
     for (const code of [
       'ai_unavailable',
       'engine_unavailable',
+      'storage_unavailable',
       'ai_output_invalid',
       'ai_input_invalid',
       'interrupted',
@@ -109,6 +112,8 @@ describe('copyFor', () => {
     ]) {
       expect(copyFor(code).retry).toBe(true)
     }
+    // File storage being down is not blamed on the AI.
+    expect(copyFor('storage_unavailable').title).not.toMatch(/AI/)
     for (const code of [
       'ai_not_configured',
       'text_too_long',

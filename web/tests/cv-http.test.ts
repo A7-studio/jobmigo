@@ -216,7 +216,7 @@ describe('upload', () => {
   it('reports an engine outage as engine_unavailable', async () => {
     const fetchFn = vi.fn<Fetch>(async (_url, init) => {
       await drain(init.body)
-      return jsonResponse({ code: 'storage_unavailable', message: 'x' }, 502)
+      return jsonResponse({ detail: 'boom' }, 502)
     })
     const response = await handleUpload(upload(chunked(1, 10)), {
       requireUser: signedIn,
@@ -225,6 +225,23 @@ describe('upload', () => {
     })
     expect(response.status).toBe(502)
     expect((await response.json()).code).toBe('engine_unavailable')
+  })
+
+  it('names a file storage outage, so it is not blamed on the AI', async () => {
+    const fetchFn = vi.fn<Fetch>(async (_url, init) => {
+      await drain(init.body)
+      return jsonResponse(
+        { code: 'storage_unavailable', message: 'File storage is unavailable.' },
+        502,
+      )
+    })
+    const response = await handleUpload(upload(chunked(1, 10)), {
+      requireUser: signedIn,
+      fetchFn,
+      env,
+    })
+    expect(response.status).toBe(502)
+    expect((await response.json()).code).toBe('storage_unavailable')
   })
 })
 

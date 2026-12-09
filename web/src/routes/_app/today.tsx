@@ -1,7 +1,9 @@
 import { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { TodayMatches } from '#/components/discovery/today-matches'
 import { TodayQueue } from '#/components/discovery/today-queue'
+import { listCvs } from '#/lib/cv-api'
 import { useMe } from '#/lib/useMe'
 import { greetingName } from '#/lib/auth-copy'
 
@@ -16,6 +18,17 @@ function Today() {
   const me = useMe()
   const navigate = useNavigate()
   const unauthorized = me.data?.ok === false && me.data.code === 'unauthorized'
+  // A guest is asked for a CV only until they have one. Same key and shape as /onboarding.
+  const cvs = useQuery({
+    queryKey: ['cvs'],
+    queryFn: async () => {
+      const result = await listCvs()
+      if (!result.ok) throw new Error(result.code)
+      return result.data.items
+    },
+    enabled: guest,
+  })
+  const askForCv = cvs.isError || (cvs.isSuccess && cvs.data.length === 0)
 
   useEffect(() => {
     if (unauthorized) void navigate({ to: '/sign-in' })
@@ -67,7 +80,7 @@ function Today() {
       <h1 className="text-3xl font-semibold">
         {name ? `Hi, ${name}` : 'Welcome to Jobmigo'}
       </h1>
-      {guest ? <GuestStart /> : null}
+      {guest && askForCv ? <GuestStart /> : null}
       <TodayQueue />
       <TodayMatches />
       {guest ? null : (

@@ -139,7 +139,7 @@ export function PreferencesPanel({
             onChange={(event) => set('salaryFloor', event.target.value)}
             className={`${FIELD} min-h-11`}
           />
-          <span className={HINT}>A year, as a whole number.</span>
+          <span className={HINT}>A month, as a whole number.</span>
           {errors.salaryFloor && (
             <span
               id="salaryFloor-err"

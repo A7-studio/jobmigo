@@ -221,6 +221,18 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
   const host = sourceHost(job.sourceUrl)
   const documents =
     job.kind === 'gig' ? 'CV and proposal' : 'CV and cover letter'
+  const settled = !running && !prepared.isPending && !prepared.isError
+  const showFit = settled
+  const showKit =
+    guest !== true && settled && preparation?.status !== 'needs_decision'
+  // Steps are numbered in the order shown, counting only the ones on screen.
+  const shown = [
+    ...(showFit ? ['fit'] : []),
+    ...(showKit ? ['kit'] : []),
+    ...(guest !== true ? ['people'] : []),
+    'track',
+  ]
+  const stepOf = (step: string) => shown.indexOf(step) + 1
 
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-5">
@@ -322,28 +334,21 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
         </p>
       ) : null}
 
-      {!running && !prepared.isPending && !prepared.isError ? (
-        <Section n={1} title="How well you fit">
+      {showFit ? (
+        <Section n={stepOf('fit')} title="How well you fit">
           <LeftThisMonth workflow="evaluate" noun="fit checks" />
           <FitStep jobId={jobId} kind={job.kind} trackId={trackId} />
         </Section>
       ) : null}
 
-      {guest !== true &&
-      !running &&
-      !prepared.isPending &&
-      !prepared.isError &&
-      preparation?.status !== 'needs_decision' ? (
-        <Section n={2} title={`Your ${documents}`}>
+      {showKit ? (
+        <Section n={stepOf('kit')} title={`Your ${documents}`}>
           <LeftThisMonth workflow="tailor" noun="CVs and letters" />
           <KitStep jobId={jobId} kind={job.kind} trackId={trackId} />
         </Section>
       ) : null}
 
-      <Section n={3} title="Apply and keep track">
-        <TrackStep job={job} />
-      </Section>
-
+      {/* Writing to a person is part of applying, so it comes before tracking. */}
       {guest === true ? (
         <NeedsAccount title="Your CV, cover letter and people to contact">
           A free account writes a CV and cover letter for this job from your
@@ -351,10 +356,14 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
           write to.
         </NeedsAccount>
       ) : (
-        <Section n={4} title="People to contact">
+        <Section n={stepOf('people')} title="People to contact">
           <JobPeople jobId={jobId} />
         </Section>
       )}
+
+      <Section n={stepOf('track')} title="Apply and keep track">
+        <TrackStep job={job} />
+      </Section>
     </div>
   )
 }

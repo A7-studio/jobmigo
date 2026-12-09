@@ -126,6 +126,36 @@ describe('callEngine', () => {
     expect((error as Error).message).toBe('Bad id.')
   })
 
+  it('passes a named storage failure through, and no other server error', async () => {
+    const call = (body: unknown, status: number) =>
+      callEngine('/internal/x', {
+        userId: USER,
+        env: ENV,
+        fetchFn: vi.fn().mockResolvedValue(json(body, status)),
+      }).catch((e: unknown) => e)
+
+    const storage = await call(
+      { code: 'storage_unavailable', message: 'File storage did not answer.' },
+      502,
+    )
+    expect(storage).toMatchObject({ status: 502, code: 'storage_unavailable' })
+    expect(
+      await call(
+        { code: 'storage_not_configured', message: 'Not set up.' },
+        503,
+      ),
+    ).toMatchObject({ status: 503, code: 'storage_not_configured' })
+
+    for (const [body, status] of [
+      [{ code: 'ai_unavailable', message: 'x' }, 502],
+      [{ code: 'storage_unavailable', message: 'x' }, 500],
+      [{ code: 'storage_unavailable', message: 'x'.repeat(500) }, 502],
+      [{ detail: `boom ${TOKEN}` }, 502],
+    ] as const) {
+      expect(await call(body, status)).toBeInstanceOf(EngineUnavailableError)
+    }
+  })
+
   it('does not pass through a 4xx body that is not the stable shape', async () => {
     for (const body of [
       { detail: 'something else' },

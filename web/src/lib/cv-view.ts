@@ -146,6 +146,18 @@ export function copyFor(code: string): Copy {
         retry: false,
         another: false,
       }
+    case 'storage_unavailable':
+      return {
+        title: 'Our file storage did not answer',
+        body: 'Nothing was changed: your CV is still here as it was. Try again in a moment.',
+        ...TRY_AGAIN,
+      }
+    case 'storage_not_configured':
+      return {
+        title: 'File storage is not set up yet',
+        body: 'Nothing was changed. Please check back later.',
+        ...UPLOAD_ANOTHER,
+      }
     case 'ai_unavailable':
     case 'engine_unavailable':
       return {

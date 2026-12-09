@@ -68,10 +68,21 @@ describe('setup view', () => {
         workModes: ['remote', 'hybrid'],
         locations: ['Nairobi, Kenya'],
         eligibility: 'Based in Nairobi, Kenya.',
-        salaryFloor: 12000,
+        salaryFloor: 1000,
         currency: 'USD',
       },
     })
+  })
+
+  it('keeps the floor per month, whichever way it was typed', () => {
+    const floor = (pay: string, per: 'month' | 'year') => {
+      const r = checkSetup({ ...EMPTY_SETUP, roles: ['Designer'], pay, per })
+      return r.ok ? r.preferences.salaryFloor : null
+    }
+    expect(floor('150,000', 'month')).toBe(150000)
+    expect(floor('120000', 'year')).toBe(10000)
+    expect(floor('100000', 'year')).toBe(8333)
+    expect(floor('5', 'year')).toBe(1)
   })
 
   it('leaves pay and place out when they are not given', () => {
@@ -96,7 +107,7 @@ describe('setup view', () => {
     expect(bad({ modes: [] })).toMatch(/way you would work/)
     expect(bad({ pay: 'lots' })).toMatch(/whole number/)
     expect(bad({ pay: '0' })).toMatch(/whole number/)
-    expect(bad({ pay: '999999999', per: 'month' })).toMatch(/too large/)
+    expect(bad({ pay: '1234567890' })).toMatch(/whole number/)
     expect(bad({ pay: '850000', per: 'month' })).toBeNull()
     expect(bad({ roles: ['x'.repeat(81)] })).toMatch(/under 80/)
     expect(

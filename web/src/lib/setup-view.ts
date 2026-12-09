@@ -9,8 +9,6 @@ export const SETUP_TRACK_NAME = 'My job search'
 export const CURRENCIES = ['USD', 'KES', 'EUR', 'GBP'] as const
 export type Currency = (typeof CURRENCIES)[number]
 
-const MAX_SALARY = 2_000_000_000
-
 const ROLE_WORD =
   /\b(engineer|developer|designer|manager|lead|analyst|architect|specialist|consultant|scientist|officer|administrator|director|writer|marketer|accountant|recruiter|trainer|coordinator|assistant|programmer|founder)\b/i
 
@@ -114,10 +112,11 @@ export function checkSetup(form: SetupForm): SetupCheck {
     if (!/^\d{1,9}$/.test(pay) || Number(pay) <= 0) {
       return { ok: false, error: 'Write the lowest pay as a whole number.' }
     }
-    salaryFloor = Number(pay) * (form.per === 'month' ? 12 : 1)
-    if (salaryFloor > MAX_SALARY) {
-      return { ok: false, error: 'That amount is too large. Check the number.' }
-    }
+    // The floor is kept per month everywhere: the fit check compares month to month.
+    salaryFloor =
+      form.per === 'month'
+        ? Number(pay)
+        : Math.max(1, Math.round(Number(pay) / 12))
   }
   return {
     ok: true,
