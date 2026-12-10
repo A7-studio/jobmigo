@@ -217,6 +217,11 @@ def outreach_out(row: Outreach) -> OutreachOut:
     )
 
 
+class OutreachSummary(BaseModel):
+    sent: int
+    replied: int
+
+
 class ResearchOut(BaseModel):
     brief: BriefOut | None
     contacts: list[ContactOut]

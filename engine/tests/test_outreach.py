@@ -269,3 +269,24 @@ async def test_only_a_sent_message_can_get_a_reply(app: FastAPI, db_url: str) ->
         back = (await change({"status": "draft"})).json()
         assert back["repliedAt"] is None
         assert (await change({"replied": None})).status_code == 422
+
+
+async def test_the_summary_counts_only_my_sent_messages(
+    app: FastAPI, db_url: str
+) -> None:
+    await confirm_profile(db_url)
+    async with http(app) as client:
+
+        async def summary(user: uuid.UUID = USER_A) -> Any:
+            r = await client.get("/internal/jobs/outreach-summary", headers=auth(user))
+            return r.json()
+
+        jid, cid = await setup(client)
+        out = await write(app, jid, cid, Writer())
+        assert await summary() == {"sent": 0, "replied": 0}  # a draft is not sent
+        base = f"/internal/jobs/{jid}/outreach/{out.id}"
+        await client.patch(base, headers=auth(USER_A), json={"status": "sent"})
+        assert await summary() == {"sent": 1, "replied": 0}
+        await client.patch(base, headers=auth(USER_A), json={"replied": True})
+        assert await summary() == {"sent": 1, "replied": 1}
+        assert await summary(USER_B) == {"sent": 0, "replied": 0}

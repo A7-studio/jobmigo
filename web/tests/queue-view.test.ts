@@ -18,6 +18,7 @@ const job = (over: Partial<Job> = {}): Job => ({
   appliedAt: null,
   followUpOn: null,
   repliedAt: null,
+  interviewedOn: null,
   notes: '',
   stageChangedAt: '2026-11-10T00:00:00Z',
   flag: 'ok',

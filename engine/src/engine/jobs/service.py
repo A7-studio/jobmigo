@@ -153,7 +153,7 @@ async def get_job(*, user_id: uuid.UUID, job_id: str, database: Database) -> Job
 async def set_status(
     *, user_id: uuid.UUID, job_id: str, body: dict[str, Any], database: Database
 ) -> JobFull:
-    """Change a saved job: its status, type, stage, outcome, follow-up date or notes."""
+    """Change a saved job: its status, type, stage, outcome, dates or notes."""
     wanted = _id(job_id)
     parsed = _validated(JobPatch, body)
     async with AsyncSession(database.engine) as session:
@@ -175,10 +175,16 @@ async def set_status(
         if "outcome" in sent and job.outcome != parsed.outcome:
             job.outcome = parsed.outcome
             changed = True
+        if "interviewed_on" in sent and job.interviewed_on != parsed.interviewed_on:
+            job.interviewed_on = parsed.interviewed_on
+            changed = True
         # An interview, offer or rejection means someone answered; an explicit
         # `replied` in the same change wins.
         replied = parsed.replied
-        if replied is None and parsed.outcome in REPLY_OUTCOMES and "outcome" in sent:
+        answered = ("outcome" in sent and parsed.outcome in REPLY_OUTCOMES) or (
+            parsed.interviewed_on is not None
+        )
+        if replied is None and answered:
             replied = True
         if replied is True and job.replied_at is None:
             job.replied_at = func.now()

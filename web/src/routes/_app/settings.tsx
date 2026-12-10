@@ -156,9 +156,14 @@ function Settings() {
             </Link>
           ) : null}
           {result.me.staff.permissions.includes('jobs.write') ? (
-            <Link to="/admin/ai-training" className={`${BTN} mt-3 ml-2`}>
-              AI training tracker
-            </Link>
+            <>
+              <Link to="/admin/ai-training" className={`${BTN} mt-3 ml-2`}>
+                AI training tracker
+              </Link>
+              <Link to="/admin/analytics" className={`${BTN} mt-3 ml-2`}>
+                Analytics
+              </Link>
+            </>
           ) : null}
         </section>
       ) : null}

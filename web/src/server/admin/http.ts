@@ -74,3 +74,14 @@ export const handlePlanCost = (request: Request, deps: AdminHttpDeps = {}) => {
     },
   )
 }
+
+/** How many recruiter messages the caller sent and had answered. */
+export const handleOutreachSummary = (
+  request: Request,
+  deps: AdminHttpDeps = {},
+) =>
+  forward(
+    request,
+    { ...deps, requireUser: deps.requireStaff ?? jobSourcesOnly },
+    { method: 'GET', path: '/internal/jobs/outreach-summary' },
+  )

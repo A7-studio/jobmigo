@@ -96,6 +96,7 @@ Scaffolding the app and applying `prototypes/theme.css` are pre-build steps, not
 ## Slice 3: grow and operate
 
 - [ ] 20. Progress and quests - daily quests, streaks, levels and badges that reward careful applications and follow-ups, never volume; weekly recap, streak freeze, Migo mascot moments
+- [x] 18b. Analytics page - a staff page with applications per week, replies, follow-ups due, interviews done, recruiter messages and AI training assessments; jobs record their interview date
 - [ ] 18. Application analytics - response rate, time to reply, outcomes by track
 - [ ] 22. Ask Migo - natural-language questions over the user's own jobs, profile and applications, with cited answers
 - [ ] 23. Localisation - i18n catalogs (English, then Swahili), locale and time zone settings, regional currency and number formatting, region-aware payment methods and tax display

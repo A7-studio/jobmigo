@@ -12,6 +12,8 @@ from engine.jobs.form_answer import FormAnswerOut, form_answer
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
 from engine.jobs.resume_for_url import ResumeOut, resume_for_url
 from engine.profile.routes import _body, _database
+from engine.research import outreach_service
+from engine.research.models import OutreachSummary
 
 router = APIRouter()
 
@@ -78,6 +80,11 @@ async def recent_preparations(
     return await preparing.recent_preparations(
         user_id=user_id, database=_database(request)
     )
+
+
+@router.get("/outreach-summary")
+async def outreach_summary(request: Request, user_id: CurrentUser) -> OutreachSummary:
+    return await outreach_service.summary(user_id=user_id, database=_database(request))
 
 
 @router.get("/{job_id}")

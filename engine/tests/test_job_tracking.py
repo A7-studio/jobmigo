@@ -197,3 +197,16 @@ async def test_a_reply_is_marked_by_hand_or_by_an_outcome(app: FastAPI) -> None:
         # Saying so in the same change wins over the outcome.
         quiet = await patch(client, job, {"outcome": "offer", "replied": False})
         assert quiet.json()["repliedAt"] is None
+
+
+async def test_an_interview_date_is_kept_and_means_they_replied(app: FastAPI) -> None:
+    async with http(app) as client:
+        job = await add(client)
+        assert job["interviewedOn"] is None
+        held = (await patch(client, job, {"interviewedOn": "2026-12-03"})).json()
+        assert held["interviewedOn"] == "2026-12-03" and held["repliedAt"]
+        cleared = (await patch(client, job, {"interviewedOn": None})).json()
+        assert cleared["interviewedOn"] is None
+        assert cleared["repliedAt"] == held["repliedAt"]  # the reply still happened
+        bad = await patch(client, job, {"interviewedOn": "3 December"})
+        assert bad.status_code == 422

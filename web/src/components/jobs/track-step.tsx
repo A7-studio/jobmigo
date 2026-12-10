@@ -203,6 +203,33 @@ export function TrackStep({ job }: { job: JobFull }) {
         </select>
       </label>
 
+      {!beforeApplied || job.interviewedOn ? (
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
+            Interviewed on
+            <input
+              type="date"
+              className={`${FIELD} font-normal`}
+              value={job.interviewedOn ?? ''}
+              onChange={(event) => {
+                const day = event.target.value
+                if (day !== '' && !/^(20\d\d|2[1-9]\d\d)-/.test(day)) return
+                save.mutate({ interviewedOn: day || null })
+              }}
+            />
+          </label>
+          {job.interviewedOn ? (
+            <IconButton
+              icon="x"
+              label="Clear the interview date"
+              tip="Clear the date"
+              disabled={save.isPending}
+              onClick={() => save.mutate({ interviewedOn: null })}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
       {!beforeApplied || job.repliedAt ? (
         <label className="flex min-h-11 items-center gap-2 text-sm font-bold text-ink">
           <input

@@ -73,10 +73,10 @@ def _notes(value: object) -> object:
 
 
 class JobPatch(BaseModel):
-    """A change to a saved job: status, type, stage, outcome, follow-up date, notes.
+    """A change to a saved job: status, type, stage, outcome, dates, notes.
 
-    `outcome`, `follow_up_on` and `notes` may be sent as null to clear them; a field
-    that is not sent is left alone.
+    `outcome`, `follow_up_on`, `interviewed_on` and `notes` may be sent as null to
+    clear them; a field that is not sent is left alone.
     """
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
@@ -86,7 +86,9 @@ class JobPatch(BaseModel):
     stage: Stage | None = None
     outcome: Outcome | None = None
     follow_up_on: date | None = Field(default=None, alias="followUpOn")
-    # Whether someone answered. An interview, offer or rejection outcome sets it too.
+    interviewed_on: date | None = Field(default=None, alias="interviewedOn")
+    # Whether someone answered. An interview date, or an interview, offer or rejection
+    # outcome, sets it too.
     replied: bool | None = None
     notes: (
         Annotated[str, BeforeValidator(_notes), Field(max_length=MAX_NOTES)] | None
@@ -94,7 +96,7 @@ class JobPatch(BaseModel):
 
     @model_validator(mode="after")
     def _something_to_change(self) -> "JobPatch":
-        clearable = {"outcome", "follow_up_on", "notes"}
+        clearable = {"outcome", "follow_up_on", "interviewed_on", "notes"}
         sent = [
             name
             for name in self.model_fields_set
@@ -120,6 +122,7 @@ class JobOut(BaseModel):
     applied_at: datetime | None = Field(serialization_alias="appliedAt")
     follow_up_on: date | None = Field(serialization_alias="followUpOn")
     replied_at: datetime | None = Field(serialization_alias="repliedAt")
+    interviewed_on: date | None = Field(serialization_alias="interviewedOn")
     notes: str
     stage_changed_at: datetime = Field(serialization_alias="stageChangedAt")
     flag: str
@@ -145,6 +148,7 @@ def summary(job: Job) -> JobOut:
         applied_at=job.applied_at,
         follow_up_on=job.follow_up_on,
         replied_at=job.replied_at,
+        interviewed_on=job.interviewed_on,
         notes=job.notes,
         stage_changed_at=job.stage_changed_at,
         flag=job.flag,

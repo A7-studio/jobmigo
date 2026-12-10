@@ -19,6 +19,7 @@ from engine.research.models import (
     OutreachIn,
     OutreachOut,
     OutreachPatch,
+    OutreachSummary,
     outreach_out,
 )
 from engine.research.service import _id, _job
@@ -188,3 +189,16 @@ async def remove(
             raise not_found()
         await session.delete(row)
         await session.commit()
+
+
+async def summary(*, user_id: uuid.UUID, database: Database) -> OutreachSummary:
+    """How many messages this person has sent, and how many were answered."""
+    async with AsyncSession(database.engine) as session:
+        sent, replied = (
+            await session.execute(
+                select(func.count(), func.count(Outreach.replied_at)).where(
+                    Outreach.user_id == user_id, Outreach.status == "sent"
+                )
+            )
+        ).one()
+    return OutreachSummary(sent=sent, replied=replied)

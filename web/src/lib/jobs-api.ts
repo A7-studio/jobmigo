@@ -32,6 +32,8 @@ export type Job = {
   followUpOn: string | null
   /** When someone at the company answered. */
   repliedAt: string | null
+  /** The day of the interview, YYYY-MM-DD. */
+  interviewedOn: string | null
   notes: string
   stageChangedAt: string
   flag: 'ok' | 'review'
@@ -106,6 +108,7 @@ export type TrackingChange = {
   outcome?: Outcome | null
   followUpOn?: string | null
   replied?: boolean
+  interviewedOn?: string | null
   notes?: string | null
 }
 

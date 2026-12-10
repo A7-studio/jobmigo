@@ -380,6 +380,7 @@ class Job(Base):
     follow_up_on: Mapped[date | None] = mapped_column(Date)
     # When someone at the company answered; set by the person or by an outcome.
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    interviewed_on: Mapped[date | None] = mapped_column(Date)
     notes: Mapped[str] = mapped_column(Text, server_default=text("''"))
     stage_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
