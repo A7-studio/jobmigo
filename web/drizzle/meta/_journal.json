@@ -78,6 +78,13 @@
       "when": 1795917527768,
       "tag": "0010_remove_passwords",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796908583626,
+      "tag": "0011_ai_training",
+      "breakpoints": true
     }
   ]
 }

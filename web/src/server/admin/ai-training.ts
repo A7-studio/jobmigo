@@ -1,0 +1,154 @@
+import { and, desc, eq, sql } from 'drizzle-orm'
+import { z } from 'zod'
+import { STATUSES } from '#/lib/ai-training'
+import type { Entry, EntryInput } from '#/lib/ai-training'
+import { readBody } from '../body'
+import { getDb } from '../db/client'
+import type { Db } from '../db/client'
+import { aiOpportunity } from '../db/schema'
+import { NotFoundError, ValidationFailedError, toResult } from '../errors'
+import { assertPermission } from '../permissions'
+
+const MAX_BODY_BYTES = 16 * 1024
+
+const words = (max: number) => z.string().trim().max(max).default('')
+const day = z.iso.date().nullable().default(null)
+
+const input = z.object({
+  platform: z.string().trim().min(1).max(80),
+  role: words(160),
+  status: z.enum(STATUSES),
+  // Shown as a link, so only web addresses: never `javascript:` and the like.
+  url: words(500).refine((u) => u === '' || /^https?:\/\/\S+$/i.test(u)),
+  pay: words(120),
+  nextStep: words(300),
+  nextStepOn: day,
+  appliedOn: day,
+  interviewedOn: day,
+  notes: words(4000),
+}) satisfies z.ZodType<EntryInput>
+
+const withId = input.extend({ id: z.uuid() })
+
+export type AiTrainingDeps = {
+  db?: Db
+  requireStaff?: (headers: Headers) => Promise<{ id: string }>
+}
+
+/** The founder's own tool: admins and owners, who are the roles with `jobs.write`. */
+async function staffOnly(headers: Headers): Promise<{ id: string }> {
+  const { auth } = await import('#/lib/auth')
+  const session = await auth.api.getSession({ headers })
+  const staff = await assertPermission(session, 'jobs.write')
+  return { id: staff.userId }
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      'content-type': 'application/json',
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+async function asStaff(
+  request: Request,
+  deps: AiTrainingDeps,
+  run: (userId: string, db: Db) => Promise<Response>,
+): Promise<Response> {
+  try {
+    const staff = await (deps.requireStaff ?? staffOnly)(request.headers)
+    return await run(staff.id, deps.db ?? getDb())
+  } catch (error) {
+    const { status, code, message } = toResult(error)
+    return json({ code, message }, status)
+  }
+}
+
+const columns = {
+  id: aiOpportunity.id,
+  platform: aiOpportunity.platform,
+  role: aiOpportunity.role,
+  status: aiOpportunity.status,
+  url: aiOpportunity.url,
+  pay: aiOpportunity.pay,
+  nextStep: aiOpportunity.nextStep,
+  nextStepOn: aiOpportunity.nextStepOn,
+  appliedOn: aiOpportunity.appliedOn,
+  interviewedOn: aiOpportunity.interviewedOn,
+  notes: aiOpportunity.notes,
+  updatedAt: aiOpportunity.updatedAt,
+}
+
+/** One person's entries, newest change first. */
+export async function listOpportunities(
+  userId: string,
+  db: Db = getDb(),
+): Promise<Entry[]> {
+  const rows = await db
+    .select(columns)
+    .from(aiOpportunity)
+    .where(eq(aiOpportunity.userId, userId))
+    .orderBy(desc(aiOpportunity.updatedAt))
+  return rows.map((r) => ({
+    ...r,
+    status: r.status as Entry['status'],
+    updatedAt: r.updatedAt.toISOString(),
+  }))
+}
+
+const mine = (userId: string, id: string) =>
+  and(eq(aiOpportunity.id, id), eq(aiOpportunity.userId, userId))
+
+export const handleAiTrainingList = (
+  request: Request,
+  deps: AiTrainingDeps = {},
+) =>
+  asStaff(request, deps, async (userId, db) =>
+    json({ entries: await listOpportunities(userId, db) }),
+  )
+
+export const handleAiTrainingCreate = (
+  request: Request,
+  deps: AiTrainingDeps = {},
+) =>
+  asStaff(request, deps, async (userId, db) => {
+    const entry = await readBody(request, input, MAX_BODY_BYTES)
+    const [made] = await db
+      .insert(aiOpportunity)
+      .values({ ...entry, userId })
+      .returning({ id: aiOpportunity.id })
+    return json(made, 201)
+  })
+
+export const handleAiTrainingUpdate = (
+  request: Request,
+  deps: AiTrainingDeps = {},
+) =>
+  asStaff(request, deps, async (userId, db) => {
+    const { id, ...entry } = await readBody(request, withId, MAX_BODY_BYTES)
+    const changed = await db
+      .update(aiOpportunity)
+      .set({ ...entry, updatedAt: sql`now()` })
+      .where(mine(userId, id))
+      .returning({ id: aiOpportunity.id })
+    if (changed.length === 0) throw new NotFoundError()
+    return json(changed[0])
+  })
+
+export const handleAiTrainingDelete = (
+  request: Request,
+  deps: AiTrainingDeps = {},
+) =>
+  asStaff(request, deps, async (userId, db) => {
+    const id = z.uuid().safeParse(new URL(request.url).searchParams.get('id'))
+    if (!id.success) throw new ValidationFailedError()
+    const gone = await db
+      .delete(aiOpportunity)
+      .where(mine(userId, id.data))
+      .returning({ id: aiOpportunity.id })
+    if (gone.length === 0) throw new NotFoundError()
+    return new Response(null, { status: 204 })
+  })

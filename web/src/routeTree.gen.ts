@@ -34,6 +34,7 @@ import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
+import { Route as AppAdminAiTrainingRouteImport } from './routes/_app/admin.ai-training'
 import { Route as AppAdminPassesRouteImport } from './routes/_app/admin.passes'
 import { Route as AppAdminPeopleRouteImport } from './routes/_app/admin.people'
 import { Route as AppAdminSupportRouteImport } from './routes/_app/admin.support'
@@ -43,6 +44,7 @@ import { Route as AppBillingReturnRouteImport } from './routes/_app/billing.retu
 import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
 import { Route as ApiAccountIndexRouteImport } from './routes/api/account/index'
 import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
+import { Route as ApiAdminAiTrainingRouteImport } from './routes/api/admin/ai-training'
 import { Route as ApiAdminAiUsageRouteImport } from './routes/api/admin/ai-usage'
 import { Route as ApiAdminOrdersRouteImport } from './routes/api/admin/orders'
 import { Route as ApiAdminPassesRouteImport } from './routes/api/admin/passes'
@@ -242,6 +244,11 @@ const AppAdminAiRoute = AppAdminAiRouteImport.update({
   path: '/admin/ai',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAdminAiTrainingRoute = AppAdminAiTrainingRouteImport.update({
+  id: '/admin/ai-training',
+  path: '/admin/ai-training',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAdminPassesRoute = AppAdminPassesRouteImport.update({
   id: '/admin/passes',
   path: '/admin/passes',
@@ -285,6 +292,11 @@ const ApiAccountIndexRoute = ApiAccountIndexRouteImport.update({
 const ApiAccountExportRoute = ApiAccountExportRouteImport.update({
   id: '/api/account/export',
   path: '/api/account/export',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminAiTrainingRoute = ApiAdminAiTrainingRouteImport.update({
+  id: '/api/admin/ai-training',
+  path: '/api/admin/ai-training',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminAiUsageRoute = ApiAdminAiUsageRouteImport.update({
@@ -692,6 +704,7 @@ export interface FileRoutesByFullPath {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
+  '/admin/ai-training': typeof AppAdminAiTrainingRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/people': typeof AppAdminPeopleRoute
   '/admin/support': typeof AppAdminSupportRoute
@@ -699,6 +712,7 @@ export interface FileRoutesByFullPath {
   '/billing/return': typeof AppBillingReturnRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
+  '/api/admin/ai-training': typeof ApiAdminAiTrainingRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/orders': typeof ApiAdminOrdersRoute
   '/api/admin/passes': typeof ApiAdminPassesRoute
@@ -801,6 +815,7 @@ export interface FileRoutesByTo {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/admin/ai': typeof AppAdminAiRoute
+  '/admin/ai-training': typeof AppAdminAiTrainingRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/people': typeof AppAdminPeopleRoute
   '/admin/support': typeof AppAdminSupportRoute
@@ -808,6 +823,7 @@ export interface FileRoutesByTo {
   '/billing/return': typeof AppBillingReturnRoute
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
+  '/api/admin/ai-training': typeof ApiAdminAiTrainingRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/orders': typeof ApiAdminOrdersRoute
   '/api/admin/passes': typeof ApiAdminPassesRoute
@@ -912,6 +928,7 @@ export interface FileRoutesById {
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
+  '/_app/admin/ai-training': typeof AppAdminAiTrainingRoute
   '/_app/admin/passes': typeof AppAdminPassesRoute
   '/_app/admin/people': typeof AppAdminPeopleRoute
   '/_app/admin/support': typeof AppAdminSupportRoute
@@ -919,6 +936,7 @@ export interface FileRoutesById {
   '/_app/billing/return': typeof AppBillingReturnRoute
   '/_app/jobs_/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
+  '/api/admin/ai-training': typeof ApiAdminAiTrainingRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/orders': typeof ApiAdminOrdersRoute
   '/api/admin/passes': typeof ApiAdminPassesRoute
@@ -1023,6 +1041,7 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
+    | '/admin/ai-training'
     | '/admin/passes'
     | '/admin/people'
     | '/admin/support'
@@ -1030,6 +1049,7 @@ export interface FileRouteTypes {
     | '/billing/return'
     | '/jobs/$jobId'
     | '/api/account/export'
+    | '/api/admin/ai-training'
     | '/api/admin/ai-usage'
     | '/api/admin/orders'
     | '/api/admin/passes'
@@ -1132,6 +1152,7 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/admin/ai'
+    | '/admin/ai-training'
     | '/admin/passes'
     | '/admin/people'
     | '/admin/support'
@@ -1139,6 +1160,7 @@ export interface FileRouteTypes {
     | '/billing/return'
     | '/jobs/$jobId'
     | '/api/account/export'
+    | '/api/admin/ai-training'
     | '/api/admin/ai-usage'
     | '/api/admin/orders'
     | '/api/admin/passes'
@@ -1242,6 +1264,7 @@ export interface FileRouteTypes {
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
     | '/_app/admin/ai'
+    | '/_app/admin/ai-training'
     | '/_app/admin/passes'
     | '/_app/admin/people'
     | '/_app/admin/support'
@@ -1249,6 +1272,7 @@ export interface FileRouteTypes {
     | '/_app/billing/return'
     | '/_app/jobs_/$jobId'
     | '/api/account/export'
+    | '/api/admin/ai-training'
     | '/api/admin/ai-usage'
     | '/api/admin/orders'
     | '/api/admin/passes'
@@ -1346,6 +1370,7 @@ export interface RootRouteChildren {
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
   ApiAccountExportRoute: typeof ApiAccountExportRoute
+  ApiAdminAiTrainingRoute: typeof ApiAdminAiTrainingRoute
   ApiAdminAiUsageRoute: typeof ApiAdminAiUsageRoute
   ApiAdminOrdersRoute: typeof ApiAdminOrdersRoute
   ApiAdminPassesRoute: typeof ApiAdminPassesRoute
@@ -1600,6 +1625,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAiRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/admin/ai-training': {
+      id: '/_app/admin/ai-training'
+      path: '/admin/ai-training'
+      fullPath: '/admin/ai-training'
+      preLoaderRoute: typeof AppAdminAiTrainingRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/admin/passes': {
       id: '/_app/admin/passes'
       path: '/admin/passes'
@@ -1661,6 +1693,13 @@ declare module '@tanstack/react-router' {
       path: '/api/account/export'
       fullPath: '/api/account/export'
       preLoaderRoute: typeof ApiAccountExportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/ai-training': {
+      id: '/api/admin/ai-training'
+      path: '/api/admin/ai-training'
+      fullPath: '/api/admin/ai-training'
+      preLoaderRoute: typeof ApiAdminAiTrainingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/ai-usage': {
@@ -2193,6 +2232,7 @@ interface AppRouteChildren {
   AppSupportRoute: typeof AppSupportRoute
   AppTodayRoute: typeof AppTodayRoute
   AppAdminAiRoute: typeof AppAdminAiRoute
+  AppAdminAiTrainingRoute: typeof AppAdminAiTrainingRoute
   AppAdminPassesRoute: typeof AppAdminPassesRoute
   AppAdminPeopleRoute: typeof AppAdminPeopleRoute
   AppAdminSupportRoute: typeof AppAdminSupportRoute
@@ -2211,6 +2251,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppSupportRoute: AppSupportRoute,
   AppTodayRoute: AppTodayRoute,
   AppAdminAiRoute: AppAdminAiRoute,
+  AppAdminAiTrainingRoute: AppAdminAiTrainingRoute,
   AppAdminPassesRoute: AppAdminPassesRoute,
   AppAdminPeopleRoute: AppAdminPeopleRoute,
   AppAdminSupportRoute: AppAdminSupportRoute,
@@ -2241,6 +2282,7 @@ const rootRouteChildren: RootRouteChildren = {
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
   ApiAccountExportRoute: ApiAccountExportRoute,
+  ApiAdminAiTrainingRoute: ApiAdminAiTrainingRoute,
   ApiAdminAiUsageRoute: ApiAdminAiUsageRoute,
   ApiAdminOrdersRoute: ApiAdminOrdersRoute,
   ApiAdminPassesRoute: ApiAdminPassesRoute,

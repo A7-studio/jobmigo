@@ -155,6 +155,11 @@ function Settings() {
               Give someone a pass
             </Link>
           ) : null}
+          {result.me.staff.permissions.includes('jobs.write') ? (
+            <Link to="/admin/ai-training" className={`${BTN} mt-3 ml-2`}>
+              AI training tracker
+            </Link>
+          ) : null}
         </section>
       ) : null}
 

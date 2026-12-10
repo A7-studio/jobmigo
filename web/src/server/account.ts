@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { listOpportunities } from './admin/ai-training'
 import { getDb } from './db/client'
 import type { Db } from './db/client'
 import { authUser, user } from './db/schema'
@@ -45,8 +46,13 @@ export async function handleAccountExport(
       env: deps.env,
       timeoutMs: 60_000,
     })
+    // Kept by the web app, not the engine; only staff have any.
+    const tracked = await listOpportunities(who.id, deps.db)
+    const everything = tracked.length
+      ? { ...(data as object), aiTraining: tracked }
+      : data
     const day = new Date().toISOString().slice(0, 10)
-    return json(data, 200, {
+    return json(everything, 200, {
       'content-disposition': `attachment; filename="jobmigo-data-${day}.json"`,
     })
   } catch (error) {

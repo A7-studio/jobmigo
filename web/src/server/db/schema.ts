@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   boolean,
   check,
+  date,
   index,
   uniqueIndex,
   integer,
@@ -368,5 +369,38 @@ export const promoCode = pgTable(
   },
   (t) => [
     check('ck_promo_code_percent', sql`${t.percentOff} between 1 and 90`),
+  ],
+)
+
+/**
+ * One AI training platform or role a staff member is pursuing, kept by hand. A blank
+ * `role` means the platform itself.
+ */
+export const aiOpportunity = pgTable(
+  'ai_opportunity',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    platform: text('platform').notNull(),
+    role: text('role').notNull().default(''),
+    status: text('status').notNull(),
+    url: text('url').notNull().default(''),
+    pay: text('pay').notNull().default(''),
+    nextStep: text('next_step').notNull().default(''),
+    nextStepOn: date('next_step_on'),
+    appliedOn: date('applied_on'),
+    interviewedOn: date('interviewed_on'),
+    notes: text('notes').notNull().default(''),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index('ai_opportunity_user_idx').on(t.userId),
+    check(
+      'ck_ai_opportunity_status',
+      sql`${t.status} in ('not_applied', 'applied', 'assessment_pending', 'assessment_passed', 'assessment_failed', 'interview_invited', 'interviewed', 'waiting_for_work', 'working', 'closed')`,
+    ),
   ],
 )
