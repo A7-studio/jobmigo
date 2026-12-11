@@ -1,5 +1,5 @@
 # Production image: build with all dependencies, run on plain Node as a non-root user.
-FROM node:22-slim AS build
+FROM node:25-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -12,7 +12,7 @@ RUN mkdir /migrate && cd /migrate && npm init -y >/dev/null \
     "drizzle-orm@$(node -p "require('/app/node_modules/drizzle-orm/package.json').version")" \
     "pg@$(node -p "require('/app/node_modules/pg/package.json').version")"
 
-FROM node:22-slim AS runtime
+FROM node:25-slim AS runtime
 # Take the security fixes Debian released since the base image was built, and drop npm
 # and yarn: the server runs on plain node and their bundled libraries age quickly.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
