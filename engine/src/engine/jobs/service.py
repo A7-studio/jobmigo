@@ -33,11 +33,11 @@ from engine.jobs.models import (
     summary,
     url_key,
 )
-from engine.models import Job
+from engine.models import Job, Outreach
 from engine.profile.service import _validated, invalid
 
 # Outcomes that can only follow an answer from the company.
-REPLY_OUTCOMES = ("interview", "offer", "rejected")
+REPLY_OUTCOMES = ("interview", "offer", "rejected", "not_now", "referred")
 
 
 def _id(value: str) -> uuid.UUID:
@@ -137,6 +137,21 @@ async def list_jobs(
         return [summary(job) for job in rows]
 
 
+async def _follow_ups_sent(session: AsyncSession, job: Job) -> int:
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(Outreach)
+            .where(
+                Outreach.job_id == job.id,
+                Outreach.user_id == job.user_id,
+                Outreach.kind == "follow_up",
+                Outreach.status == "sent",
+            )
+        )
+    ) or 0
+
+
 async def get_job(*, user_id: uuid.UUID, job_id: str, database: Database) -> JobFull:
     wanted = _id(job_id)
     async with AsyncSession(database.engine) as session:
@@ -147,7 +162,7 @@ async def get_job(*, user_id: uuid.UUID, job_id: str, database: Database) -> Job
         ).scalar_one_or_none()
         if job is None:
             raise not_found()
-        return full(job)
+        return full(job, await _follow_ups_sent(session, job))
 
 
 async def set_status(
@@ -174,6 +189,9 @@ async def set_status(
             changed = True
         if "outcome" in sent and job.outcome != parsed.outcome:
             job.outcome = parsed.outcome
+            changed = True
+        if "priority" in sent and job.priority != parsed.priority:
+            job.priority = parsed.priority
             changed = True
         if "interviewed_on" in sent and job.interviewed_on != parsed.interviewed_on:
             job.interviewed_on = parsed.interviewed_on
@@ -202,7 +220,7 @@ async def set_status(
             job.updated_at = func.now()
             await session.commit()
             await session.refresh(job)
-        return full(job)
+        return full(job, await _follow_ups_sent(session, job))
 
 
 async def delete_job(*, user_id: uuid.UUID, job_id: str, database: Database) -> None:

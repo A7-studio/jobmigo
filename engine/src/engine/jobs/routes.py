@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 
 from engine.auth import CurrentUser
 from engine.guest import forbid_guest, spend
-from engine.jobs import evaluating, kitting, preparing, screening, service
+from engine.jobs import evaluating, kitting, preparing, screening, service, targets
 from engine.jobs.applied_for_url import AppliedOut, applied_for_url
 from engine.jobs.form_answer import FormAnswerOut, form_answer
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
@@ -85,6 +85,25 @@ async def recent_preparations(
 @router.get("/outreach-summary")
 async def outreach_summary(request: Request, user_id: CurrentUser) -> OutreachSummary:
     return await outreach_service.summary(user_id=user_id, database=_database(request))
+
+
+@router.get("/targets")
+async def get_targets(request: Request, user_id: CurrentUser) -> targets.TargetsOut:
+    return await targets.get_targets(user_id=user_id, database=_database(request))
+
+
+@router.put("/targets")
+async def put_targets(request: Request, user_id: CurrentUser) -> targets.TargetsOut:
+    return await targets.set_targets(
+        user_id=user_id, body=await _body(request, 1024), database=_database(request)
+    )
+
+
+@router.get("/sent-messages")
+async def sent_messages(
+    request: Request, user_id: CurrentUser
+) -> list[targets.SentMessage]:
+    return await targets.sent_messages(user_id=user_id, database=_database(request))
 
 
 @router.get("/{job_id}")

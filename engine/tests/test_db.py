@@ -73,6 +73,7 @@ async def test_upgrade_creates_the_engine_schema_and_only_that(db_url: str) -> N
         "preparation",
         "profile",
         "project",
+        "search_target",
         "skill",
         "source_call",
         "title_pick",

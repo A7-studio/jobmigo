@@ -2,19 +2,29 @@ import { useEffect, useState } from 'react'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
+import { Bar } from '#/components/analytics/Bar'
+import { ReviewTable } from '#/components/analytics/ReviewTable'
+import { TargetsForm } from '#/components/analytics/TargetsForm'
 import { WeekChart } from '#/components/analytics/WeekChart'
 import { BTN, Problem } from '#/components/cv/parts'
 import { STATUS_LABELS } from '#/lib/ai-training'
 import type { Entry } from '#/lib/ai-training'
 import { listEntries } from '#/lib/ai-training-api'
-import { getOutreachSummary } from '#/lib/analytics-api'
-import type { OutreachSummary } from '#/lib/analytics-api'
+import {
+  getOutreachSummary,
+  getSentMessages,
+  getTargets,
+} from '#/lib/analytics-api'
+import type { OutreachSummary, SentMessage, Targets } from '#/lib/analytics-api'
 import {
   applicationsByWeek,
   byStatus,
   dueFollowUps,
   interviewsDone,
+  paceHints,
   replyShare,
+  reviewBy,
+  weekProgress,
 } from '#/lib/analytics-view'
 import { listJobs } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
@@ -40,17 +50,22 @@ async function data<T>(result: Promise<Result<T>>): Promise<T> {
 }
 
 async function loadAll() {
-  const [saved, dismissed, training, outreach] = await Promise.all([
-    data(listJobs('saved')),
-    data(listJobs('dismissed')),
-    data(listEntries()),
-    data(getOutreachSummary()),
-  ])
+  const [saved, dismissed, training, outreach, targets, sent] =
+    await Promise.all([
+      data(listJobs('saved')),
+      data(listJobs('dismissed')),
+      data(listEntries()),
+      data(getOutreachSummary()),
+      data(getTargets()),
+      data(getSentMessages()),
+    ])
   // A dismissed job that was applied to still counts as an application.
   return {
     jobs: [...saved, ...dismissed],
     entries: training.entries,
     outreach,
+    targets,
+    sent,
   }
 }
 
@@ -125,10 +140,14 @@ function Figures({
   jobs,
   entries,
   outreach,
+  targets,
+  sent,
 }: {
   jobs: Job[]
   entries: Entry[]
   outreach: OutreachSummary
+  targets: Targets
+  sent: SentMessage[]
 }) {
   const today = new Date()
   const replies = replyShare(jobs)
@@ -136,6 +155,8 @@ function Figures({
   const interviews = interviewsDone(jobs, entries)
   const due = dueFollowUps(jobs, today)
   const thisWeek = weeks.at(-1)?.count ?? 0
+  const progress = weekProgress(jobs, sent, targets, today)
+  const pace = paceHints(jobs, targets, today)
 
   return (
     <>
@@ -154,8 +175,63 @@ function Figures({
         <Tile label="Follow-ups due" value={due.length} />
       </dl>
 
+      <Section id="progress" title="This week">
+        <div className="flex flex-col gap-3">
+          <Bar
+            label="Good jobs found"
+            value={progress.found}
+            target={progress.foundTarget}
+          />
+          <Bar
+            label="Applications sent so far"
+            value={progress.sent}
+            target={progress.sentTarget}
+          />
+          <Bar
+            label="Qualified applications, all time"
+            value={progress.qualifiedApplied}
+            target={progress.goal}
+          />
+          <p className="text-sm text-muted">
+            {progress.followUps}{' '}
+            {progress.followUps === 1 ? 'follow-up' : 'follow-ups'} sent this
+            week. A qualified job is a Top pick or a Good fit.
+          </p>
+          {pace.length > 0 ? (
+            <ul className="flex flex-col gap-1 text-sm text-ink">
+              {pace.map((hint) => (
+                <li key={hint}>{hint}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      </Section>
+
       <Section id="weeks" title="Applications per week">
         <WeekChart weeks={weeks} />
+      </Section>
+
+      <Section id="review" title="What is working">
+        <div className="flex flex-col gap-5">
+          <ReviewTable
+            title="By how much effort"
+            rows={reviewBy(jobs, sent, 'priority')}
+          />
+          <ReviewTable
+            title="By first message"
+            rows={reviewBy(jobs, sent, 'channel')}
+          />
+          {replies.applied === 0 ? (
+            <p className="text-sm text-muted">
+              Nothing to compare yet. Applications appear here once you have
+              applied.
+            </p>
+          ) : null}
+        </div>
+      </Section>
+
+      <Section id="targets" title="Your targets">
+        <TargetsForm key={JSON.stringify(targets)} targets={targets} />
       </Section>
 
       <Section id="due" title="Follow-ups due">

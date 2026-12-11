@@ -53,6 +53,8 @@ import { Route as ApiAdminPassesRouteImport } from './routes/api/admin/passes'
 import { Route as ApiAdminPeopleRouteImport } from './routes/api/admin/people'
 import { Route as ApiAdminPlanCostRouteImport } from './routes/api/admin/plan-cost'
 import { Route as ApiAdminPromosRouteImport } from './routes/api/admin/promos'
+import { Route as ApiAdminSentMessagesRouteImport } from './routes/api/admin/sent-messages'
+import { Route as ApiAdminTargetsRouteImport } from './routes/api/admin/targets'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
 import { Route as ApiAdminTicketsRouteImport } from './routes/api/admin/tickets'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -339,6 +341,16 @@ const ApiAdminPlanCostRoute = ApiAdminPlanCostRouteImport.update({
 const ApiAdminPromosRoute = ApiAdminPromosRouteImport.update({
   id: '/api/admin/promos',
   path: '/api/admin/promos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminSentMessagesRoute = ApiAdminSentMessagesRouteImport.update({
+  id: '/api/admin/sent-messages',
+  path: '/api/admin/sent-messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminTargetsRoute = ApiAdminTargetsRouteImport.update({
+  id: '/api/admin/targets',
+  path: '/api/admin/targets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminTelegramSearchRoute = ApiAdminTelegramSearchRouteImport.update({
@@ -733,6 +745,8 @@ export interface FileRoutesByFullPath {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/promos': typeof ApiAdminPromosRoute
+  '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
+  '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -846,6 +860,8 @@ export interface FileRoutesByTo {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/promos': typeof ApiAdminPromosRoute
+  '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
+  '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -961,6 +977,8 @@ export interface FileRoutesById {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/promos': typeof ApiAdminPromosRoute
+  '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
+  '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -1076,6 +1094,8 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/promos'
+    | '/api/admin/sent-messages'
+    | '/api/admin/targets'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
     | '/api/auth/$'
@@ -1189,6 +1209,8 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/promos'
+    | '/api/admin/sent-messages'
+    | '/api/admin/targets'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
     | '/api/auth/$'
@@ -1303,6 +1325,8 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/promos'
+    | '/api/admin/sent-messages'
+    | '/api/admin/targets'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
     | '/api/auth/$'
@@ -1402,6 +1426,8 @@ export interface RootRouteChildren {
   ApiAdminPeopleRoute: typeof ApiAdminPeopleRoute
   ApiAdminPlanCostRoute: typeof ApiAdminPlanCostRoute
   ApiAdminPromosRoute: typeof ApiAdminPromosRoute
+  ApiAdminSentMessagesRoute: typeof ApiAdminSentMessagesRoute
+  ApiAdminTargetsRoute: typeof ApiAdminTargetsRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
   ApiAdminTicketsRoute: typeof ApiAdminTicketsRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -1781,6 +1807,20 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/promos'
       fullPath: '/api/admin/promos'
       preLoaderRoute: typeof ApiAdminPromosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/sent-messages': {
+      id: '/api/admin/sent-messages'
+      path: '/api/admin/sent-messages'
+      fullPath: '/api/admin/sent-messages'
+      preLoaderRoute: typeof ApiAdminSentMessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/targets': {
+      id: '/api/admin/targets'
+      path: '/api/admin/targets'
+      fullPath: '/api/admin/targets'
+      preLoaderRoute: typeof ApiAdminTargetsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/telegram-search': {
@@ -2331,6 +2371,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPeopleRoute: ApiAdminPeopleRoute,
   ApiAdminPlanCostRoute: ApiAdminPlanCostRoute,
   ApiAdminPromosRoute: ApiAdminPromosRoute,
+  ApiAdminSentMessagesRoute: ApiAdminSentMessagesRoute,
+  ApiAdminTargetsRoute: ApiAdminTargetsRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
   ApiAdminTicketsRoute: ApiAdminTicketsRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

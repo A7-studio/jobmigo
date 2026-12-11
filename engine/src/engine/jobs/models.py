@@ -31,7 +31,10 @@ MAX_URL_CHARS = 2000
 Status = Literal["saved", "dismissed"]
 Kind = Literal["job", "gig", "ai_training"]
 Stage = Literal["saved", "preparing", "applied", "interviewing", "offer", "closed"]
-Outcome = Literal["no_response", "rejected", "interview", "offer"]
+Outcome = Literal[
+    "no_response", "rejected", "interview", "offer", "not_now", "referred"
+]
+Priority = Literal[1, 2, 3]
 MAX_NOTES = 4_000
 
 Company = Annotated[
@@ -75,8 +78,8 @@ def _notes(value: object) -> object:
 class JobPatch(BaseModel):
     """A change to a saved job: status, type, stage, outcome, dates, notes.
 
-    `outcome`, `follow_up_on`, `interviewed_on` and `notes` may be sent as null to
-    clear them; a field that is not sent is left alone.
+    `outcome`, `follow_up_on`, `interviewed_on`, `priority` and `notes` may be sent as
+    null to clear them; a field that is not sent is left alone.
     """
 
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
@@ -87,6 +90,7 @@ class JobPatch(BaseModel):
     outcome: Outcome | None = None
     follow_up_on: date | None = Field(default=None, alias="followUpOn")
     interviewed_on: date | None = Field(default=None, alias="interviewedOn")
+    priority: Priority | None = None
     # Whether someone answered. An interview date, or an interview, offer or rejection
     # outcome, sets it too.
     replied: bool | None = None
@@ -96,7 +100,7 @@ class JobPatch(BaseModel):
 
     @model_validator(mode="after")
     def _something_to_change(self) -> "JobPatch":
-        clearable = {"outcome", "follow_up_on", "interviewed_on", "notes"}
+        clearable = {"outcome", "follow_up_on", "interviewed_on", "priority", "notes"}
         sent = [
             name
             for name in self.model_fields_set
@@ -123,6 +127,7 @@ class JobOut(BaseModel):
     follow_up_on: date | None = Field(serialization_alias="followUpOn")
     replied_at: datetime | None = Field(serialization_alias="repliedAt")
     interviewed_on: date | None = Field(serialization_alias="interviewedOn")
+    priority: int | None
     notes: str
     stage_changed_at: datetime = Field(serialization_alias="stageChangedAt")
     flag: str
@@ -132,6 +137,8 @@ class JobOut(BaseModel):
 
 class JobFull(JobOut):
     description: str
+    # How many follow-ups of the sequence were sent (from the message log).
+    follow_ups_sent: int = Field(default=0, serialization_alias="followUpsSent")
 
 
 def summary(job: Job) -> JobOut:
@@ -149,6 +156,7 @@ def summary(job: Job) -> JobOut:
         follow_up_on=job.follow_up_on,
         replied_at=job.replied_at,
         interviewed_on=job.interviewed_on,
+        priority=job.priority,
         notes=job.notes,
         stage_changed_at=job.stage_changed_at,
         flag=job.flag,
@@ -157,8 +165,12 @@ def summary(job: Job) -> JobOut:
     )
 
 
-def full(job: Job) -> JobFull:
-    return JobFull(**summary(job).model_dump(), description=job.description)
+def full(job: Job, follow_ups_sent: int = 0) -> JobFull:
+    return JobFull(
+        **summary(job).model_dump(),
+        description=job.description,
+        follow_ups_sent=follow_ups_sent,
+    )
 
 
 def _fold(value: str) -> str:

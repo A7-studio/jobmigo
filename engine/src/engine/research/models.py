@@ -143,8 +143,9 @@ class HunterOut(BaseModel):
 class OutreachIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["intro", "referral", "follow_up"]
+    kind: Literal["intro", "referral", "follow_up", "check_back", "feedback"]
     channel: Literal["email", "linkedin", "other"]
+    referred_by: Short = Field(default=None, alias="referredBy")
 
 
 _Text = Annotated[

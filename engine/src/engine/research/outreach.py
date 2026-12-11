@@ -24,12 +24,12 @@ from engine.db import Database
 from engine.jobs import kit_check
 from engine.jobs.eval_evidence import Fact
 
-PROMPT_VERSION = "outreach-draft-1"
+PROMPT_VERSION = "outreach-draft-2"
 MAX_POSTING_CHARS = 6_000
 MAX_BODY_CHARS = 1_200
 MAX_SUBJECT_CHARS = 120
 
-Kind = Literal["intro", "referral", "follow_up"]
+Kind = Literal["intro", "referral", "follow_up", "check_back", "feedback"]
 Channel = Literal["email", "linkedin", "other"]
 
 
@@ -65,6 +65,10 @@ class DraftInput(BaseModel):
     description: str = Field(max_length=MAX_POSTING_CHARS)
     contact_name: str
     contact_role: str | None = None
+    # Which follow-up of the sequence this is (1 to 3); the last is short and says so.
+    step: int | None = Field(default=None, ge=1, le=3)
+    # Who pointed the person to this contact, said in the opening line.
+    referred_by: str | None = Field(default=None, max_length=120)
     facts: list[FactIn]
 
 
@@ -112,6 +116,30 @@ KIND_WORDS = {
         "who you are and which role, restate one reason you fit, and ask if there is "
         "anything more they need from you"
     ),
+    "check_back": (
+        "a short thank-you for their answer that they are not hiring now, and one "
+        "question: roughly when would be a good time to check back? Say you will note "
+        "the date and keep it brief"
+    ),
+    "feedback": (
+        "a short, gracious reply after a decline. Thank them, then ask exactly one "
+        "specific question that is easy to answer in a few words, offering two "
+        "options, such as whether it was mainly a mismatch in experience or the team "
+        "needing a different skill set. Never ask a vague question like 'any feedback?'"
+    ),
+}
+
+STEP_WORDS = {
+    1: "This is the first follow-up: gentle, one reason you fit, one question.",
+    2: (
+        "This is the second follow-up: shorter than the first, bring the earlier "
+        "message back to mind, and add nothing new to read."
+    ),
+    3: (
+        "This is the final message and the last one you will send: two or three "
+        "sentences, say you will leave it there, and that you remain interested if "
+        "things change. No pressure."
+    ),
 }
 
 SYSTEM = """\
@@ -143,8 +171,17 @@ def _safe(text: str) -> str:
 
 def _user_message(task_input: DraftInput) -> str:
     facts = "\n".join(f"{f.label}: {_safe(f.text)}" for f in task_input.facts)
+    extra = ""
+    if task_input.kind == "follow_up" and task_input.step:
+        extra += f"{STEP_WORDS[task_input.step]}\n"
+    if task_input.referred_by:
+        extra += (
+            "Say in the opening line that "
+            f"{_safe(task_input.referred_by)} suggested you get in touch.\n"
+        )
     return (
         f"Write {KIND_WORDS[task_input.kind]}. Channel: {task_input.channel}.\n"
+        f"{extra}"
         f"<contact>\nName: {_safe(task_input.contact_name)}\n"
         f"Role: {_safe(task_input.contact_role or 'not given')}\n</contact>\n"
         f"<posting>\nTitle: {_safe(task_input.title)}\n"

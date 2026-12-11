@@ -7,7 +7,10 @@ export type JobStatus = 'saved' | 'dismissed'
 /** Where a job stands in your search. */
 export type Stage =
   'saved' | 'preparing' | 'applied' | 'interviewing' | 'offer' | 'closed'
-export type Outcome = 'no_response' | 'rejected' | 'interview' | 'offer'
+export type Outcome =
+  'no_response' | 'rejected' | 'interview' | 'offer' | 'not_now' | 'referred'
+/** 1 top pick, 2 good fit, 3 long shot: how much effort a job deserves. */
+export type Priority = 1 | 2 | 3
 export type Findings = {
   instructionLike: number
   invisibleInWords: number
@@ -34,13 +37,18 @@ export type Job = {
   repliedAt: string | null
   /** The day of the interview, YYYY-MM-DD. */
   interviewedOn: string | null
+  priority: Priority | null
   notes: string
   stageChangedAt: string
   flag: 'ok' | 'review'
   findings: Findings
   createdAt: string
 }
-export type JobFull = Job & { description: string }
+export type JobFull = Job & {
+  description: string
+  /** How many follow-ups of the sequence were sent. */
+  followUpsSent: number
+}
 
 const SAFE_CODE = /^[a-z][a-z_]{0,49}$/
 
@@ -109,6 +117,7 @@ export type TrackingChange = {
   followUpOn?: string | null
   replied?: boolean
   interviewedOn?: string | null
+  priority?: Priority | null
   notes?: string | null
 }
 

@@ -3,7 +3,8 @@ import type { Result } from './profile-api'
 type Deps = { fetchFn?: typeof fetch }
 
 export type ContactSource = 'manual' | 'hunter'
-export type MessageKind = 'intro' | 'referral' | 'follow_up'
+export type MessageKind =
+  'intro' | 'referral' | 'follow_up' | 'check_back' | 'feedback'
 export type Channel = 'email' | 'linkedin' | 'other'
 
 export type Contact = {
@@ -142,7 +143,7 @@ export const removeContact = (
 export const draftMessage = (
   jobId: string,
   contactId: string,
-  options: { kind: MessageKind; channel: Channel },
+  options: { kind: MessageKind; channel: Channel; referredBy?: string },
   deps: Deps = {},
 ) =>
   call<Message>(

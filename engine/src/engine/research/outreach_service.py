@@ -1,6 +1,7 @@
 """Draft, edit and log messages to contacts. Every statement filters on the user id."""
 
 import uuid
+from datetime import date
 from typing import Any
 
 from sqlalchemy import func, select
@@ -11,8 +12,9 @@ from engine.ai.provider import AiProvider
 from engine.cv.service import not_found
 from engine.db import Database
 from engine.errors import ApiError
+from engine.jobs import sequence
 from engine.jobs.eval_evidence import load_facts
-from engine.models import Contact, Outreach
+from engine.models import Contact, Job, Outreach
 from engine.profile.service import _validated, latest_profile
 from engine.research import outreach
 from engine.research.models import (
@@ -69,8 +71,22 @@ async def draft(
             raise ApiError(
                 409, "no_confirmed_profile", "Confirm some of your profile first."
             )
+        step = None
+        if parsed.kind == "follow_up":
+            done = await session.scalar(
+                select(func.count())
+                .select_from(Outreach)
+                .where(
+                    Outreach.job_id == job.id,
+                    Outreach.kind == "follow_up",
+                    Outreach.status == "sent",
+                )
+            )
+            step = min((done or 0) + 1, sequence.STEPS)
         task_input = outreach.DraftInput(
             kind=parsed.kind,
+            step=step,
+            referred_by=parsed.referred_by,
             channel=parsed.channel,
             title=job.title,
             company=job.company,
@@ -159,6 +175,8 @@ async def update(
             row.sent_at = func.now() if parsed.status == "sent" else None
             if parsed.status == "draft":
                 row.replied_at = None
+            else:
+                await _schedule_next(session, job, row)
         if "replied" in sent:
             if parsed.replied and row.status != "sent":
                 raise ApiError(
@@ -171,6 +189,45 @@ async def update(
         await session.commit()
         await session.refresh(row)
         return outreach_out(row)
+
+
+async def _schedule_next(session: AsyncSession, job: Job, row: Outreach) -> None:
+    """Move the job's follow-up day to the next message of the sequence.
+
+    The first introduction starts it; each follow-up sent moves it on; the final one
+    clears the day. A job that has an answer, or is closed or won, is left alone.
+    """
+    if job.replied_at is not None or job.stage in ("closed", "offer"):
+        return
+    today = date.today()
+    if row.kind == "intro":
+        sent_before = await session.scalar(
+            select(func.count())
+            .select_from(Outreach)
+            .where(
+                Outreach.job_id == job.id,
+                Outreach.status == "sent",
+                Outreach.kind == "follow_up",
+            )
+        )
+        if sent_before:
+            return
+        job.follow_up_on = sequence.next_due(0, today)
+    elif row.kind == "follow_up":
+        count = await session.scalar(
+            select(func.count())
+            .select_from(Outreach)
+            .where(
+                Outreach.job_id == job.id,
+                Outreach.status == "sent",
+                Outreach.kind == "follow_up",
+                Outreach.id != row.id,
+            )
+        )
+        job.follow_up_on = sequence.next_due((count or 0) + 1, today)
+    else:
+        return
+    job.updated_at = func.now()
 
 
 async def remove(

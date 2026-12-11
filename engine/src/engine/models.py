@@ -20,6 +20,7 @@ from sqlalchemy import (
     MetaData,
     Numeric,
     PrimaryKeyConstraint,
+    SmallInteger,
     Text,
     UniqueConstraint,
     func,
@@ -381,6 +382,8 @@ class Job(Base):
     # When someone at the company answered; set by the person or by an outcome.
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     interviewed_on: Mapped[date | None] = mapped_column(Date)
+    # 1 top pick, 2 good fit, 3 long shot: how much effort the job deserves.
+    priority: Mapped[int | None] = mapped_column(SmallInteger)
     notes: Mapped[str] = mapped_column(Text, server_default=text("''"))
     stage_changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -847,7 +850,8 @@ class Outreach(Base):
     __tablename__ = "outreach"
     __table_args__ = (
         CheckConstraint(
-            "kind in ('intro', 'referral', 'follow_up')", name="ck_outreach_kind"
+            "kind in ('intro', 'referral', 'follow_up', 'check_back', 'feedback')",
+            name="ck_outreach_kind",
         ),
         CheckConstraint(
             "channel in ('email', 'linkedin', 'other')", name="ck_outreach_channel"
@@ -882,6 +886,29 @@ class Outreach(Base):
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     replied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class SearchTarget(Base):
+    """How many jobs a person wants to find and apply to, for the weekly progress."""
+
+    __tablename__ = "search_target"
+    __table_args__ = (
+        CheckConstraint(
+            "found_per_week between 1 and 200", name="ck_search_target_found"
+        ),
+        CheckConstraint(
+            "sent_per_weekday between 1 and 50", name="ck_search_target_sent"
+        ),
+        CheckConstraint("goal_total between 1 and 1000", name="ck_search_target_goal"),
+    )
+
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    found_per_week: Mapped[int] = mapped_column(Integer, server_default=text("15"))
+    sent_per_weekday: Mapped[int] = mapped_column(Integer, server_default=text("3"))
+    goal_total: Mapped[int] = mapped_column(Integer, server_default=text("100"))
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
 

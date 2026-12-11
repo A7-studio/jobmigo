@@ -5,15 +5,26 @@ import { IconButton } from '#/components/ui/icon-button'
 import { useCelebrations } from '#/lib/celebrations'
 import { appliedCount, trackJob } from '#/lib/jobs-api'
 import { momentFor } from '#/lib/moments'
-import type { JobFull, Outcome, Stage, TrackingChange } from '#/lib/jobs-api'
+import type {
+  JobFull,
+  Outcome,
+  Priority,
+  Stage,
+  TrackingChange,
+} from '#/lib/jobs-api'
 import { safeHref } from '#/lib/jobs-view'
 import {
+  FOLLOW_UP_STEPS,
   MAX_NOTES,
   OUTCOMES,
+  PRIORITIES,
   STAGES,
   appliedNote,
   followUpNote,
+  notHiring,
   outcomeLabel,
+  priorityEffort,
+  priorityLabel,
   stageChange,
   stageLabel,
   trackingCopy,
@@ -99,6 +110,32 @@ export function TrackStep({ job }: { job: JobFull }) {
         </select>
       </label>
       {applied ? <p className="text-sm text-muted">{applied}.</p> : null}
+
+      <label className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
+        How much effort
+        <select
+          className={`${FIELD} font-normal`}
+          value={job.priority ?? ''}
+          disabled={save.isPending}
+          onChange={(event) =>
+            save.mutate({
+              priority: event.target.value
+                ? (Number(event.target.value) as Priority)
+                : null,
+            })
+          }
+        >
+          <option value="">Not decided</option>
+          {PRIORITIES.map((priority) => (
+            <option key={priority} value={priority}>
+              {priorityLabel(priority)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {job.priority ? (
+        <p className="text-sm text-muted">{priorityEffort(job.priority)}</p>
+      ) : null}
 
       {beforeApplied && posting ? (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-surface p-4">
@@ -187,11 +224,15 @@ export function TrackStep({ job }: { job: JobFull }) {
           value={job.outcome ?? ''}
           disabled={save.isPending}
           onChange={(event) =>
-            save.mutate({
-              outcome: event.target.value
-                ? (event.target.value as Outcome)
-                : null,
-            })
+            save.mutate(
+              event.target.value === 'not_now'
+                ? notHiring()
+                : {
+                    outcome: event.target.value
+                      ? (event.target.value as Outcome)
+                      : null,
+                  },
+            )
           }
         >
           <option value="">No outcome yet</option>
@@ -202,6 +243,41 @@ export function TrackStep({ job }: { job: JobFull }) {
           ))}
         </select>
       </label>
+
+      {job.outcome === 'not_now' ? (
+        <p className="text-sm text-muted">
+          We set a day to check back (change it above). Under People and
+          messages, pick &ldquo;Ask when to check back&rdquo; for a short
+          thank-you.
+        </p>
+      ) : null}
+      {job.outcome === 'referred' ? (
+        <p className="text-sm text-muted">
+          Add the person they named under People and messages, and say who
+          suggested you write.
+        </p>
+      ) : null}
+      {job.outcome === 'rejected' ? (
+        <p className="text-sm text-muted">
+          Under People and messages, pick &ldquo;Ask for feedback&rdquo;: one
+          easy question usually gets an answer.
+        </p>
+      ) : null}
+      {job.stage === 'applied' &&
+      job.followUpsSent >= FOLLOW_UP_STEPS &&
+      job.followUpOn === null &&
+      job.repliedAt === null ? (
+        <button
+          type="button"
+          className={`${BTN} self-start`}
+          disabled={save.isPending}
+          onClick={() =>
+            save.mutate({ stage: 'closed', outcome: 'no_response' })
+          }
+        >
+          Close as no response
+        </button>
+      ) : null}
 
       {!beforeApplied || job.interviewedOn ? (
         <div className="flex flex-wrap items-end gap-4">

@@ -29,6 +29,7 @@ const job = (id: string, patch: Partial<Job> = {}): Job => ({
   followUpOn: null,
   repliedAt: null,
   interviewedOn: null,
+  priority: null,
   notes: '',
   stageChangedAt: '2026-12-01T09:00:00Z',
   flag: 'ok',

@@ -1,6 +1,6 @@
 /** Pure rules for tracking a job: stage words, outcome words and follow-up dates. */
 
-import type { Job, Outcome, Stage, TrackingChange } from './jobs-api'
+import type { Job, Outcome, Priority, Stage, TrackingChange } from './jobs-api'
 
 export const STAGES: readonly Stage[] = [
   'saved',
@@ -15,6 +15,8 @@ export const OUTCOMES: readonly Outcome[] = [
   'rejected',
   'interview',
   'offer',
+  'not_now',
+  'referred',
 ]
 
 const STAGE_LABELS: Record<Stage, string> = {
@@ -30,7 +32,25 @@ const OUTCOME_LABELS: Record<Outcome, string> = {
   rejected: 'Rejected',
   interview: 'Got an interview',
   offer: 'Got an offer',
+  not_now: 'Not hiring now',
+  referred: 'Sent me to someone else',
 }
+
+export const PRIORITIES: readonly Priority[] = [1, 2, 3]
+const PRIORITY_LABELS: Record<Priority, string> = {
+  1: 'Top pick',
+  2: 'Good fit',
+  3: 'Long shot',
+}
+const PRIORITY_EFFORT: Record<Priority, string> = {
+  1: 'Research the founder or hiring manager, send a short personal video and a work sample made for them.',
+  2: 'Send a targeted message and your best existing work sample.',
+  3: 'Usually skip it. Apply only if it takes minutes.',
+}
+export const priorityLabel = (priority: Priority): string =>
+  PRIORITY_LABELS[priority]
+export const priorityEffort = (priority: Priority): string =>
+  PRIORITY_EFFORT[priority]
 
 export const stageLabel = (stage: Stage): string => STAGE_LABELS[stage]
 export const outcomeLabel = (outcome: Outcome): string =>
@@ -72,21 +92,53 @@ export function daysUntil(followUpOn: string, today: Date): number | null {
 
 export type FollowUp = { text: string; due: boolean }
 
+/** Follow-ups after the first message: two, then a final one. */
+export const FOLLOW_UP_STEPS = 3
+
+/** The name of the message that is due, once the sequence has begun, or null. */
+function stepName(followUpsSent: number | undefined): string | null {
+  if (!followUpsSent || followUpsSent < 1) return null
+  const step = followUpsSent + 1
+  if (step > FOLLOW_UP_STEPS) return null
+  return step === FOLLOW_UP_STEPS
+    ? 'Final message'
+    : `Follow-up ${step} of ${FOLLOW_UP_STEPS}`
+}
+
 /**
  * What to say about a follow-up day. Once a job is closed, or has an offer, there is
  * nothing left to follow up, so nothing is said. Nor while the stage is still Applied
  * and they have replied: that day was set to chase an answer.
  */
 export function followUpNote(
-  job: Pick<Job, 'followUpOn' | 'stage'> & { repliedAt?: string | null },
+  job: Pick<Job, 'followUpOn' | 'stage'> & {
+    repliedAt?: string | null
+    outcome?: Outcome | null
+    followUpsSent?: number
+  },
   today: Date = new Date(),
 ): FollowUp | null {
   if (!job.followUpOn || job.stage === 'closed' || job.stage === 'offer') {
     return null
   }
-  if (job.stage === 'applied' && job.repliedAt) return null
+  // A check-back day after "not hiring now" is still to be kept, answer or not.
+  if (job.stage === 'applied' && job.repliedAt && job.outcome !== 'not_now') {
+    return null
+  }
   const days = daysUntil(job.followUpOn, today)
   if (days === null) return null
+  const name = stepName(job.followUpsSent)
+  if (name !== null) {
+    if (days < 0) {
+      return {
+        text: `${name} was due ${-days} ${days === -1 ? 'day' : 'days'} ago`,
+        due: true,
+      }
+    }
+    if (days === 0) return { text: `${name} due today`, due: true }
+    if (days === 1) return { text: `${name} due tomorrow`, due: false }
+    return { text: `${name} due in ${days} days`, due: false }
+  }
   if (days < 0) {
     return {
       text: `Follow-up was due ${-days} ${days === -1 ? 'day' : 'days'} ago`,
@@ -172,6 +224,15 @@ export const NEWS = {
   offer: { stage: 'offer', outcome: 'offer' },
   rejected: { stage: 'closed', outcome: 'rejected' },
 } as const satisfies Record<string, TrackingChange>
+
+/** The days to wait before checking back with a company that is not hiring now. */
+export const CHECK_BACK_DAYS = 30
+
+/** What to save for "not hiring now": the outcome and a day to check back. */
+export const notHiring = (today: Date = new Date()): TrackingChange => ({
+  outcome: 'not_now',
+  followUpOn: dayFrom(today, CHECK_BACK_DAYS),
+})
 
 /** "Still waiting": look again in a week. */
 export const stillWaiting = (today: Date = new Date()): TrackingChange => ({

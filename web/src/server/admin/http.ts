@@ -85,3 +85,29 @@ export const handleOutreachSummary = (
     { ...deps, requireUser: deps.requireStaff ?? jobSourcesOnly },
     { method: 'GET', path: '/internal/jobs/outreach-summary' },
   )
+
+/** The weekly targets: read them or save new ones. Staff with `jobs.write` only. */
+export const handleTargets = (request: Request, deps: AdminHttpDeps = {}) =>
+  forward(
+    request,
+    { ...deps, requireUser: deps.requireStaff ?? jobSourcesOnly },
+    request.method === 'PUT'
+      ? {
+          method: 'PUT',
+          path: '/internal/jobs/targets',
+          withBody: true,
+          maxBytes: 1024,
+        }
+      : { method: 'GET', path: '/internal/jobs/targets' },
+  )
+
+/** The messages the caller marked sent. Staff with `jobs.write` only. */
+export const handleSentMessages = (
+  request: Request,
+  deps: AdminHttpDeps = {},
+) =>
+  forward(
+    request,
+    { ...deps, requireUser: deps.requireStaff ?? jobSourcesOnly },
+    { method: 'GET', path: '/internal/jobs/sent-messages' },
+  )

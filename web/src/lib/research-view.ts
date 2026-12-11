@@ -7,6 +7,8 @@ export const KIND_OPTIONS: { value: MessageKind; label: string }[] = [
   { value: 'intro', label: 'Introduce myself' },
   { value: 'referral', label: 'Ask for a referral' },
   { value: 'follow_up', label: 'Follow up' },
+  { value: 'check_back', label: 'Ask when to check back' },
+  { value: 'feedback', label: 'Ask for feedback' },
 ]
 
 export const CHANNEL_OPTIONS: { value: Channel; label: string }[] = [

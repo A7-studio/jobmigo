@@ -118,11 +118,13 @@ export function JobPeople({ jobId }: { jobId: string }) {
       id: string
       kind: MessageKind
       channel: Channel
+      referredBy?: string
     }) =>
       ok(
         await draftMessage(jobId, input.id, {
           kind: input.kind,
           channel: input.channel,
+          ...(input.referredBy ? { referredBy: input.referredBy } : {}),
         }),
       ),
     onSuccess: refresh,
@@ -228,8 +230,8 @@ export function JobPeople({ jobId }: { jobId: string }) {
                   change.mutate({ id: person.id, change: { confirmed: on } })
                 }
                 onRemove={() => remove.mutate(person.id)}
-                onDraft={(kind, channel) =>
-                  draft.mutate({ id: person.id, kind, channel })
+                onDraft={(kind, channel, referredBy) =>
+                  draft.mutate({ id: person.id, kind, channel, referredBy })
                 }
               />
             ))}
@@ -365,9 +367,10 @@ function PersonCard({
   drafting: boolean
   onConfirm: (on: boolean) => void
   onRemove: () => void
-  onDraft: (kind: MessageKind, channel: Channel) => void
+  onDraft: (kind: MessageKind, channel: Channel, referredBy?: string) => void
 }) {
   const [kind, setKind] = useState<MessageKind>('intro')
+  const [referrer, setReferrer] = useState('')
   const [channel, setChannel] = useState<Channel>(
     person.email ? 'email' : 'linkedin',
   )
@@ -462,11 +465,30 @@ function PersonCard({
               ))}
             </select>
           </label>
+          {kind === 'intro' ? (
+            <label className="flex flex-col gap-1 text-xs font-bold text-muted">
+              Who suggested you write? (optional)
+              <input
+                className={FIELD}
+                value={referrer}
+                maxLength={80}
+                onChange={(e) => setReferrer(e.target.value)}
+              />
+            </label>
+          ) : null}
           <button
             type="button"
             className={BTN_PRIMARY_SM}
             disabled={drafting}
-            onClick={() => onDraft(kind, channel)}
+            onClick={() =>
+              onDraft(
+                kind,
+                channel,
+                kind === 'intro' && referrer.trim()
+                  ? referrer.trim()
+                  : undefined,
+              )
+            }
           >
             {drafting ? 'Writing…' : 'Write a message'}
             <span className="sr-only"> to {person.name}</span>
