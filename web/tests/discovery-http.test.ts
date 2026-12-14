@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   RUN_TIMEOUT_MS,
+  handleBrowse,
   handleDiscovery,
   handleDiscoveryRun,
   handleDiscoverySettings,
@@ -90,6 +91,34 @@ describe('discovery handlers', () => {
       deps,
     )
     expect(r.status).toBeGreaterThanOrEqual(400)
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+})
+
+describe('browse handler', () => {
+  it('passes only the known filters on to the engine', async () => {
+    const fetchFn = vi.fn(async (_url: string) =>
+      reply({ items: [], total: 0, page: 1, pages: 1 }),
+    )
+    const response = await handleBrowse(
+      request(
+        'GET',
+        undefined,
+        'http://app.test/api/discovery/browse?reach=0&evil=1&q=nairobi',
+      ),
+      { fetchFn, env, requireUser: signedIn },
+    )
+    expect(response.status).toBe(200)
+    const url = String(fetchFn.mock.calls[0]?.[0])
+    expect(url).toContain('/internal/discovery/browse?q=nairobi&reach=0')
+    expect(url).not.toContain('evil')
+  })
+
+  it('answers 401 without a session', async () => {
+    getSession.mockResolvedValue(null)
+    const fetchFn = vi.fn()
+    const response = await handleBrowse(request('GET'), { fetchFn, env })
+    expect(response.status).toBe(401)
     expect(fetchFn).not.toHaveBeenCalled()
   })
 })

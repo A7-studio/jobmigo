@@ -10,7 +10,12 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
-from engine.discovery.places import nearness, outside_reach
+from engine.discovery.places import (
+    REACH_OUT,
+    nearness,
+    outside_reach,
+    reach,
+)
 from engine.discovery.sources import Posting
 from engine.jobs.gates import region_status, run_gates
 
@@ -65,6 +70,7 @@ class Verdict:
     score: int
     reasons: list[str] = field(default_factory=list)
     removed: str | None = None
+    reach: int = 3
 
 
 def _words(text: str) -> list[str]:
@@ -149,7 +155,12 @@ def score_for(
     removed = removal.reason if removal else None
     if removed is None:
         removed = outside_reach(posting.location, query.locations)
-    return Verdict(query.track_id, score, reasons, removed)
+    where = (
+        REACH_OUT
+        if outside_reach(posting.location, query.locations)
+        else reach(posting.location, query.locations)
+    )
+    return Verdict(query.track_id, score, reasons, removed, where)
 
 
 def best_verdict(

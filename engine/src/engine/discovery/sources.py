@@ -7,6 +7,7 @@ Each posting keeps its source link, which is where the person applies.
 """
 
 import asyncio
+import html
 import json
 import re
 from collections.abc import Awaitable, Callable, Sequence
@@ -38,6 +39,7 @@ SOURCE_NAMES = {
     "serpapi": "Google Jobs",
     "jobgether": "Jobgether",
     "myjobmag": "MyJobMag",
+    "careerpoint": "Career Point Kenya",
 }
 _TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}", re.I)
 
@@ -382,8 +384,6 @@ async def reliefweb(
 
 
 def _unescape(markup: str) -> str:
-    import html
-
     return html.unescape(markup)
 
 
@@ -588,6 +588,54 @@ async def myjobmag(get: Getter, terms: Sequence[str]) -> list[Posting]:
     return out
 
 
+CAREERPOINT_FEED = "https://www.careerpointkenya.co.ke/feed/"
+# "Dentist Job Lodwar Hills Hospital": the role, then the employer after " Job ".
+_ROLE_JOB = re.compile(r"^(?P<title>.+?)\s+Job\s+(?P<company>\S.*)$")
+_TAG = re.compile(r"<[^>]+>")
+
+
+async def careerpoint(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    """Career Point Kenya's public RSS feed of its newest jobs.
+
+    Same care as MyJobMag: the feed cannot be searched, nothing but the role, employer,
+    date, a short excerpt and the link is taken, and the link must stay on its site.
+    """
+    del terms
+    data = await get(CAREERPOINT_FEED)
+    if not isinstance(data, bytes):
+        raise FeedError("did not send its RSS feed")
+    if b"<!DOCTYPE" in data[:2048] or b"<!ENTITY" in data:
+        raise FeedError("sent a feed we will not read")
+    try:
+        root = ElementTree.fromstring(data)
+    except ElementTree.ParseError:
+        raise FeedError("sent a feed we could not read") from None
+    out: list[Posting] = []
+    for item in root.iter("item"):
+        found = _ROLE_JOB.match(html.unescape(_text(item.findtext("title"))))
+        link = _text(item.findtext("link"))
+        if not (found and link.startswith("https://www.careerpointkenya.co.ke/")):
+            continue
+        title = found.group("title").strip()
+        excerpt = html.unescape(_TAG.sub(" ", _text(item.findtext("description"))))
+        excerpt = re.sub(r"\s+The post .* appeared first on .*$", "", excerpt).strip()
+        out.append(
+            Posting(
+                "careerpoint",
+                found.group("company").strip(),
+                title,
+                "Kenya",
+                link,
+                "\n".join(p for p in [title, excerpt] if p),
+                _rss_when(item.findtext("pubDate")),
+                markup=False,
+            )
+        )
+        if len(out) >= PER_FEED_LIMIT:
+            break
+    return out
+
+
 FEEDS = {
     "remotive": remotive,
     "remoteok": remoteok,
@@ -595,6 +643,7 @@ FEEDS = {
     "himalayas": himalayas,
     "jobgether": jobgether,
     "myjobmag": myjobmag,
+    "careerpoint": careerpoint,
 }
 BOARDS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}
 

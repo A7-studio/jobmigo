@@ -621,12 +621,14 @@ class DiscoveryMatch(Base):
     __tablename__ = "discovery_match"
     __table_args__ = (
         CheckConstraint(
-            "state in ('new', 'kept', 'skipped', 'filtered')",
+            "state in ('new', 'kept', 'skipped', 'filtered', 'listed')",
             name="ck_discovery_match_state",
         ),
+        CheckConstraint("reach between 0 and 4", name="ck_discovery_match_reach"),
         CheckConstraint("score between 0 and 100", name="ck_discovery_match_score"),
         Index("discovery_match_user_dedupe_uniq", "user_id", "dedupe_key", unique=True),
         Index("discovery_match_user_state_idx", "user_id", "state", text("score desc")),
+        Index("discovery_match_user_reach_idx", "user_id", "state", "reach"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -653,6 +655,10 @@ class DiscoveryMatch(Base):
     posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     state: Mapped[str] = mapped_column(Text, server_default=text("'new'"))
     score: Mapped[int] = mapped_column(Integer)
+    # 0 here, 1 remote and open to the person, 2 Africa, 3 unclear, 4 leaves them out.
+    reach: Mapped[int] = mapped_column(
+        SmallInteger, server_default=text("3"), default=3
+    )
     reasons: Mapped[list[str]] = mapped_column(
         ARRAY(Text), server_default=text("'{}'::text[]")
     )

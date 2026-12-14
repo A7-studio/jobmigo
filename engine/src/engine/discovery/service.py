@@ -16,7 +16,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,11 +28,13 @@ from engine.discovery import found, places, sources
 from engine.discovery.matching import (
     MIN_DESCRIPTION,
     TrackQuery,
+    Verdict,
     best_verdict,
     search_terms,
 )
 from engine.discovery.models import (
     DEFAULTS,
+    BrowseOut,
     MatchOut,
     MatchPatch,
     OverviewOut,
@@ -69,6 +71,10 @@ EVERYONE = found.EVERYONE
 SERPAPI_SEARCHES_PER_RUN = 5
 MAX_NEW_PER_RUN = 50
 MAX_FILTERED_PER_RUN = 100
+# Jobs that are on the person's patch but below the match bar: kept for browsing.
+MAX_LISTED_PER_RUN = 600
+LISTED_KEEP = 1500
+LISTED_SNIPPET = 2000
 FORGET_NEW_AFTER = timedelta(days=30)
 FORGET_SKIPPED_AFTER = timedelta(days=90)
 _running: set[uuid.UUID] = set()
@@ -112,7 +118,9 @@ async def put_settings(
         return settings_out(await session.get(DiscoverySetting, user_id))
 
 
-async def _queries(session: AsyncSession, user_id: uuid.UUID) -> list[TrackQuery]:
+async def _queries(
+    session: AsyncSession, user_id: uuid.UUID, zone: str = "Africa/Nairobi"
+) -> list[TrackQuery]:
     skills = list(
         (
             await session.execute(
@@ -142,7 +150,7 @@ async def _queries(session: AsyncSession, user_id: uuid.UUID) -> list[TrackQuery
             roles=list(t.target_roles),
             skills=skills,
             work_modes=list(t.work_modes),
-            locations=list(t.locations),
+            locations=places.default_locations(list(t.locations), zone),
             eligibility=t.eligibility,
             do_not_apply=list(t.do_not_apply),
         )
@@ -211,7 +219,7 @@ async def _run(
     async with AsyncSession(database.engine) as session:
         row = await session.get(DiscoverySetting, user_id)
         setting = settings_out(row)
-        queries = await _queries(session, user_id)
+        queries = await _queries(session, user_id, setting.timezone)
         run = DiscoveryRun(user_id=user_id, trigger=trigger)
         session.add(run)
         await session.commit()
@@ -295,6 +303,8 @@ async def _search(
     async with AsyncSession(database.engine) as session:
         keys, urls = await _known(session, user_id)
     scored: list[tuple[sources.Posting, str, Any]] = []
+    # On the person's patch (here, or remote and open to them) but below the match bar.
+    below: list[tuple[sources.Posting, str, Any]] = []
     seen = set(keys)
     for posting in postings:
         if not (posting.company and posting.title and posting.url):
@@ -325,19 +335,31 @@ async def _search(
             continue
         verdict = best_verdict(posting, text, queries, setting.extra_terms)
         if verdict is None:
+            near = places.reach(posting.location, queries[0].locations)
+            if near <= places.REACH_OPEN:
+                seen.add(key)
+                below.append(
+                    (posting, key, Verdict(queries[0].track_id, 0, [], None, near))
+                )
             continue
         seen.add(key)
         scored.append((posting, key, verdict))
-    scored.sort(key=lambda s: s[2].score, reverse=True)
-    chosen: list[tuple[sources.Posting, str, Any]] = []
+    # Where the person is comes first, then how well the job fits.
+    scored.sort(key=lambda s: (s[2].reach, -s[2].score))
+    chosen: list[tuple[sources.Posting, str, Any, str]] = []
     room = {"new": MAX_NEW_PER_RUN, "filtered": MAX_FILTERED_PER_RUN}
-    for item in scored:
-        kind = "filtered" if item[2].removed else "new"
+    for posting, key, verdict in scored:
+        kind = "filtered" if verdict.removed else "new"
         if room[kind] > 0:
             room[kind] -= 1
-            chosen.append(item)
+            chosen.append((posting, key, verdict, kind))
+        elif kind == "new":  # fits, but past the cap: still there to browse
+            below.append((posting, key, verdict))
+    epoch = datetime.min.replace(tzinfo=UTC)
+    below.sort(key=lambda b: (b[2].reach, -(b[0].posted_at or epoch).timestamp()))
+    chosen.extend((p, k, v, "listed") for p, k, v in below[:MAX_LISTED_PER_RUN])
     rows: list[DiscoveryMatch] = []
-    for posting, key, verdict in chosen:
+    for posting, key, verdict, state in chosen:
         # The stored text goes through the same cleaner as a pasted posting.
         text, _ = await asyncio.to_thread(
             posting_guard.clean_posting,
@@ -346,6 +368,8 @@ async def _search(
         )
         if len(text) < MIN_DESCRIPTION:
             continue
+        if state == "listed":
+            text = text[:LISTED_SNIPPET]
         rows.append(
             DiscoveryMatch(
                 user_id=user_id,
@@ -360,13 +384,14 @@ async def _search(
                 description=text[:30_000],
                 salary=posting.salary,
                 posted_at=posting.posted_at,
-                state="filtered" if verdict.removed else "new",
+                state=state,
                 score=verdict.score,
+                reach=verdict.reach,
                 reasons=verdict.reasons,
                 filter_reason=verdict.removed,
             )
         )
-    stored = {"new": 0, "filtered": 0}
+    stored = {"new": 0, "filtered": 0, "listed": 0}
     async with AsyncSession(database.engine) as session:
         for row in rows:
             try:
@@ -375,7 +400,7 @@ async def _search(
                     await session.flush()
             except IntegrityError:  # another run or an add found it first
                 continue
-            stored["new" if row.state == "new" else "filtered"] += 1
+            stored[row.state] += 1
         now = datetime.now(UTC)
         await session.execute(
             delete(DiscoveryMatch).where(
@@ -386,7 +411,7 @@ async def _search(
                     & DiscoveryMatch.posted_at.is_(None)
                 )
                 | (
-                    DiscoveryMatch.state.in_(("new", "filtered"))
+                    DiscoveryMatch.state.in_(("new", "filtered", "listed"))
                     & (DiscoveryMatch.found_at < now - FORGET_NEW_AFTER)
                 )
                 | (
@@ -394,6 +419,20 @@ async def _search(
                     & (DiscoveryMatch.found_at < now - FORGET_SKIPPED_AFTER)
                 ),
             )
+        )
+        # Only the nearest, newest listed jobs are kept, within the person's allowance.
+        excess = (
+            select(DiscoveryMatch.id)
+            .where(DiscoveryMatch.user_id == user_id, DiscoveryMatch.state == "listed")
+            .order_by(
+                DiscoveryMatch.reach,
+                DiscoveryMatch.posted_at.desc().nulls_last(),
+                DiscoveryMatch.id,
+            )
+            .offset(LISTED_KEEP)
+        )
+        await session.execute(
+            delete(DiscoveryMatch).where(DiscoveryMatch.id.in_(excess))
         )
         await session.commit()
     return len(postings), stored, problems
@@ -494,7 +533,7 @@ async def overview(
                 .group_by(DiscoveryMatch.state)
             )
         ).all()
-        counts = {"new": 0, "filtered": 0, "kept": 0, "skipped": 0}
+        counts = {"new": 0, "filtered": 0, "kept": 0, "skipped": 0, "listed": 0}
         counts.update({state: n for state, n in counted})
         return OverviewOut(
             serpapi=PaidSourceOut(
@@ -525,7 +564,8 @@ async def list_matches(
                         DiscoveryMatch.state == wanted,
                     )
                     .order_by(
-                        DiscoveryMatch.found_at.desc(),
+                        DiscoveryMatch.reach,
+                        DiscoveryMatch.posted_at.desc().nulls_last(),
                         DiscoveryMatch.score.desc(),
                         DiscoveryMatch.id,
                     )
@@ -576,6 +616,109 @@ async def decide(
         await session.commit()
         await session.refresh(row)
         return match_out(row)
+
+
+FIT_BANDS = {"strong": (70, 100), "good": (50, 69), "possible": (0, 49)}
+SORTS = ("foryou", "fit", "newest")
+MAX_PAGE_SIZE = 100
+
+
+def _when(row: DiscoveryMatch) -> float:
+    return (row.posted_at or row.found_at).timestamp()
+
+
+async def browse(
+    *,
+    user_id: uuid.UUID,
+    database: Database,
+    q: str = "",
+    reach: int | None = None,
+    source: str | None = None,
+    days: int = 0,
+    work_mode: str | None = None,
+    level: str | None = None,
+    job_type: str | None = None,
+    fit: str | None = None,
+    sort: str = "foryou",
+    page: int = 1,
+    size: int = 25,
+) -> BrowseOut:
+    """Every job found and not yet decided on, filtered, ordered and paged.
+
+    The person's rows number in the low thousands at most, so the posting-text facts
+    (work mode, level, type) are read from the first part of each text here, after the
+    database has narrowed the rows by everything it can.
+    """
+    if (
+        sort not in SORTS
+        or (fit is not None and fit not in FIT_BANDS)
+        or (reach is not None and not 0 <= reach <= 4)
+        or not 0 <= days <= 60
+        or not 1 <= size <= MAX_PAGE_SIZE
+        or page < 1
+        or len(q) > 120
+    ):
+        raise invalid()
+    conditions = [
+        DiscoveryMatch.user_id == user_id,
+        DiscoveryMatch.state.in_(("new", "listed")),
+    ]
+    if reach is not None:
+        conditions.append(DiscoveryMatch.reach == reach)
+    if source:
+        conditions.append(DiscoveryMatch.source == source)
+    if days:
+        conditions.append(
+            func.coalesce(DiscoveryMatch.posted_at, DiscoveryMatch.found_at)
+            >= datetime.now(UTC) - timedelta(days=days)
+        )
+    if fit:
+        low, high = FIT_BANDS[fit]
+        conditions.append(DiscoveryMatch.score.between(low, high))
+    for word in q.split():
+        like = (
+            "%"
+            + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            + "%"
+        )
+        conditions.append(
+            or_(
+                DiscoveryMatch.title.ilike(like, escape="\\"),
+                DiscoveryMatch.company.ilike(like, escape="\\"),
+                DiscoveryMatch.location.ilike(like, escape="\\"),
+            )
+        )
+    async with AsyncSession(database.engine) as session:
+        rows = list(
+            (await session.execute(select(DiscoveryMatch).where(*conditions)))
+            .scalars()
+            .all()
+        )
+    out: list[tuple[DiscoveryMatch, MatchOut]] = []
+    for row in rows:
+        shown = match_out(row)
+        if work_mode and shown.facts["workMode"] != work_mode:
+            continue
+        if level and shown.facts["level"] != level:
+            continue
+        if job_type and shown.facts["jobType"] != job_type:
+            continue
+        out.append((row, shown))
+    if sort == "foryou":
+        out.sort(key=lambda p: (p[0].reach, -_when(p[0]), -p[0].score))
+    elif sort == "fit":
+        out.sort(key=lambda p: (-p[0].score, p[0].reach, -_when(p[0])))
+    else:
+        out.sort(key=lambda p: (-_when(p[0]), p[0].reach, -p[0].score))
+    pages = max(1, -(-len(out) // size))
+    at = min(page, pages)
+    start = (at - 1) * size
+    return BrowseOut(
+        items=[m for _, m in out[start : start + size]],
+        total=len(out),
+        page=at,
+        pages=pages,
+    )
 
 
 async def _save_as_job(
