@@ -396,6 +396,35 @@ async def test_settings_round_trip_and_bad_ones_are_refused(app: FastAPI) -> Non
             assert r.status_code == 422, bad
 
 
+async def test_every_source_the_app_offers_can_be_saved(app: FastAPI) -> None:
+    """The database list of allowed sources must match the app's list."""
+    everything = {
+        "enabled": True,
+        "runHour": 7,
+        "timezone": "Africa/Nairobi",
+        "sources": [
+            "myjobmag",
+            "careerpoint",
+            "jobgether",
+            "remotive",
+            "remoteok",
+            "jobicy",
+            "himalayas",
+            "reliefweb",
+            "serpapi",
+        ],
+        "boards": [],
+        "extraTerms": [],
+        "maxAgeDays": 14,
+    }
+    async with http(app) as client:
+        put = await client.put(
+            "/internal/discovery/settings", headers=auth(USER_A), json=everything
+        )
+        assert put.status_code == 200, put.text
+        assert put.json() == everything
+
+
 async def test_two_runs_at_once_are_refused(app: FastAPI, db_url: str) -> None:
     await setup_person(app, db_url)
     service._running.add(USER_A)
