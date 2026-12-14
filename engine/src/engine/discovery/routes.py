@@ -7,7 +7,13 @@ from fastapi import APIRouter, Query, Request
 
 from engine.auth import CurrentUser
 from engine.discovery import service
-from engine.discovery.models import MatchOut, OverviewOut, RunOut, SettingsOut
+from engine.discovery.models import (
+    BrowseOut,
+    MatchOut,
+    OverviewOut,
+    RunOut,
+    SettingsOut,
+)
 from engine.errors import ApiError
 from engine.jobs import preparing
 from engine.profile.routes import _body, _database
@@ -50,6 +56,39 @@ async def list_matches(
 ) -> list[MatchOut]:
     return await service.list_matches(
         user_id=user_id, state=state, database=_database(request)
+    )
+
+
+@router.get("/browse")
+async def browse(
+    request: Request,
+    user_id: CurrentUser,
+    q: Annotated[str, Query()] = "",
+    reach: Annotated[int | None, Query()] = None,
+    source: Annotated[str | None, Query()] = None,
+    days: Annotated[int, Query()] = 0,
+    work_mode: Annotated[str | None, Query(alias="workMode")] = None,
+    level: Annotated[str | None, Query()] = None,
+    job_type: Annotated[str | None, Query(alias="jobType")] = None,
+    fit: Annotated[str | None, Query()] = None,
+    sort: Annotated[str, Query()] = "foryou",
+    page: Annotated[int, Query()] = 1,
+    size: Annotated[int, Query()] = 25,
+) -> BrowseOut:
+    return await service.browse(
+        user_id=user_id,
+        database=_database(request),
+        q=q,
+        reach=reach,
+        source=source,
+        days=days,
+        work_mode=work_mode,
+        level=level,
+        job_type=job_type,
+        fit=fit,
+        sort=sort,
+        page=page,
+        size=size,
     )
 
 

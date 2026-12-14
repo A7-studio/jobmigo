@@ -65,6 +65,7 @@ import { Route as ApiBillingPromoRouteImport } from './routes/api/billing/promo'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
+import { Route as ApiDiscoveryBrowseRouteImport } from './routes/api/discovery/browse'
 import { Route as ApiDiscoveryRunRouteImport } from './routes/api/discovery/run'
 import { Route as ApiDiscoverySettingsRouteImport } from './routes/api/discovery/settings'
 import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
@@ -401,6 +402,11 @@ const ApiCvIndexRoute = ApiCvIndexRouteImport.update({
 const ApiDiscoveryIndexRoute = ApiDiscoveryIndexRouteImport.update({
   id: '/api/discovery/',
   path: '/api/discovery/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDiscoveryBrowseRoute = ApiDiscoveryBrowseRouteImport.update({
+  id: '/api/discovery/browse',
+  path: '/api/discovery/browse',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiDiscoveryRunRoute = ApiDiscoveryRunRouteImport.update({
@@ -755,6 +761,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
@@ -870,6 +877,7 @@ export interface FileRoutesByTo {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
@@ -987,6 +995,7 @@ export interface FileRoutesById {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
@@ -1104,6 +1113,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
     | '/api/email/unsubscribe'
@@ -1219,6 +1229,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
     | '/api/email/unsubscribe'
@@ -1335,6 +1346,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
     | '/api/email/unsubscribe'
@@ -1436,6 +1448,7 @@ export interface RootRouteChildren {
   ApiBillingOrdersRoute: typeof ApiBillingOrdersRoute
   ApiBillingPromoRoute: typeof ApiBillingPromoRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiDiscoveryBrowseRoute: typeof ApiDiscoveryBrowseRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
   ApiEmailUnsubscribeRoute: typeof ApiEmailUnsubscribeRoute
@@ -1891,6 +1904,13 @@ declare module '@tanstack/react-router' {
       path: '/api/discovery'
       fullPath: '/api/discovery/'
       preLoaderRoute: typeof ApiDiscoveryIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/discovery/browse': {
+      id: '/api/discovery/browse'
+      path: '/api/discovery/browse'
+      fullPath: '/api/discovery/browse'
+      preLoaderRoute: typeof ApiDiscoveryBrowseRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/discovery/run': {
@@ -2381,6 +2401,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingOrdersRoute: ApiBillingOrdersRoute,
   ApiBillingPromoRoute: ApiBillingPromoRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiDiscoveryBrowseRoute: ApiDiscoveryBrowseRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
   ApiEmailUnsubscribeRoute: ApiEmailUnsubscribeRoute,

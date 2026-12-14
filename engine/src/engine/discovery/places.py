@@ -151,3 +151,43 @@ def outside_reach(location: str | None, mine: Sequence[str]) -> str | None:
         return None  # another town in the person's own country is not a barrier
     short = where if len(where) <= 60 else where[:57].rstrip(", ") + "…"
     return f"Only open to people in {short}"
+
+
+# Wording that says a remote job is open well beyond one country.
+_WIDE = re.compile(
+    r"\b(?:worldwide|anywhere|global|globally|international|africa|african|emea|"
+    r"east africa|sub-saharan|any location|all countries)\b",
+    re.I,
+)
+# Reach ranks, nearest first. 4 is set by the caller when the posting leaves the
+# person out.
+REACH_HERE, REACH_OPEN, REACH_AFRICA, REACH_UNCLEAR, REACH_OUT = 0, 1, 2, 3, 4
+
+
+def default_locations(locations: Sequence[str], zone: str) -> list[str]:
+    """The track's own places, or Kenya for an account on Nairobi time."""
+    if locations:
+        return list(locations)
+    return ["Kenya"] if zone == "Africa/Nairobi" else []
+
+
+def reach(location: str | None, mine: Sequence[str]) -> int:
+    """How close a posting is to the person.
+
+    0 their own country or town, 1 remote and open to them, 2 elsewhere in Africa,
+    3 unclear. A person who gave no place, or a posting that names none, is "unclear".
+    """
+    where = (location or "").strip()
+    if not where or not mine:
+        return REACH_UNCLEAR
+    here = countries_in(where)
+    if here & countries_in(", ".join(mine)) or (
+        places_in(where) & places_in(", ".join(mine))
+    ):
+        return REACH_HERE
+    # "South Africa" says nothing of the whole continent.
+    if _WIDE.search(re.sub(r"south africa", " ", where, flags=re.I)):
+        return REACH_OPEN
+    if here:
+        return REACH_AFRICA
+    return REACH_UNCLEAR

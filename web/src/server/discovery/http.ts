@@ -6,7 +6,22 @@ export type DiscoveryHttpDeps = ProfileHttpDeps
 /** A run asks several public feeds one after another, so it may take a few minutes. */
 export const RUN_TIMEOUT_MS = 240_000
 
-const MATCH_STATES = new Set(['new', 'kept', 'skipped', 'filtered'])
+const MATCH_STATES = new Set(['new', 'kept', 'skipped', 'filtered', 'listed'])
+
+/** The filters the browse list passes on; anything else is dropped here. */
+const BROWSE_PARAMS = [
+  'q',
+  'reach',
+  'source',
+  'days',
+  'workMode',
+  'level',
+  'jobType',
+  'fit',
+  'sort',
+  'page',
+  'size',
+]
 
 export const handleDiscovery = (
   request: Request,
@@ -43,6 +58,23 @@ export const handleMatches = (
   return forward(request, deps, {
     method: 'GET',
     path: `/internal/discovery/matches${query}`,
+  })
+}
+
+export const handleBrowse = (
+  request: Request,
+  deps: DiscoveryHttpDeps = {},
+) => {
+  const from = new URL(request.url).searchParams
+  const to = new URLSearchParams()
+  for (const name of BROWSE_PARAMS) {
+    const value = from.get(name)
+    if (value !== null && value !== '') to.set(name, value)
+  }
+  const query = to.toString()
+  return forward(request, deps, {
+    method: 'GET',
+    path: `/internal/discovery/browse${query ? `?${query}` : ''}`,
   })
 }
 

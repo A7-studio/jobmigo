@@ -14,11 +14,15 @@ import {
 } from '#/lib/discovery-api'
 import type { Match, MatchState } from '#/lib/discovery-api'
 import { discoveryCopy, runNote, runSummary } from '#/lib/discovery-view'
+import { AllJobs } from './all-jobs'
 import { MatchesGrid } from './matches-grid'
 import { SearchSettings } from './search-settings'
 
-const VIEWS: { value: MatchState; label: string }[] = [
+type View = MatchState | 'all'
+
+const VIEWS: { value: View; label: string }[] = [
   { value: 'new', label: 'To decide' },
+  { value: 'all', label: 'All jobs' },
   { value: 'filtered', label: 'Filtered out' },
   { value: 'skipped', label: 'Skipped' },
   { value: 'kept', label: 'Kept' },
@@ -29,7 +33,7 @@ export function TodayMatches() {
   const guest = useGuest()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
-  const [view, setView] = useState<MatchState>('new')
+  const [view, setView] = useState<View>('new')
   const [showSettings, setShowSettings] = useState(false)
   const [busy, setBusy] = useState(false)
   const [deciding, setDeciding] = useState(false)
@@ -50,9 +54,9 @@ export function TodayMatches() {
   })
   const matches = useQuery({
     queryKey: ['discovery-matches', view],
-    enabled: guest === false,
+    enabled: guest === false && view !== 'all',
     queryFn: async () => {
-      const result = await listMatches(view)
+      const result = await listMatches(view === 'all' ? 'new' : view)
       if (!result.ok) throw new Error(result.code)
       return result.data
     },
@@ -63,6 +67,7 @@ export function TodayMatches() {
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ['discovery'] }),
       queryClient.invalidateQueries({ queryKey: ['discovery-matches'] }),
+      queryClient.invalidateQueries({ queryKey: ['discovery-browse'] }),
     ])
 
   async function run() {
@@ -106,7 +111,10 @@ export function TodayMatches() {
 
   const data = overview.data
   const running = busy || data?.running === true
-  const count = (state: MatchState) => data?.counts[state]
+  const count = (state: View) =>
+    state === 'all'
+      ? data && data.counts.new + data.counts.listed
+      : data?.counts[state]
 
   // A search this page did not start (the daily one) ends without telling the list.
   const serverRunning = data?.running === true
@@ -212,7 +220,14 @@ export function TodayMatches() {
         />
       )}
 
-      {matches.isPending && (
+      {view === 'all' && (
+        <AllJobs
+          busy={deciding}
+          decide={decide}
+          version={data?.lastRun ? Date.parse(data.lastRun.startedAt) : 0}
+        />
+      )}
+      {view !== 'all' && matches.isPending && (
         <div
           role="status"
           aria-label="Loading jobs for you"
@@ -222,7 +237,7 @@ export function TodayMatches() {
           <div className="h-28 rounded-2xl bg-surface-sunken" />
         </div>
       )}
-      {matches.isError && (
+      {view !== 'all' && matches.isError && (
         <Problem
           title="We could not load the list"
           body="Your jobs are safe. Try again in a moment."
@@ -236,7 +251,7 @@ export function TodayMatches() {
           </button>
         </Problem>
       )}
-      {matches.data && (
+      {view !== 'all' && matches.data && (
         <MatchesGrid
           matches={matches.data}
           busy={deciding}

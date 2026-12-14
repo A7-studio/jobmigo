@@ -11,7 +11,8 @@ export type SourceName =
   | 'jobgether'
   | 'reliefweb'
   | 'myjobmag'
-export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered'
+  | 'careerpoint'
+export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered' | 'listed'
 
 export type DiscoverySettings = {
   enabled: boolean
@@ -58,6 +59,8 @@ export type Match = {
   postedAt: string | null
   state: MatchState
   score: number
+  /** 0 where you are, 1 remote and open to you, 2 Africa, 3 unclear, 4 not open to you. */
+  reach: number
   reasons: string[]
   filterReason: string | null
   foundAt: string
@@ -135,6 +138,46 @@ export const listMatches = (state: MatchState = 'new', deps: Deps = {}) =>
     { method: 'GET' },
     deps,
   )
+
+export type BrowseQuery = {
+  q?: string
+  reach?: number
+  source?: string
+  days?: number
+  workMode?: string
+  level?: string
+  jobType?: string
+  fit?: string
+  sort?: 'foryou' | 'fit' | 'newest'
+  page?: number
+  size?: number
+}
+
+export type BrowseResult = {
+  items: Match[]
+  total: number
+  page: number
+  pages: number
+}
+
+/** The address for a browse request: only the filters that are set. */
+export function browsePath(query: BrowseQuery): string {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query) as [
+    string,
+    string | number | undefined,
+  ][]) {
+    // 0 is a real choice for `reach` (where you are) and means "any" for `days`.
+    if (value === undefined || value === '') continue
+    if (key === 'days' && value === 0) continue
+    params.set(key, String(value))
+  }
+  const text = params.toString()
+  return `/api/discovery/browse${text ? `?${text}` : ''}`
+}
+
+export const browseJobs = (query: BrowseQuery, deps: Deps = {}) =>
+  call<BrowseResult>(browsePath(query), { method: 'GET' }, deps)
 
 export const decideMatch = (
   id: string,
