@@ -9,6 +9,8 @@ import { readBody } from '../body'
 import { createRateLimiter } from '../rate-limit'
 import type { RateLimiter } from '../rate-limit'
 import { callEngine } from '../engine/client'
+import { track } from '../analytics'
+import { postHogLog } from '../posthog-logs'
 import { requireUser } from '../identity'
 import type { AppUser } from '../identity'
 import { createOrder, dropOrder, fulfil, orderFor, ordersOf } from './orders'
@@ -131,8 +133,23 @@ export async function handleCheckout(
     } catch (error) {
       // Paystack never opened a payment for it, so it is not a payment to list.
       await dropOrder(order.id, deps.db)
+      postHogLog('error', 'checkout payment initialization failed', {
+        plan: order.plan,
+        currency: order.currency,
+      })
       throw error
     }
+    postHogLog('info', 'checkout started', {
+      plan: order.plan,
+      currency: order.currency,
+    })
+    track(person.id, 'checkout_started', {
+      plan: order.plan,
+      days: order.days,
+      currency: order.currency,
+      amount: order.amountMinor / 100,
+      promo: promo !== null,
+    })
     return json({ url, reference: order.reference })
   } catch (error) {
     return failure(error)
@@ -200,6 +217,7 @@ export async function handleWebhook(
     const raw = await request.text()
     if (raw.length > MAX_BODY) return json({ code: 'too_large' }, 413)
     if (!webhookTrusted(raw, request.headers, deps.env)) {
+      postHogLog('warn', 'payment webhook rejected: bad signature')
       return json({ code: 'bad_signature' }, 401)
     }
     let event: { event?: unknown; data?: { reference?: unknown } }

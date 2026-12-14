@@ -1,4 +1,5 @@
 import { logger } from './logger'
+import { getPostHogClient } from './posthog-server'
 
 /**
  * Product events to PostHog, sent from the server, switched on by POSTHOG_KEY.
@@ -16,6 +17,10 @@ export type Event =
   | 'pass_bought'
   | 'extension_connected'
   | 'form_filled'
+  | 'job_added'
+  | 'checkout_started'
+  | 'support_ticket_created'
+  | 'account_deleted'
 
 type Props = Record<string, string | number | boolean>
 type FetchLike = (input: string, init: RequestInit) => Promise<Response>
@@ -40,6 +45,18 @@ export function eventBody(
   }
 }
 
+function captureWithClient(userId: string, event: Event, props: Props): void {
+  try {
+    getPostHogClient()?.capture({
+      distinctId: userId,
+      event,
+      properties: props,
+    })
+  } catch {
+    logger.warn('analytics event not sent', { event })
+  }
+}
+
 export function track(
   userId: string,
   event: Event,
@@ -48,7 +65,12 @@ export function track(
   fetchFn: FetchLike = fetch,
 ): void {
   const key = env.POSTHOG_KEY
-  if (!key || env.VITEST) return
+  if (env.VITEST) return
+  if (!key) {
+    // No separate key: send through the shared PostHog client, when the project token is set.
+    if (env === process.env) captureWithClient(userId, event, props)
+    return
+  }
   const host = (env.POSTHOG_HOST ?? 'https://eu.i.posthog.com').replace(
     /\/$/,
     '',
