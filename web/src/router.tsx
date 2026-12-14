@@ -4,6 +4,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query'
+import posthog from 'posthog-js'
 import { routeTree } from './routeTree.gen'
 import { NotFound } from './components/RouteStatus'
 import { showPlanGate } from './lib/plan-gate'
@@ -22,6 +23,13 @@ export function getRouter() {
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
     defaultNotFoundComponent: NotFound,
+    // Render errors caught by a route's error boundary never reach window.onerror,
+    // so report them here, once, for every route.
+    defaultOnCatch: (error) => {
+      if (typeof window !== 'undefined' && posthog.__loaded) {
+        posthog.captureException(error)
+      }
+    },
     Wrap: ({ children }) => (
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     ),
