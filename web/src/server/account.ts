@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { listOpportunities } from './admin/ai-training'
+import { track } from './analytics'
 import { getDb } from './db/client'
 import type { Db } from './db/client'
 import { authUser, user } from './db/schema'
@@ -90,6 +91,7 @@ export async function handleAccountDelete(
     // The login, with its sessions and sign-in methods.
     const subject = row?.authSubject ?? who.authSubject
     if (subject) await db.delete(authUser).where(eq(authUser.id, subject))
+    track(who.id, 'account_deleted')
     return new Response(null, { status: 204 })
   } catch (error) {
     return failure(error)

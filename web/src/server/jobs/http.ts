@@ -29,6 +29,7 @@ export const handleJobCreate = (request: Request, deps: JobsHttpDeps = {}) =>
     withBody: true,
     maxBytes: MAX_JOB_BODY_BYTES,
     status: 201,
+    event: 'job_added',
   })
 
 export const handleJob = (

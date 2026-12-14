@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { usePostHog } from '@posthog/react'
 import { BTN_PRIMARY_SM } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import { authClient } from '#/lib/auth-client'
@@ -11,6 +12,7 @@ import { getUsage, planName } from '#/lib/usage-api'
 export function YourData() {
   const toastError = useErrorToast()
   const navigate = useNavigate()
+  const posthog = usePostHog()
   const [asking, setAsking] = useState(false)
   const usage = useQuery({
     queryKey: ['usage'],
@@ -59,6 +61,7 @@ export function YourData() {
         throw new Error(response.status === 403 ? 'staff' : 'failed')
       }
       await authClient.signOut().catch(() => undefined)
+      if (posthog.__loaded) posthog.reset()
       await navigate({ to: '/' })
     } catch (error) {
       setBusy(false)

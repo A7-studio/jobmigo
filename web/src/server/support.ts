@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, ne } from 'drizzle-orm'
 import { getDb } from './db/client'
 import { supportMessage, supportTicket, user } from './db/schema'
+import { track } from './analytics'
 import { sendQuietly, supportReplyEmail } from './emails'
 import {
   NotFoundError,
@@ -150,6 +151,7 @@ export async function handleSupportSend(
       await db
         .insert(supportMessage)
         .values({ ticketId: ticket.id, body, fromStaff: false })
+      track(me.id, 'support_ticket_created')
       return json({ id: ticket.id }, 201)
     }
     const ticketId = text(input.ticketId, 40)
