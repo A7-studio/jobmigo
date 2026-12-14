@@ -27,10 +27,14 @@ for path in /readyz / /sign-in /pricing /privacy /terms; do
   if [ "$code" = "200" ]; then ok "$path answers 200"; else fail "$path answered $code"; fi
 done
 
-# The API must refuse an unauthenticated request, not serve it and not crash.
-code="$(status "$site/api/billing/webhook" || echo 000)"
+# The webhook must refuse an unsigned request, not accept it and not crash. Paystack sends a
+# POST, so we do too (a GET only gets the site's page). 401 means the signature was refused;
+# 503 means payments are not switched on yet, so nothing is accepted either way.
+code="$(curl "${curl_opts[@]}" --output /dev/null --write-out '%{http_code}' \
+  --request POST --header 'Content-Type: application/json' --data '{}' \
+  "$site/api/billing/webhook" || echo 000)"
 case "$code" in
-  400|401|403|404|405) ok "billing webhook refuses an unsigned request ($code)" ;;
+  400|401|403|404|405|503) ok "billing webhook refuses an unsigned request ($code)" ;;
   *) fail "billing webhook answered $code to an unsigned request" ;;
 esac
 
