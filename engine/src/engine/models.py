@@ -557,7 +557,7 @@ class DiscoverySetting(Base):
         CheckConstraint("max_age_days between 1 and 60", name="ck_discovery_max_age"),
         CheckConstraint(
             "sources <@ array['remotive', 'remoteok', 'jobicy', 'himalayas', "
-            "'serpapi', 'jobgether', 'reliefweb', 'myjobmag']",
+            "'serpapi', 'jobgether', 'reliefweb', 'myjobmag', 'careerpoint']",
             name="ck_discovery_sources",
         ),
     )
