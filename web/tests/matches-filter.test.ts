@@ -25,6 +25,7 @@ const m = (over: Partial<Match>): Match => ({
   postedAt: '2026-11-12T00:00:00Z',
   state: 'new',
   score: 60,
+  reach: 3,
   reasons: [],
   filterReason: null,
   foundAt: '2026-11-13T08:00:00Z',

@@ -32,6 +32,11 @@ export const SOURCES: { name: SourceName; label: string; note: string }[] = [
     note: 'New jobs in Kenya, all fields',
   },
   {
+    name: 'careerpoint',
+    label: 'Career Point Kenya',
+    note: 'New jobs in Kenya, all fields',
+  },
+  {
     name: 'reliefweb',
     label: 'ReliefWeb',
     note: 'NGO, UN and development jobs in your country',
@@ -45,6 +50,8 @@ export const KENYA_BOARDS: { board: string; label: string }[] = [
   { board: 'greenhouse:jumia', label: 'Jumia' },
   { board: 'lever:apolloagriculture', label: 'Apollo Agriculture' },
   { board: 'ashby:andela', label: 'Andela' },
+  { board: 'lever:tala', label: 'Tala' },
+  { board: 'greenhouse:oneacrefund', label: 'One Acre Fund' },
 ]
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -56,6 +63,7 @@ const SOURCE_LABELS: Record<string, string> = {
   jobgether: 'Jobgether',
   reliefweb: 'ReliefWeb',
   myjobmag: 'MyJobMag',
+  careerpoint: 'Career Point Kenya',
   ashby: 'Ashby',
   greenhouse: 'Greenhouse',
   lever: 'Lever',
@@ -168,7 +176,7 @@ export type Filters = {
   source: string
   /** Only jobs posted within this many days; 0 means any. */
   days: 0 | 3 | 7 | 14
-  sort: 'best' | 'newest'
+  sort: 'foryou' | 'best' | 'newest'
   place: Place | 'any'
   workMode: WorkMode | 'any'
   level: Level | 'any'
@@ -182,7 +190,7 @@ export const NO_FILTERS: Filters = {
   fit: 'any',
   source: 'any',
   days: 0,
-  sort: 'best',
+  sort: 'foryou',
   place: 'any',
   workMode: 'any',
   level: 'any',
@@ -224,6 +232,7 @@ const labelOf = (
 /** The facts a card can show, only those the posting actually gave. */
 export const factLabels = (m: Match): string[] =>
   [
+    reachLabel(m.reach),
     labelOf(PLACES, m.facts.place),
     labelOf(WORK_MODES, m.facts.workMode),
     labelOf(LEVELS, m.facts.level),
@@ -275,7 +284,10 @@ export function filterMatches(
   })
 }
 
-/** Best match first, or newest first. Ties keep the better match on top. */
+/**
+ * "For you": nearest first (where you are, then remote open to you), newest first
+ * within that. "Best match": fit first. "Newest": newest first.
+ */
 export function sortMatches(
   matches: readonly Match[],
   sort: Filters['sort'],
@@ -283,8 +295,71 @@ export function sortMatches(
   return [...matches].sort((a, b) =>
     sort === 'newest'
       ? whenOf(b) - whenOf(a) || b.score - a.score
-      : b.score - a.score || whenOf(b) - whenOf(a),
+      : sort === 'best'
+        ? b.score - a.score || whenOf(b) - whenOf(a)
+        : a.reach - b.reach || whenOf(b) - whenOf(a) || b.score - a.score,
   )
+}
+
+/** A score at or above this is a best fit. */
+export const BEST_FIT = 70
+export const TOP_PICKS = 6
+
+/** Best fits that are near you or open to you, newest first: the row above the list. */
+export function topPicks(matches: readonly Match[]): Match[] {
+  return [...matches]
+    .filter((m) => m.score >= BEST_FIT && m.reach <= 1 && m.state === 'new')
+    .sort((a, b) => whenOf(b) - whenOf(a) || b.score - a.score)
+    .slice(0, TOP_PICKS)
+}
+
+/** How near a job is, in words, or null when that is not clear. */
+export function reachLabel(reach: number): string | null {
+  if (reach === 0) return 'Near you'
+  if (reach === 1) return 'Remote, open to you'
+  if (reach === 2) return 'Elsewhere in Africa'
+  return null
+}
+
+export const REACHES: { value: number; label: string }[] = [
+  { value: 0, label: 'Near you (Kenya)' },
+  { value: 1, label: 'Remote, open to you' },
+  { value: 2, label: 'Elsewhere in Africa' },
+  { value: 3, label: 'Unclear' },
+]
+
+/**
+ * Other sites' own search pages, opened by the person in their own browser. Jobmigo
+ * reads nothing from them. Only the words typed (or none) go in the address.
+ */
+export function siteSearches(words: string): { label: string; href: string }[] {
+  const q = encodeURIComponent(words.trim().slice(0, 80))
+  const withWords = (base: string) => (q ? `${base}${q}` : null)
+  return [
+    {
+      label: 'LinkedIn',
+      href: `https://www.linkedin.com/jobs/search/?location=Kenya&keywords=${q}`,
+    },
+    { label: 'Fuzu', href: 'https://www.fuzu.com/kenya' },
+    {
+      label: 'OpenedCareer',
+      href:
+        withWords('https://openedcareer.com/jobs?q=') ??
+        'https://openedcareer.com/jobs',
+    },
+    {
+      label: 'BrighterMonday',
+      href:
+        withWords('https://www.brightermonday.co.ke/jobs?q=') ??
+        'https://www.brightermonday.co.ke/jobs',
+    },
+    {
+      label: 'MyJobMag',
+      href:
+        withWords('https://www.myjobmag.co.ke/search/jobs?q=') ??
+        'https://www.myjobmag.co.ke/',
+    },
+  ]
 }
 
 /** The sources present in a list, in a steady order, for the source filter. */

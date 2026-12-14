@@ -1247,3 +1247,205 @@ async def test_myjobmag_refuses_a_feed_with_entities() -> None:
     postings, problems = await sources.collect(["myjobmag"], [], [], get)
     assert postings == []
     assert problems and "MyJobMag" in problems[0]
+
+
+# --- Kenya first ----------------------------------------------------------------
+
+from engine.discovery import places  # noqa: E402
+
+
+def test_reach_ranks_kenya_first_then_open_remote_then_africa() -> None:
+    mine = ["Nairobi"]
+    assert places.reach("Nairobi, Kenya", mine) == 0
+    assert places.reach("Mombasa", ["Kenya"]) == 0
+    assert places.reach("Worldwide", mine) == 1
+    assert places.reach("Remote (Africa)", mine) == 1
+    assert places.reach("Kampala, Uganda", mine) == 2
+    assert places.reach("South Africa", mine) == 2  # not "all of Africa"
+    assert places.reach("Remote", mine) == 3
+    assert places.reach(None, mine) == 3
+    assert places.reach("Kenya", []) == 3  # no place of the person's own: no opinion
+
+
+def test_a_person_on_nairobi_time_with_no_place_is_in_kenya() -> None:
+    assert places.default_locations([], "Africa/Nairobi") == ["Kenya"]
+    assert places.default_locations([], "Europe/Berlin") == []
+    assert places.default_locations(["Kisumu"], "Africa/Nairobi") == ["Kisumu"]
+
+
+def test_a_posting_limited_to_other_countries_has_reach_four() -> None:
+    q = query(locations=["Kenya"])
+    verdict = score_for(
+        posting(location="United States only"),
+        LONG,
+        q,
+        [],
+    )
+    assert verdict is not None and verdict.reach == 4 and verdict.removed
+    here = score_for(posting(location="Nairobi, Kenya"), LONG, q, [])
+    assert here is not None and here.reach == 0
+
+
+async def kenya_get(url: str) -> Any:
+    if "remotive" in url:
+        jobs = [
+            {
+                "title": f"Flutter Engineer {i}",
+                "company_name": f"Far Co {i}",
+                "url": f"https://remotive.com/remote-jobs/x/{i}",
+                "description": f"<p>{LONG}</p>",
+                "publication_date": feed_date(1),
+                "candidate_required_location": "Worldwide",
+            }
+            for i in range(60)
+        ]
+        jobs.append(
+            {
+                "title": "Flutter Engineer",
+                "company_name": "Nairobi Bank",
+                "url": "https://remotive.com/remote-jobs/x/nbo",
+                "description": f"<p>{LONG}</p>",
+                "publication_date": feed_date(5),
+                "candidate_required_location": "Nairobi, Kenya",
+            }
+        )
+        # A job in Kenya that is not this person's work at all.
+        jobs.append(
+            {
+                "title": "Warehouse Supervisor",
+                "company_name": "Nairobi Stores",
+                "url": "https://remotive.com/remote-jobs/x/ws",
+                "description": f"<p>{LONG}</p>",
+                "publication_date": feed_date(2),
+                "candidate_required_location": "Nairobi, Kenya",
+            }
+        )
+        return {"jobs": jobs}
+    raise sources.FeedError("answered with status 500")
+
+
+async def only_remotive(app: FastAPI) -> None:
+    async with http(app) as client:
+        await client.put(
+            "/internal/discovery/settings",
+            headers=auth(USER_A),
+            json={
+                "enabled": True,
+                "runHour": 7,
+                "timezone": "Africa/Nairobi",
+                "sources": ["remotive"],
+                "boards": [],
+                "extraTerms": [],
+                "maxAgeDays": 14,
+            },
+        )
+
+
+async def test_kenya_comes_first_and_the_rest_can_be_browsed(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)  # no place given, but on Nairobi time
+    await only_remotive(app)
+    result = await run(app, get=kenya_get)
+    assert result.added == service.MAX_NEW_PER_RUN
+    async with http(app) as client:
+        r = await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        first = r.json()[0]
+        assert first["company"] == "Nairobi Bank" and first["reach"] == 0
+        # The cap of new matches leaves fitting jobs to browse, never Kenya out.
+        b = await client.get("/internal/discovery/browse?size=10", headers=auth(USER_A))
+        body = b.json()
+        assert body["total"] == 62 and body["pages"] == 7 and len(body["items"]) == 10
+        companies = [m["company"] for m in body["items"]]
+        assert companies[:2] == ["Nairobi Stores", "Nairobi Bank"] or companies[0] in (
+            "Nairobi Stores",
+            "Nairobi Bank",
+        )
+        kenya = await client.get(
+            "/internal/discovery/browse?reach=0", headers=auth(USER_A)
+        )
+        assert {m["company"] for m in kenya.json()["items"]} == {
+            "Nairobi Bank",
+            "Nairobi Stores",
+        }
+        stores = [m for m in kenya.json()["items"] if m["company"] == "Nairobi Stores"]
+        assert stores[0]["state"] == "listed" and stores[0]["score"] == 0
+
+
+async def test_browse_filters_sorts_pages_and_refuses_bad_values(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await only_remotive(app)
+    await run(app, get=kenya_get)
+    async with http(app) as client:
+
+        async def get(query: str) -> Any:
+            return await client.get(
+                f"/internal/discovery/browse?{query}", headers=auth(USER_A)
+            )
+
+        assert (await get("q=nairobi+bank")).json()["total"] == 1
+        assert (await get("q=%25")).json()["total"] == 0  # a wildcard is just text
+        assert (await get("source=remoteok")).json()["total"] == 0
+        newest = (await get("sort=newest&size=3")).json()["items"]
+        assert [m["postedAt"] for m in newest] == sorted(
+            (m["postedAt"] for m in newest), reverse=True
+        )
+        strong = (await get("fit=strong")).json()
+        assert all(m["score"] >= 70 for m in strong["items"])
+        second = (await get("size=10&page=2")).json()
+        assert second["page"] == 2 and len(second["items"]) == 10
+        assert (await get("page=999&size=10")).json()["page"] == 7
+        for bad in (
+            "sort=random",
+            "fit=huge",
+            "size=0",
+            "size=500",
+            "reach=9",
+            "page=0",
+        ):
+            assert (await get(bad)).status_code == 422
+
+
+async def test_browse_never_shows_another_persons_jobs(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await only_remotive(app)
+    await run(app, get=kenya_get)
+    async with http(app) as client:
+        r = await client.get("/internal/discovery/browse", headers=auth(USER_B))
+    assert r.json()["total"] == 0
+
+
+CAREERPOINT = b"""<?xml version="1.0"?><rss version="2.0"><channel>
+<item><title>Dentist Job Lodwar Hills Hospital</title>
+<link>https://www.careerpointkenya.co.ke/2026/12/03/dentist/</link>
+<pubDate>Thu, 03 Dec 2026 09:22:42 +0000</pubDate>
+<description><![CDATA[<p>The hospital seeks a dentist to lead the unit.</p>
+<p>The post <a href="x">Dentist</a> appeared first on <a href="y">CPK</a>.</p>
+]]></description></item>
+<item><title>Elsewhere Job Evil</title>
+<link>https://evil.example/x</link>
+<pubDate>Thu, 03 Dec 2026 09:22:42 +0000</pubDate><description>x</description></item>
+<item><title>No employer in this title</title>
+<link>https://www.careerpointkenya.co.ke/2026/12/03/n/</link></item>
+</channel></rss>"""
+
+
+async def test_career_point_feed_is_read_with_its_employer_and_checked() -> None:
+    async def get(url: str) -> Any:
+        return CAREERPOINT
+
+    found = await sources.careerpoint(get, [])
+    assert [(p.title, p.company, p.location) for p in found] == [
+        ("Dentist", "Lodwar Hills Hospital", "Kenya")
+    ]
+    assert "appeared first" not in found[0].html and found[0].posted_at is not None
+
+    async def evil(url: str) -> Any:
+        return b'<!DOCTYPE x [<!ENTITY a "b">]><rss/>'
+
+    with pytest.raises(sources.FeedError):
+        await sources.careerpoint(evil, [])

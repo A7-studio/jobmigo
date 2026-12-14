@@ -28,11 +28,12 @@ SourceName = Literal[
     "jobgether",
     "reliefweb",
     "myjobmag",
+    "careerpoint",
 ]
 Term = Annotated[
     str, BeforeValidator(_clean), StringConstraints(min_length=1, max_length=40)
 ]
-MatchState = Literal["new", "kept", "skipped", "filtered"]
+MatchState = Literal["new", "kept", "skipped", "filtered", "listed"]
 
 
 class SettingsIn(BaseModel):
@@ -41,7 +42,7 @@ class SettingsIn(BaseModel):
     enabled: bool
     run_hour: int = Field(alias="runHour", ge=0, le=23, strict=True)
     timezone: str = Field(min_length=1, max_length=64)
-    sources: list[SourceName] = Field(max_length=7)
+    sources: list[SourceName] = Field(max_length=9)
     boards: list[str] = Field(max_length=20)
     extra_terms: list[Term] = Field(alias="extraTerms", max_length=8)
     max_age_days: int = Field(alias="maxAgeDays", ge=1, le=60, strict=True)
@@ -103,7 +104,15 @@ DEFAULTS = SettingsOut(
     enabled=True,
     run_hour=7,
     timezone="Africa/Nairobi",
-    sources=["remotive", "remoteok", "jobicy", "himalayas", "jobgether", "myjobmag"],
+    sources=[
+        "myjobmag",
+        "careerpoint",
+        "jobgether",
+        "remotive",
+        "remoteok",
+        "jobicy",
+        "himalayas",
+    ],
     boards=list(KENYA_BOARDS),
     extra_terms=[],
     max_age_days=14,
@@ -167,6 +176,7 @@ class MatchOut(BaseModel):
     posted_at: datetime | None = Field(serialization_alias="postedAt")
     state: str
     score: int
+    reach: int
     reasons: list[str]
     filter_reason: str | None = Field(serialization_alias="filterReason")
     found_at: datetime = Field(serialization_alias="foundAt")
@@ -188,12 +198,20 @@ def match_out(row: DiscoveryMatch) -> MatchOut:
         posted_at=row.posted_at,
         state=row.state,
         score=row.score,
+        reach=3 if row.reach is None else row.reach,
         reasons=list(row.reasons),
         filter_reason=row.filter_reason,
         found_at=row.found_at,
         snippet=row.description[:320],
         facts=facts(row.title, row.location, row.description),
     )
+
+
+class BrowseOut(BaseModel):
+    items: list[MatchOut]
+    total: int
+    page: int
+    pages: int
 
 
 class MatchPatch(BaseModel):

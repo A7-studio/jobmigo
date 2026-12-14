@@ -11,9 +11,11 @@ import {
   filterMatches,
   filtersActive,
   paginate,
+  siteSearches,
   sortMatches,
   sourceLabel,
   sourcesIn,
+  topPicks,
 } from '#/lib/discovery-view'
 import type { Filters } from '#/lib/discovery-view'
 import { loadSaved, persistSaved, savedWith } from '#/lib/saved-filters'
@@ -51,6 +53,28 @@ function Pick<T extends string>({
         ))}
       </select>
     </label>
+  )
+}
+
+/** Other sites' own searches, opened in the person's browser; nothing is read from them. */
+export function SiteLinks({ words }: { words: string }) {
+  return (
+    <p className="text-[13px] text-faint">
+      Search on their own sites:{' '}
+      {siteSearches(words).map((s, i) => (
+        <span key={s.label}>
+          {i > 0 ? ' · ' : ''}
+          <a
+            href={s.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-accent-soft-ink underline"
+          >
+            {s.label}
+          </a>
+        </span>
+      ))}
+    </p>
   )
 }
 
@@ -121,10 +145,18 @@ export function MatchesGrid({
     setFilters((f) => ({ ...f, ...next }))
     setPage(1)
   }
-  const narrowed = useMemo(
-    () => sortMatches(filterMatches(matches, filters), filters.sort),
+  // The best fits near you, above the list, while nothing narrows it.
+  const picks = useMemo(
+    () => (filtersActive(filters) ? [] : topPicks(matches)),
     [matches, filters],
   )
+  const narrowed = useMemo(() => {
+    const shown = new Set(picks.map((m) => m.id))
+    return sortMatches(
+      filterMatches(matches, filters).filter((m) => !shown.has(m.id)),
+      filters.sort,
+    )
+  }, [matches, filters, picks])
   const view = paginate(narrowed, page)
   const sources = sourcesIn(matches)
 
@@ -212,6 +244,7 @@ export function MatchesGrid({
               change({ sort: e.target.value as Filters['sort'] })
             }
           >
+            <option value="foryou">For you (nearest first)</option>
             <option value="best">Best match</option>
             <option value="newest">Newest</option>
           </select>
@@ -358,6 +391,22 @@ export function MatchesGrid({
               }`}
       </p>
 
+      {picks.length > 0 && view.page === 1 ? (
+        <section aria-labelledby="top-picks" className="flex flex-col gap-2">
+          <h3
+            id="top-picks"
+            className="font-display text-base font-bold text-ink"
+          >
+            Top picks: best fits near you
+          </h3>
+          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
+            {picks.map((m) => (
+              <MatchCard key={m.id} match={m} busy={busy} decide={decide} />
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       {view.total > 0 || searching ? (
         <div
           ref={scroller}
@@ -379,6 +428,8 @@ export function MatchesGrid({
           </ul>
         </div>
       ) : null}
+
+      <SiteLinks words={filters.query} />
 
       {view.pages > 1 ? (
         <nav
