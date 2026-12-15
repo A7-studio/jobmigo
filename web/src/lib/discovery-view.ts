@@ -230,9 +230,9 @@ const labelOf = (
 ): string | null => list.find((o) => o.value === value)?.label ?? null
 
 /** The facts a card can show, only those the posting actually gave. */
-export const factLabels = (m: Match): string[] =>
+export const factLabels = (m: Match, country = ''): string[] =>
   [
-    reachLabel(m.reach),
+    reachLabel(m.reach, country),
     labelOf(PLACES, m.facts.place),
     labelOf(WORK_MODES, m.facts.workMode),
     labelOf(LEVELS, m.facts.level),
@@ -297,7 +297,7 @@ export function sortMatches(
       ? whenOf(b) - whenOf(a) || b.score - a.score
       : sort === 'best'
         ? b.score - a.score || whenOf(b) - whenOf(a)
-        : a.reach - b.reach || whenOf(b) - whenOf(a) || b.score - a.score,
+        : a.reach - b.reach || b.score - a.score || whenOf(b) - whenOf(a),
   )
 }
 
@@ -314,17 +314,19 @@ export function topPicks(matches: readonly Match[]): Match[] {
 }
 
 /** How near a job is, in words, or null when that is not clear. */
-export function reachLabel(reach: number): string | null {
-  if (reach === 0) return 'Near you'
-  if (reach === 1) return 'Remote, open to you'
-  if (reach === 2) return 'Elsewhere in Africa'
+export function reachLabel(reach: number, country = ''): string | null {
+  if (reach === 0) return country ? `In ${country}` : 'Near you'
+  if (reach === 1) {
+    return country ? `Remote, open to ${country}` : 'Remote, open to you'
+  }
+  if (reach === 2) return 'Abroad'
   return null
 }
 
 export const REACHES: { value: number; label: string }[] = [
   { value: 0, label: 'Near you (Kenya)' },
   { value: 1, label: 'Remote, open to you' },
-  { value: 2, label: 'Elsewhere in Africa' },
+  { value: 2, label: 'Abroad' },
   { value: 3, label: 'Unclear' },
 ]
 

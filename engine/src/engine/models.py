@@ -578,6 +578,10 @@ class DiscoverySetting(Base):
         ARRAY(Text), server_default=text("'{}'::text[]")
     )
     max_age_days: Mapped[int] = mapped_column(Integer, server_default=text("14"))
+    # Also show jobs abroad that need the person to move.
+    open_to_relocating: Mapped[bool] = mapped_column(
+        Boolean, server_default=text("false")
+    )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -684,10 +688,12 @@ class FoundBoard(Base):
     """A company board a search returned for some role words. It belongs to no one."""
 
     __tablename__ = "found_board"
-    __table_args__ = (PrimaryKeyConstraint("board", "words"),)
+    __table_args__ = (PrimaryKeyConstraint("board", "words", "country"),)
 
     board: Mapped[str] = mapped_column(Text)
     words: Mapped[str] = mapped_column(Text)
+    # The country the search was made for; boards are read only by people there.
+    country: Mapped[str] = mapped_column(Text, server_default=text("''"))
     found_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -697,10 +703,12 @@ class BoardSearch(Base):
     """When role words were last searched on one board host."""
 
     __tablename__ = "board_search"
-    __table_args__ = (PrimaryKeyConstraint("words", "kind"),)
+    __table_args__ = (PrimaryKeyConstraint("words", "kind", "country", "ring"),)
 
     words: Mapped[str] = mapped_column(Text)
     kind: Mapped[str] = mapped_column(Text)
+    country: Mapped[str] = mapped_column(Text, server_default=text("''"))
+    ring: Mapped[str] = mapped_column(Text, server_default=text("'remote'"))
     searched_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -70,12 +70,16 @@ async def rows(db_url: str, query: str, *args: Any) -> list[Any]:
         await connection.close()
 
 
-async def remember(db_url: str, board: str, words: str, days_ago: int = 0) -> None:
+async def remember(
+    db_url: str, board: str, words: str, days_ago: int = 0, country: str = ""
+) -> None:
     await rows(
         db_url,
-        "insert into engine.found_board (board, words, found_at) values ($1, $2, $3)",
+        "insert into engine.found_board (board, words, country, found_at) "
+        "values ($1, $2, $3, $4)",
         board,
         words,
+        country,
         datetime.now(UTC) - timedelta(days=days_ago),
     )
 
@@ -301,10 +305,11 @@ async def test_every_pair_gets_its_turn_over_many_months(
     # 25 titles on 3 hosts: more pairs than two searches a day can cover in 30 days.
     titles = [f"role {number:02}" for number in range(25)]
 
-    async def wanted(session: object) -> list[str]:
-        return titles
+    async def wanted(session: object) -> list[found.Want]:
+        # No place is named, so only the remote ring is searched: 75 pairs.
+        return [found.Want(title, "", ()) for title in titles]
 
-    monkeypatch.setattr(found, "_wanted_words", wanted)
+    monkeypatch.setattr(found, "_wanted", wanted)
     web = Web()
     for day in range(90):
         await found.find(app.state.database, KEY, web, NOW + timedelta(days=day))
@@ -425,3 +430,111 @@ async def test_nothing_is_read_without_google_jobs_or_a_key(
     await rows(db_url, "update engine.discovery_setting set sources = '{}'")
     await search(app, web)
     assert not any("ashbyhq" in u for u in web.asked)
+
+
+# --- rings: the nearest places are searched first ---------------------------------
+
+SITES = "site:jobs.lever.co"
+
+
+def test_the_local_ring_asks_for_the_role_in_the_persons_place() -> None:
+    query = sources.board_query("accountant", "lever", "local", ("Nairobi",), "Kenya")
+    assert query == f'{SITES} "accountant" ("nairobi" OR "kenya")'
+
+
+def test_the_remote_ring_asks_for_remote_roles_open_to_the_country() -> None:
+    query = sources.board_query("accountant", "lever", "remote", ("Nairobi",), "Kenya")
+    assert query == (
+        f'{SITES} "accountant" remote '
+        '("kenya" OR "Africa" OR "EMEA" OR "worldwide" OR "anywhere")'
+    )
+    greenhouse = sources.board_query("x", "greenhouse", "local", (), "Kenya")
+    assert greenhouse == (
+        'site:boards.greenhouse.io OR site:job-boards.greenhouse.io "x" ("kenya")'
+    )
+
+
+def test_without_a_place_there_is_no_local_search_and_the_remote_one_is_open() -> None:
+    assert sources.board_query("x", "lever", "local", (), "") is None
+    assert sources.board_query("x", "lever", "remote", (), "") == (
+        f'{SITES} "x" remote ("worldwide" OR "anywhere")'
+    )
+
+
+def test_hostile_place_words_cannot_change_the_search() -> None:
+    query = sources.board_query(
+        "x", "lever", "local", ('Nairobi" OR site:evil.com', "-Kenya"), ""
+    )
+    assert query is not None
+    assert "site:evil.com" not in query.replace("site:jobs.lever.co", "")
+    assert query.count('"') % 2 == 0
+
+
+async def locate(db_url: str, place: str = "Nairobi, Kenya") -> None:
+    await rows(db_url, "update engine.track set locations = array[$1]", place)
+    await rows(
+        db_url, "update engine.discovery_setting set timezone = 'Africa/Nairobi'"
+    )
+
+
+async def test_local_searches_run_before_remote_ones_and_boards_keep_their_country(
+    app: FastAPI, db_url: str
+) -> None:
+    await ready(app, db_url)
+    await locate(db_url)
+    web = Web(links=("https://jobs.ashbyhq.com/Kenyaco/1",))
+    assert await found.find(app.state.database, KEY, web, NOW) == 2
+    assert all(
+        '"nairobi" OR "kenya"' in q and " remote " not in q for q in web.searches
+    )
+    # Local ring has 3 hosts: the third local one comes next day, remote after that.
+    await found.find(app.state.database, KEY, web, NOW + timedelta(days=1))
+    await found.find(app.state.database, KEY, web, NOW + timedelta(days=2))
+    assert [" remote " in q for q in web.searches] == [False] * 3 + [True] * 3
+    saved = await rows(
+        db_url, "select distinct country, ring from engine.board_search order by ring"
+    )
+    assert [(r["country"], r["ring"]) for r in saved] == [
+        ("Kenya", "local"),
+        ("Kenya", "remote"),
+    ]
+    boards = await rows(db_url, "select board, country from engine.found_board")
+    assert {(r["board"], r["country"]) for r in boards} == {("ashby:kenyaco", "Kenya")}
+
+
+async def test_a_person_reads_only_boards_found_for_their_country(
+    app: FastAPI, db_url: str
+) -> None:
+    words = await ready(app, db_url)
+    await remember(db_url, "ashby:kenyaco", words, country="Kenya")
+    await remember(db_url, "ashby:usco", words, country="United States")
+    await remember(db_url, "ashby:oldco", words)  # found before countries were kept
+    web = Web()
+    await found.read(app.state.database, [[words]], [], web, "Kenya")
+    assert [u.rsplit("/", 1)[1] for u in web.asked] == ["kenyaco"]
+
+
+async def test_the_budget_counts_both_kinds_of_search_for_everyone(
+    app: FastAPI, db_url: str
+) -> None:
+    month = NOW.strftime("%Y-%m")
+    for source, calls in (("serpapi", 12), ("serpapi_sites", 5)):
+        await rows(
+            db_url,
+            "insert into engine.source_call (user_id, source, month, calls) "
+            "values ($1, $2, $3, $4)",
+            found.EVERYONE,
+            source,
+            month,
+            calls,
+        )
+    report = await found.budget(app.state.database, NOW)
+    assert (report.google_jobs, report.site_searches) == (12, 5)
+    assert (report.used, report.left, report.limit) == (17, 183, 200)
+    async with http(app) as client:
+        r = await client.get("/internal/admin/search-budget", headers=auth(USER_A))
+        assert r.status_code == 200
+        assert r.json()["left"] <= 200 and set(r.json()) >= {
+            "googleJobs",
+            "siteSearches",
+        }

@@ -131,6 +131,23 @@ export function SearchSettings({
           </select>
         </label>
       </div>
+      <label className="flex items-start gap-3 text-sm text-ink">
+        <input
+          type="checkbox"
+          className="mt-1 size-4"
+          checked={draft.openToRelocating}
+          onChange={(e) =>
+            setDraft({ ...draft, openToRelocating: e.target.checked })
+          }
+        />
+        <span>
+          <span className="font-semibold">Open to relocating</span>
+          <span className="block text-[13px] text-faint">
+            Also show jobs abroad that need you to move. Off by default: you see
+            jobs where you are, then remote jobs open to you.
+          </span>
+        </span>
+      </label>
       <p className="-mt-3 text-[13px] text-faint">
         Time zone: {draft.timezone}.{' '}
         {device !== draft.timezone && (

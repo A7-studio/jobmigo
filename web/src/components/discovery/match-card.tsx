@@ -33,12 +33,15 @@ export function MatchCard({
   busy,
   decide,
   first = false,
+  country = '',
 }: {
   match: Match
   busy: boolean
   decide: Decide
   /** The first card in a list writes its actions out, so the icons are learned once. */
   first?: boolean
+  /** The country the search is for, so "near" reads as "In Kenya". */
+  country?: string
 }) {
   const href = safeHref(match.url)
   const posted = postedNote(match.postedAt)
@@ -69,12 +72,12 @@ export function MatchCard({
         )}
       </div>
       <p className="text-[13px] text-faint">{meta.join(' · ')}</p>
-      {factLabels(match).length > 0 && (
+      {factLabels(match, country).length > 0 && (
         <ul
           aria-label="Read from the posting"
           className="flex flex-wrap gap-1.5"
         >
-          {factLabels(match).map((fact) => (
+          {factLabels(match, country).map((fact) => (
             <li
               key={fact}
               className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-xs font-semibold text-muted"

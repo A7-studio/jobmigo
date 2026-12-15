@@ -75,6 +75,20 @@ export const handlePlanCost = (request: Request, deps: AdminHttpDeps = {}) => {
   )
 }
 
+/** What the shared Google search key has spent this month. Staff only. */
+export const handleSearchBudget = (
+  request: Request,
+  deps: AdminHttpDeps = {},
+) =>
+  forward(
+    request,
+    { ...deps, requireUser: deps.requireStaff ?? staffOnly },
+    {
+      method: 'GET',
+      path: '/internal/admin/search-budget',
+    },
+  )
+
 /** How many recruiter messages the caller sent and had answered. */
 export const handleOutreachSummary = (
   request: Request,
