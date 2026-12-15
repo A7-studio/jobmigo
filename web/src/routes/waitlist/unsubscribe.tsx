@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { LINK_BUTTON, MessagePage } from '#/components/MessagePage'
+import { NOINDEX } from '#/lib/seo'
 import { unsubscribeWaitlistFn } from '#/lib/waitlist.functions'
 
 export const Route = createFileRoute('/waitlist/unsubscribe')({
   validateSearch: (search: Record<string, unknown>) => ({
     token: typeof search.token === 'string' ? search.token : '',
   }),
-  head: () => ({ meta: [{ title: 'Unsubscribe | Jobmigo' }] }),
+  head: () => ({ meta: [{ title: 'Unsubscribe | Jobmigo' }, NOINDEX] }),
   component: Unsubscribe,
 })
 

@@ -1,9 +1,17 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
+import { pageHead } from '#/lib/seo'
 import { getSiteConfig } from '#/lib/site.functions'
 
 export const Route = createFileRoute('/privacy')({
   loader: () => getSiteConfig(),
-  head: () => ({ meta: [{ title: 'Privacy notice | Jobmigo' }] }),
+  head: ({ loaderData }) =>
+    pageHead({
+      title: 'Privacy notice | Jobmigo',
+      description:
+        "How Jobmigo collects, uses, stores and deletes your CV and personal data, and the rights you have under Kenya's Data Protection Act.",
+      path: '/privacy',
+      publicUrl: loaderData?.publicUrl,
+    }),
   component: Privacy,
 })
 

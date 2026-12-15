@@ -12,6 +12,7 @@ import { useMe } from '#/lib/useMe'
 import { BrowserAlerts } from '#/components/BrowserAlerts'
 import { InviteRef } from '#/components/InviteRef'
 import { PlanGate } from '#/components/PlanGate'
+import { DEFAULT_DESCRIPTION, SITE_NAME, THEME_COLOR } from '#/lib/seo'
 import { THEME_SCRIPT } from '#/lib/theme'
 import { NavProgress } from '#/components/RouteStatus'
 import appCss from '../styles.css?url'
@@ -28,11 +29,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           content: 'width=device-width, initial-scale=1',
         },
         {
-          title: 'Jobmigo',
+          title: SITE_NAME,
         },
+        { name: 'description', content: DEFAULT_DESCRIPTION },
+        { name: 'theme-color', content: THEME_COLOR },
+        { name: 'application-name', content: SITE_NAME },
+        { name: 'apple-mobile-web-app-title', content: SITE_NAME },
+        { property: 'og:site_name', content: SITE_NAME },
+        { name: 'twitter:card', content: 'summary_large_image' },
       ],
       scripts: [{ children: THEME_SCRIPT }],
       links: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        {
+          rel: 'icon',
+          type: 'image/png',
+          sizes: '32x32',
+          href: '/favicon-32x32.png',
+        },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+        { rel: 'manifest', href: '/site.webmanifest' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         {
           rel: 'preconnect',
