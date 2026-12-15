@@ -1,10 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Contact, LegalPage, P, Section } from '#/components/LegalPage'
+import { pageHead } from '#/lib/seo'
 import { getSiteConfig } from '#/lib/site.functions'
 
 export const Route = createFileRoute('/refunds')({
   loader: () => getSiteConfig(),
-  head: () => ({ meta: [{ title: 'Refund policy | Jobmigo' }] }),
+  head: ({ loaderData }) =>
+    pageHead({
+      title: 'Refund policy | Jobmigo',
+      description:
+        'When and how Jobmigo refunds a pass bought by M-Pesa or card.',
+      path: '/refunds',
+      publicUrl: loaderData?.publicUrl,
+    }),
   component: Refunds,
 })
 

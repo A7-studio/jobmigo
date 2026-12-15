@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { LINK_BUTTON, MessagePage } from '#/components/MessagePage'
+import { NOINDEX } from '#/lib/seo'
 import { unsubscribeEmailFn } from '#/lib/email-prefs.functions'
 
 export const Route = createFileRoute('/email/unsubscribe')({
   validateSearch: (search: Record<string, unknown>) => ({
     token: typeof search.token === 'string' ? search.token : '',
   }),
-  head: () => ({ meta: [{ title: 'Unsubscribe | Jobmigo' }] }),
+  head: () => ({ meta: [{ title: 'Unsubscribe | Jobmigo' }, NOINDEX] }),
   component: Unsubscribe,
 })
 

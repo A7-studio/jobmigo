@@ -2,10 +2,20 @@ import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { LANDING_PATH } from '#/lib/app-nav'
+import { pageHead } from '#/lib/seo'
+import { getSiteConfig } from '#/lib/site.functions'
 import { authClient } from '#/lib/auth-client'
 
 export const Route = createFileRoute('/try')({
-  head: () => ({ meta: [{ title: 'Try Jobmigo | Jobmigo' }] }),
+  loader: () => getSiteConfig(),
+  head: ({ loaderData }) =>
+    pageHead({
+      title: 'Try Jobmigo free, no account needed | Jobmigo',
+      description:
+        'Add your CV and see how well you fit a job, with the evidence for each requirement. Free, no account needed.',
+      path: '/try',
+      publicUrl: loaderData?.publicUrl,
+    }),
   component: Page,
 })
 

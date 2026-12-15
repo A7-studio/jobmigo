@@ -18,6 +18,16 @@ export const Route = createFileRoute('/sign-up')({
     }
   },
   loader: () => getAuthConfig(),
+  head: () => ({
+    meta: [
+      { title: 'Create your free account | Jobmigo' },
+      {
+        name: 'description',
+        content:
+          'Create a free Jobmigo account to find jobs you fit in Kenya, across Africa and remote, and get a CV and cover letter for each one.',
+      },
+    ],
+  }),
   component: Page,
 })
 
