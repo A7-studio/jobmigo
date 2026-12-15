@@ -103,7 +103,7 @@ export function MatchesGrid({
   emptyNote: string
   searching: boolean
   country?: string
-  /** `list`: compact rows with the selected job beside them (the jobs to decide on). */
+  /** `list`: full-width rows that open in a drawer (the jobs to decide on). */
   layout?: 'grid' | 'list'
 }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
@@ -128,6 +128,16 @@ export function MatchesGrid({
     persistSaved(next)
   }
   const scroller = useRef<HTMLDivElement>(null)
+  // The filter bar stays at the top; the list below it scrolls in the space left.
+  const bar = useRef<HTMLDivElement>(null)
+  const [barHeight, setBarHeight] = useState(0)
+  useEffect(() => {
+    const el = bar.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver(() => setBarHeight(el.offsetHeight))
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
 
   const change = (next: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...next }))
@@ -199,226 +209,231 @@ export function MatchesGrid({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-w-56 flex-1 flex-col text-xs font-bold text-muted">
-          <span className="sr-only">Search these jobs</span>
-          <span className="relative">
-            <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint">
-              <Icon name="search" size={18} />
-            </span>
-            <input
-              type="search"
-              value={filters.query}
-              placeholder="Role, company or place"
-              onChange={(e) => change({ query: e.target.value })}
-              className={`${FIELD} w-full pl-10 font-normal`}
-            />
-          </span>
-        </label>
-        <Pick
-          label="Where"
-          value={filters.place}
-          options={PLACES}
-          any="Anywhere"
-          onChange={(place) => change({ place })}
-        />
-        <label className="flex flex-col text-xs font-bold text-muted">
-          <span className="sr-only">Order</span>
-          <select
-            className={FIELD}
-            value={filters.sort}
-            onChange={(e) =>
-              change({ sort: e.target.value as Filters['sort'] })
-            }
-          >
-            <option value="foryou">For you (nearest first)</option>
-            <option value="best">Best match</option>
-            <option value="newest">Newest</option>
-          </select>
-        </label>
-        <button
-          type="button"
-          aria-expanded={more}
-          onClick={() => setMore((v) => !v)}
-          className={`${FIELD} inline-flex items-center gap-2 font-semibold`}
-        >
-          <Icon name="sliders" size={16} />
-          Filters{extra > 0 ? ` (${extra})` : ''}
-        </button>
-      </div>
-
-      {more ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface p-3">
-          <label className="flex flex-col text-xs font-bold text-muted">
-            <span className="sr-only">Fit</span>
-            <select
-              className={FIELD}
-              value={filters.fit}
-              onChange={(e) =>
-                change({ fit: e.target.value as Filters['fit'] })
-              }
-            >
-              <option value="any">Any fit</option>
-              <option value="strong">Strong</option>
-              <option value="good">Good</option>
-              <option value="possible">Possible</option>
-            </select>
-          </label>
-          <label className="flex flex-col text-xs font-bold text-muted">
-            <span className="sr-only">Posted</span>
-            <select
-              className={FIELD}
-              value={String(filters.days)}
-              onChange={(e) =>
-                change({ days: Number(e.target.value) as Filters['days'] })
-              }
-            >
-              <option value="0">Any time</option>
-              <option value="3">Last 3 days</option>
-              <option value="7">Last 7 days</option>
-              <option value="14">Last 14 days</option>
-            </select>
-          </label>
-          {sources.length > 1 ? (
-            <label className="flex flex-col text-xs font-bold text-muted">
-              <span className="sr-only">From</span>
-              <select
-                className={FIELD}
-                value={filters.source}
-                onChange={(e) => change({ source: e.target.value })}
-              >
-                <option value="any">Every site</option>
-                {sources.map((s) => (
-                  <option key={s} value={s}>
-                    {sourceLabel(s)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <Pick
-            label="Work style"
-            value={filters.workMode}
-            options={WORK_MODES}
-            any="Any work style"
-            onChange={(workMode) => change({ workMode })}
-          />
-          <Pick
-            label="Level"
-            value={filters.level}
-            options={LEVELS}
-            any="Any level"
-            onChange={(level) => change({ level })}
-          />
-          <Pick
-            label="Job type"
-            value={filters.jobType}
-            options={JOB_TYPES}
-            any="Any job type"
-            onChange={(jobType) => change({ jobType })}
-          />
-          <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink">
-            <input
-              type="checkbox"
-              className="size-5"
-              checked={filters.paid}
-              onChange={(e) => change({ paid: e.target.checked })}
-            />
-            Shows a salary
-          </label>
-          <p className="basis-full text-[13px] text-faint">
-            These are read from each posting’s own words. A job that does not
-            say is left out when you pick one.
-          </p>
-        </div>
-      ) : null}
-
-      {chips.length > 0 ? (
+      <div
+        ref={bar}
+        className="sticky top-0 z-30 -mx-4 flex flex-col gap-2 bg-bg px-4 py-2 md:-top-8 md:-mx-8 md:px-8"
+      >
         <div className="flex flex-wrap items-center gap-2">
-          {chips.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              aria-label={`Remove filter ${c.text}`}
-              onClick={() => change(c.clear)}
-              className="inline-flex min-h-8 items-center gap-1 rounded-full bg-surface-sunken px-3 text-[13px] font-semibold text-ink hover:bg-surface-muted"
+          <label className="flex min-w-56 flex-1 flex-col text-xs font-bold text-muted">
+            <span className="sr-only">Search these jobs</span>
+            <span className="relative">
+              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint">
+                <Icon name="search" size={18} />
+              </span>
+              <input
+                type="search"
+                value={filters.query}
+                placeholder="Role, company or place"
+                onChange={(e) => change({ query: e.target.value })}
+                className={`${FIELD} w-full pl-10 font-normal`}
+              />
+            </span>
+          </label>
+          <Pick
+            label="Where"
+            value={filters.place}
+            options={PLACES}
+            any="Anywhere"
+            onChange={(place) => change({ place })}
+          />
+          <label className="flex flex-col text-xs font-bold text-muted">
+            <span className="sr-only">Order</span>
+            <select
+              className={FIELD}
+              value={filters.sort}
+              onChange={(e) =>
+                change({ sort: e.target.value as Filters['sort'] })
+              }
             >
-              {c.text} <span aria-hidden="true">×</span>
-            </button>
-          ))}
+              <option value="foryou">For you (nearest first)</option>
+              <option value="best">Best match</option>
+              <option value="newest">Newest</option>
+            </select>
+          </label>
           <button
             type="button"
-            onClick={() => {
-              setFilters((f) => ({ ...NO_FILTERS, sort: f.sort }))
-              setPage(1)
-              setShown(LIST_STEP)
-            }}
-            className="inline-flex min-h-8 items-center px-2 text-[13px] font-bold text-accent-soft-ink underline"
+            aria-expanded={more}
+            onClick={() => setMore((v) => !v)}
+            className={`${FIELD} inline-flex items-center gap-2 font-semibold`}
           >
-            Clear all
+            <Icon name="sliders" size={16} />
+            Filters{extra > 0 ? ` (${extra})` : ''}
           </button>
         </div>
-      ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 empty:hidden">
-        {saved.map((s) => (
-          <span
-            key={s.name}
-            className="inline-flex items-center rounded-full border border-border-strong"
-          >
+        {more ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface p-3">
+            <label className="flex flex-col text-xs font-bold text-muted">
+              <span className="sr-only">Fit</span>
+              <select
+                className={FIELD}
+                value={filters.fit}
+                onChange={(e) =>
+                  change({ fit: e.target.value as Filters['fit'] })
+                }
+              >
+                <option value="any">Any fit</option>
+                <option value="strong">Strong</option>
+                <option value="good">Good</option>
+                <option value="possible">Possible</option>
+              </select>
+            </label>
+            <label className="flex flex-col text-xs font-bold text-muted">
+              <span className="sr-only">Posted</span>
+              <select
+                className={FIELD}
+                value={String(filters.days)}
+                onChange={(e) =>
+                  change({ days: Number(e.target.value) as Filters['days'] })
+                }
+              >
+                <option value="0">Any time</option>
+                <option value="3">Last 3 days</option>
+                <option value="7">Last 7 days</option>
+                <option value="14">Last 14 days</option>
+              </select>
+            </label>
+            {sources.length > 1 ? (
+              <label className="flex flex-col text-xs font-bold text-muted">
+                <span className="sr-only">From</span>
+                <select
+                  className={FIELD}
+                  value={filters.source}
+                  onChange={(e) => change({ source: e.target.value })}
+                >
+                  <option value="any">Every site</option>
+                  {sources.map((s) => (
+                    <option key={s} value={s}>
+                      {sourceLabel(s)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <Pick
+              label="Work style"
+              value={filters.workMode}
+              options={WORK_MODES}
+              any="Any work style"
+              onChange={(workMode) => change({ workMode })}
+            />
+            <Pick
+              label="Level"
+              value={filters.level}
+              options={LEVELS}
+              any="Any level"
+              onChange={(level) => change({ level })}
+            />
+            <Pick
+              label="Job type"
+              value={filters.jobType}
+              options={JOB_TYPES}
+              any="Any job type"
+              onChange={(jobType) => change({ jobType })}
+            />
+            <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={filters.paid}
+                onChange={(e) => change({ paid: e.target.checked })}
+              />
+              Shows a salary
+            </label>
+            <p className="basis-full text-[13px] text-faint">
+              These are read from each posting’s own words. A job that does not
+              say is left out when you pick one.
+            </p>
+          </div>
+        ) : null}
+
+        {chips.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {chips.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                aria-label={`Remove filter ${c.text}`}
+                onClick={() => change(c.clear)}
+                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-surface-sunken px-3 text-[13px] font-semibold text-ink hover:bg-surface-muted"
+              >
+                {c.text} <span aria-hidden="true">×</span>
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => {
-                setFilters(s.filters)
+                setFilters((f) => ({ ...NO_FILTERS, sort: f.sort }))
                 setPage(1)
+                setShown(LIST_STEP)
               }}
-              className="min-h-9 pr-1 pl-3 text-[13px] font-semibold text-ink"
+              className="inline-flex min-h-8 items-center px-2 text-[13px] font-bold text-accent-soft-ink underline"
             >
-              {s.name}
+              Clear all
             </button>
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {saved.map((s) => (
+            <span
+              key={s.name}
+              className="inline-flex items-center rounded-full border border-border-strong"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setFilters(s.filters)
+                  setPage(1)
+                }}
+                className="min-h-9 pr-1 pl-3 text-[13px] font-semibold text-ink"
+              >
+                {s.name}
+              </button>
+              <button
+                type="button"
+                aria-label={`Remove saved search ${s.name}`}
+                onClick={() => forget(s.name)}
+                className="min-h-9 pr-3 pl-1 text-[13px] text-faint hover:text-ink"
+              >
+                ×
+              </button>
+            </span>
+          ))}
+          {naming ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                keep()
+              }}
+              className="inline-flex items-center gap-2"
+            >
+              <input
+                autoFocus
+                value={name}
+                maxLength={40}
+                aria-label="Name for this search"
+                placeholder="Name, e.g. Nairobi fintech"
+                onChange={(e) => setName(e.target.value)}
+                className={`${FIELD} min-h-9`}
+              />
+              <button
+                type="submit"
+                className="min-h-9 rounded-full bg-accent-strong px-4 text-[13px] font-bold text-on-fill"
+              >
+                Save
+              </button>
+            </form>
+          ) : active ? (
             <button
               type="button"
-              aria-label={`Remove saved search ${s.name}`}
-              onClick={() => forget(s.name)}
-              className="min-h-9 pr-3 pl-1 text-[13px] text-faint hover:text-ink"
+              onClick={() => setNaming(true)}
+              className="min-h-9 rounded-full border border-border-strong px-3 text-[13px] font-semibold text-ink hover:bg-surface-sunken"
             >
-              ×
+              Save this search
             </button>
-          </span>
-        ))}
-        {naming ? (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault()
-              keep()
-            }}
-            className="inline-flex items-center gap-2"
-          >
-            <input
-              autoFocus
-              value={name}
-              maxLength={40}
-              aria-label="Name for this search"
-              placeholder="Name, e.g. Nairobi fintech"
-              onChange={(e) => setName(e.target.value)}
-              className={`${FIELD} min-h-9`}
-            />
-            <button
-              type="submit"
-              className="min-h-9 rounded-full bg-accent-strong px-4 text-[13px] font-bold text-on-fill"
-            >
-              Save
-            </button>
-          </form>
-        ) : active ? (
-          <button
-            type="button"
-            onClick={() => setNaming(true)}
-            className="min-h-9 rounded-full border border-border-strong px-3 text-[13px] font-semibold text-ink hover:bg-surface-sunken"
-          >
-            Save this search
-          </button>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       <p
@@ -462,16 +477,19 @@ export function MatchesGrid({
           decide={decide}
           grouped={filters.sort === 'foryou' && !active}
           country={country}
+          height={`calc(100dvh - ${barHeight}px - 2rem)`}
+          footer={
+            narrowed.length > shown ? (
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + LIST_STEP)}
+                className="self-center rounded-full border border-border-strong px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
+              >
+                Show {Math.min(LIST_STEP, narrowed.length - shown)} more
+              </button>
+            ) : null
+          }
         />
-      ) : null}
-      {list && narrowed.length > shown ? (
-        <button
-          type="button"
-          onClick={() => setShown((n) => n + LIST_STEP)}
-          className="self-center rounded-full border border-border-strong px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
-        >
-          Show {Math.min(LIST_STEP, narrowed.length - shown)} more
-        </button>
       ) : null}
 
       {!list && view.total > 0 ? (

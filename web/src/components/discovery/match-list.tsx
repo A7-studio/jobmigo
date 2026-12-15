@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Icon } from '#/components/ui/icons'
 import type { IconName } from '#/components/ui/icons'
@@ -414,6 +415,47 @@ export function MatchDetail({
   )
 }
 
+/** Row-shaped placeholders with a shimmer, while the list loads. */
+export function MatchRowsLoading({ rows = 4 }: { rows?: number }) {
+  return (
+    <div
+      role="status"
+      aria-label="Loading jobs for you"
+      className="flex flex-col gap-2.5"
+    >
+      {Array.from({ length: rows }, (_, i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center sm:gap-5"
+        >
+          <div className="flex flex-1 items-start gap-4">
+            <span className="shimmer size-10 shrink-0 rounded-xl" />
+            <span className="flex flex-1 flex-col gap-2">
+              <span className="shimmer h-4 w-3/5 rounded-md" />
+              <span className="shimmer h-3 w-2/5 rounded-md" />
+              <span className="flex gap-3">
+                <span className="shimmer h-3 w-20 rounded-md" />
+                <span className="shimmer h-3 w-16 rounded-md" />
+                <span className="shimmer h-3 w-24 rounded-md" />
+              </span>
+            </span>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="shimmer size-14 rounded-full" />
+            <span className="flex gap-1.5">
+              <span className="shimmer size-9 rounded-full" />
+              <span className="shimmer size-9 rounded-full" />
+              <span className="shimmer size-9 rounded-full" />
+            </span>
+          </div>
+        </div>
+      ))}
+      <span className="sr-only">Loading jobs for you</span>
+    </div>
+  )
+}
+
 const KEYS: [string, string][] = [
   ['j / ↓', 'Next job'],
   ['k / ↑', 'Previous job'],
@@ -436,12 +478,18 @@ export function MatchList({
   decide,
   grouped,
   country = '',
+  height,
+  footer,
 }: {
   matches: readonly Match[]
   busy: boolean
   decide: Decide
   grouped: boolean
   country?: string
+  /** On wider screens the rows scroll inside this height, under the fixed filters. */
+  height?: string
+  /** Shown at the end of the scrolling rows, such as "Show more". */
+  footer?: ReactNode
 }) {
   const groups: RingGroup[] = useMemo(
     () =>
@@ -541,7 +589,13 @@ export function MatchList({
         ref={listRef}
         role="region"
         aria-label="Jobs to decide on"
-        className="flex flex-col gap-5"
+        tabIndex={-1}
+        style={height ? ({ '--list-h': height } as CSSProperties) : undefined}
+        className={`flex flex-col gap-5 outline-none ${
+          height
+            ? 'md:max-h-[var(--list-h)] md:overflow-y-auto md:overscroll-contain md:pr-1'
+            : ''
+        }`}
       >
         {groups.map((group) => (
           <section
@@ -573,6 +627,7 @@ export function MatchList({
             </ul>
           </section>
         ))}
+        {footer}
       </div>
       <p className="hidden text-[12px] text-faint lg:block">
         Tip: press{' '}

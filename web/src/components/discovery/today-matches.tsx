@@ -15,6 +15,7 @@ import {
 import type { Match, MatchState } from '#/lib/discovery-api'
 import { discoveryCopy, runNote, runSummary } from '#/lib/discovery-view'
 import { AllJobs } from './all-jobs'
+import { MatchRowsLoading } from './match-list'
 import { MatchesGrid } from './matches-grid'
 import { SearchSettings } from './search-settings'
 
@@ -254,16 +255,7 @@ export function TodayMatches() {
           country={data?.country ?? ''}
         />
       )}
-      {view !== 'all' && matches.isPending && (
-        <div
-          role="status"
-          aria-label="Loading jobs for you"
-          className="flex animate-pulse flex-col gap-3 motion-reduce:animate-none"
-        >
-          <div className="h-28 rounded-2xl bg-surface-sunken" />
-          <div className="h-28 rounded-2xl bg-surface-sunken" />
-        </div>
-      )}
+      {view !== 'all' && matches.isPending && <MatchRowsLoading />}
       {view !== 'all' && matches.isError && (
         <Problem
           title="We could not load the list"

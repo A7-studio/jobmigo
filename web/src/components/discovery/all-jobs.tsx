@@ -210,8 +210,16 @@ export function AllJobs({
         <div
           role="status"
           aria-label="Loading all jobs"
-          className="h-28 animate-pulse rounded-2xl bg-surface-sunken motion-reduce:animate-none"
-        />
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+        >
+          {[0, 1, 2].map((n) => (
+            <div
+              key={n}
+              aria-hidden="true"
+              className="shimmer h-44 rounded-2xl"
+            />
+          ))}
+        </div>
       ) : null}
       {data ? (
         <>

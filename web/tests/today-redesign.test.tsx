@@ -5,6 +5,7 @@ import {
   MatchDetail,
   MatchList,
   MatchRow,
+  MatchRowsLoading,
 } from '#/components/discovery/match-list'
 import type { Match } from '#/lib/discovery-api'
 import {
@@ -250,5 +251,30 @@ describe('rows and drawer', () => {
     expect(key('Enter')).toBe('detail')
     expect(key('Escape')).toBe('close')
     expect(key('Enter', 'BUTTON')).toBeNull()
+  })
+})
+
+describe('scrolling and loading', () => {
+  it('scrolls the rows in their own box on wider screens', () => {
+    const html = renderToStaticMarkup(
+      <MatchList
+        matches={[m({})]}
+        busy={false}
+        decide={decide}
+        grouped={false}
+        height="calc(100dvh - 120px - 2rem)"
+        footer={<button type="button">Show 40 more</button>}
+      />,
+    )
+    expect(html).toContain('--list-h:calc(100dvh - 120px - 2rem)')
+    expect(html).toContain('md:overflow-y-auto')
+    expect(html).toContain('Show 40 more')
+  })
+
+  it('shows shimmering rows while the list loads', () => {
+    const html = renderToStaticMarkup(<MatchRowsLoading rows={3} />)
+    expect(html).toContain('role="status"')
+    expect(html).toContain('Loading jobs for you')
+    expect(html.match(/shimmer size-14/g)).toHaveLength(3)
   })
 })
