@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -11,12 +11,16 @@ import { NeedsAccount } from '#/components/GuestBanner'
 import { JobPeople } from '#/components/jobs/job-people'
 import { PrepareBanner } from '#/components/jobs/prepare-banner'
 import { TrackStep } from '#/components/jobs/track-step'
+import { bestTrack, readyLine } from '#/lib/fit-view'
 import { getJob, setJobKind, setJobStatus } from '#/lib/jobs-api'
 import { jobsCopy, safeHref, sourceHost } from '#/lib/jobs-view'
 import { OPPORTUNITY_KINDS, isKind, kindLabel } from '#/lib/opportunity'
 import { getPreparation, startPreparation } from '#/lib/prepare-api'
 import type { Preparation } from '#/lib/prepare-api'
 import { prepareCopy } from '#/lib/prepare-view'
+import { listTracks } from '#/lib/tracks-api'
+import { getUsage } from '#/lib/usage-api'
+import type { Usage } from '#/lib/usage-api'
 import { useGuest } from '#/lib/useMe'
 
 class LoadError extends Error {
@@ -25,6 +29,12 @@ class LoadError extends Error {
     super(code)
     this.code = code
   }
+}
+
+/** What is left of one allowance, or null when it is not known. */
+function left(usage: Usage | undefined, workflow: string): number | null {
+  const item = usage?.items.find((i) => i.workflow === workflow)
+  return item ? Math.max(item.limitWhole - item.usedWhole, 0) : null
 }
 
 const BACK =
@@ -93,7 +103,9 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
     refetchInterval: (q) => (q.state.data?.status === 'running' ? 2500 : false),
   })
   const start = useMutation({
-    mutationFn: async (options: { anyway?: boolean } = {}) => {
+    mutationFn: async (
+      options: { trackId?: string; anyway?: boolean } = {},
+    ) => {
       const result = await startPreparation(jobId, options)
       if (!result.ok) throw new LoadError(result.code)
       return result.data
@@ -102,6 +114,26 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
       client.setQueryData<Preparation | null>(['preparation', jobId], data)
       void client.invalidateQueries({ queryKey: ['preparations'] })
     },
+  })
+  const [pick, setPick] = useState<string | null>(null)
+  const tracks = useQuery({
+    queryKey: ['tracks'],
+    queryFn: async () => {
+      const result = await listTracks()
+      if (!result.ok) throw new LoadError(result.code)
+      return result.data
+    },
+    retry: false,
+  })
+  const usage = useQuery({
+    queryKey: ['usage'],
+    queryFn: async () => {
+      const result = await getUsage()
+      if (!result.ok) throw new LoadError(result.code)
+      return result.data
+    },
+    retry: false,
+    staleTime: 15_000,
   })
   const skip = useMutation({
     mutationFn: async () => {
@@ -216,7 +248,18 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
   const running =
     preparation?.status === 'running' ||
     (preparation === null && (start.isPending || prepared.isFetching))
-  const trackId = preparation?.trackId ?? null
+  // One track for the whole page: chosen here, or prepared for, or the closest by title.
+  const kindTracks = (tracks.data ?? []).filter((t) => t.kind === job.kind)
+  const trackId = bestTrack(
+    kindTracks,
+    job.title,
+    pick ?? preparation?.trackId ?? null,
+  )
+  const fitLeft = left(usage.data, 'evaluate')
+  const cvLeft = left(usage.data, 'tailor')
+  const usedUp = fitLeft === 0 || cvLeft === 0
+  const studies =
+    (usage.data?.items.find((i) => i.workflow === 'research')?.limit ?? 0) > 0
   const href = safeHref(job.sourceUrl)
   const host = sourceHost(job.sourceUrl)
   const documents =
@@ -262,35 +305,6 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
             </>
           ) : null}
         </p>
-        <details className="mt-2 text-sm text-muted">
-          <summary className="min-h-8 cursor-pointer font-semibold">
-            This is a {kindLabel(job.kind).toLowerCase()}. Not right?
-          </summary>
-          <label className="mt-2 flex flex-wrap items-center gap-2 font-bold text-ink">
-            What kind of work is it?
-            <select
-              className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm font-normal"
-              value={job.kind}
-              disabled={changeKind.isPending}
-              onChange={(event) => {
-                const next = event.target.value
-                if (isKind(next)) changeKind.mutate(next)
-              }}
-            >
-              {OPPORTUNITY_KINDS.map((option) => (
-                <option key={option} value={option}>
-                  {kindLabel(option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          {changeKind.isError ? (
-            <p role="alert" className="mt-1 text-xs font-bold text-bad-ink">
-              We could not change that. Nothing changed.
-            </p>
-          ) : null}
-        </details>
-        {guest === false ? <CouldDo jobId={jobId} kind={job.kind} /> : null}
       </header>
 
       {prepared.isError ? (
@@ -318,8 +332,21 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
           preparation={preparation}
           idle={!eligible}
           startCode={startCode}
-          onStart={() => start.mutate({})}
-          onAnyway={() => start.mutate({ anyway: true })}
+          onStart={() => start.mutate(trackId ? { trackId } : {})}
+          onAnyway={() =>
+            start.mutate(trackId ? { trackId, anyway: true } : { anyway: true })
+          }
+          track={
+            kindTracks.length > 1 && trackId ? (
+              <TrackChoice
+                tracks={kindTracks}
+                value={trackId}
+                onChange={setPick}
+              />
+            ) : null
+          }
+          allowance={readyLine({ fit: fitLeft, cv: cvLeft })}
+          upgrade={usedUp}
           onSkip={() => skip.mutate()}
           skipping={skip.isPending}
           busy={start.isPending}
@@ -337,14 +364,26 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
       {showFit ? (
         <Section n={stepOf('fit')} title="How well you fit">
           <LeftThisMonth workflow="evaluate" noun="fit checks" />
-          <FitStep jobId={jobId} kind={job.kind} trackId={trackId} />
+          <FitStep
+            key={trackId}
+            jobId={jobId}
+            kind={job.kind}
+            trackId={trackId}
+            locked
+          />
         </Section>
       ) : null}
 
       {showKit ? (
         <Section n={stepOf('kit')} title={`Your ${documents}`}>
           <LeftThisMonth workflow="tailor" noun="CVs and letters" />
-          <KitStep jobId={jobId} kind={job.kind} trackId={trackId} />
+          <KitStep
+            key={trackId}
+            jobId={jobId}
+            kind={job.kind}
+            trackId={trackId}
+            locked
+          />
         </Section>
       ) : null}
 
@@ -364,6 +403,80 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
       <Section n={stepOf('track')} title="Apply and keep track">
         <TrackStep job={job} />
       </Section>
+
+      <footer className="flex flex-col gap-2 border-t border-border pt-4">
+        <details className="text-sm text-muted">
+          <summary className="min-h-8 cursor-pointer font-semibold">
+            Wrong kind of work? It is saved as a{' '}
+            {kindLabel(job.kind).toLowerCase()}.
+          </summary>
+          <label className="mt-2 flex flex-wrap items-center gap-2 font-bold text-ink">
+            What kind of work is it?
+            <select
+              className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm font-normal"
+              value={job.kind}
+              disabled={changeKind.isPending}
+              onChange={(event) => {
+                const next = event.target.value
+                if (isKind(next)) changeKind.mutate(next)
+              }}
+            >
+              {OPPORTUNITY_KINDS.map((option) => (
+                <option key={option} value={option}>
+                  {kindLabel(option)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {changeKind.isError ? (
+            <p role="alert" className="mt-1 text-xs font-bold text-bad-ink">
+              We could not change that. Nothing changed.
+            </p>
+          ) : null}
+        </details>
+        {guest === false && studies ? (
+          <details className="text-sm text-muted">
+            <summary className="min-h-8 cursor-pointer font-semibold">
+              Use this job in your job study
+            </summary>
+            <p className="mt-1 mb-2">
+              Mark the tracks this job suits. The job study reads the jobs you
+              mark to show what they keep asking for.
+            </p>
+            <CouldDo jobId={jobId} kind={job.kind} />
+          </details>
+        ) : null}
+      </footer>
     </div>
+  )
+}
+
+/** "For your Full-stack track", with a way to use another one for this job. */
+function TrackChoice({
+  tracks,
+  value,
+  onChange,
+}: {
+  tracks: readonly { id: string; name: string }[]
+  value: string
+  onChange: (id: string) => void
+}) {
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-sm text-ink">
+      For your
+      <select
+        aria-label="Track used for this job"
+        className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm font-bold"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {tracks.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      track
+    </label>
   )
 }

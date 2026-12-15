@@ -7,10 +7,12 @@ import {
 } from '#/components/ui/icon-button'
 import type { Match } from '#/lib/discovery-api'
 import {
+  cardReasons,
   factLabels,
   fitBand,
   fitWords,
   postedNote,
+  reachLabel,
   sourceLabel,
   strength,
 } from '#/lib/discovery-view'
@@ -46,12 +48,14 @@ export function MatchCard({
   const href = safeHref(match.url)
   const posted = postedNote(match.postedAt)
   const kept = match.state === 'kept'
+  // The place is said once: by the ring label when it is clear, else in its own words.
   const meta = [
-    match.location,
-    sourceLabel(match.source),
+    reachLabel(match.reach, country) === null ? match.location : null,
     posted,
     match.salary,
   ].filter((v): v is string => Boolean(v))
+  const facts = factLabels(match, country)
+  const reasons = cardReasons(match)
 
   return (
     <li className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
@@ -64,20 +68,22 @@ export function MatchCard({
         </div>
         {match.state !== 'filtered' && (
           <span
-            title="How closely this job matches your roles and what you want"
+            title={`How closely this job matches your roles and what you want: ${strength(match.score)} of 100`}
             className={`rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap ${FIT_TONE[fitBand(match.score)]}`}
           >
-            {fitWords(match.score)} · {strength(match.score)}%
+            {fitWords(match.score)}
           </span>
         )}
       </div>
-      <p className="text-[13px] text-faint">{meta.join(' · ')}</p>
-      {factLabels(match, country).length > 0 && (
+      {meta.length > 0 && (
+        <p className="text-[13px] text-faint">{meta.join(' · ')}</p>
+      )}
+      {facts.length > 0 && (
         <ul
           aria-label="Read from the posting"
           className="flex flex-wrap gap-1.5"
         >
-          {factLabels(match, country).map((fact) => (
+          {facts.map((fact) => (
             <li
               key={fact}
               className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-xs font-semibold text-muted"
@@ -92,16 +98,13 @@ export function MatchCard({
           Filtered out: {match.filterReason}
         </p>
       )}
-      {match.reasons.length > 0 && (
+      {reasons.length > 0 && (
         <ul className="flex flex-col gap-1 text-[13px] text-muted">
-          {match.reasons.slice(0, 2).map((reason) => (
+          {reasons.map((reason) => (
             <li key={reason}>• {reason}</li>
           ))}
         </ul>
       )}
-      <p className="line-clamp-3 text-[13px] leading-relaxed text-muted">
-        {match.snippet}
-      </p>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {kept ? (
           match.jobId !== null && (

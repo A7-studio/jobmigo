@@ -22,10 +22,14 @@ _ONSITE = re.compile(r"\bon[\s-]?site\b|\bin[\s-]?office\b|\bin[\s-]person\b", r
 _REMOTE = re.compile(
     r"\bremote(?:ly)?\b|\bwork(?:ing)? from home\b|\bwfh\b|\bfully distributed\b", re.I
 )
-_ENTRY = re.compile(
-    r"\b(?:intern(?:ship)?|trainee|graduate|entry[\s-]level|junior|jr|associate)\b",
-    re.I,
+# Words in a title that say the job is for people starting out. Shared with the fit
+# rules, so the level filter and the score agree.
+ENTRY_WORDS = (
+    r"intern(?:ship)?|trainee|graduate|new[\s-]grad(?:uate)?|recent[\s-]grad(?:uate)?"
+    r"|entry[\s-]level|early[\s-]career|junior|jr"
 )
+ENTRY_LEVEL = re.compile(rf"\b(?:{ENTRY_WORDS})\b", re.I)
+_ENTRY = re.compile(rf"\b(?:{ENTRY_WORDS}|associate)\b", re.I)
 _MID = re.compile(r"\b(?:mid[\s-]?level|intermediate|mid)\b", re.I)
 _SENIOR = re.compile(r"\b(?:senior|sr|staff|principal|expert)\b", re.I)
 _LEAD = re.compile(

@@ -80,7 +80,7 @@ def test_an_entry_level_title_is_marked_and_scores_lower() -> None:
     senior = score_for(posting("Flutter Engineer"), LONG, query(), [])
     junior = score_for(posting("Junior Flutter Engineer"), LONG, query(), [])
     assert senior and junior and junior.score < senior.score
-    assert any("entry-level" in r for r in junior.reasons)
+    assert "Entry-level role" in junior.reasons
 
 
 def test_a_gate_keeps_the_job_but_says_why() -> None:
@@ -1027,7 +1027,9 @@ def test_a_nearby_job_scores_higher_and_says_why() -> None:
     region = score_for(posting(location="Kampala, Uganda"), LONG, mine, [])
     far = score_for(posting(location="Remote"), LONG, mine, [])
     assert here and country and region and far
-    assert here.score > country.score > region.score > far.score
+    assert here.score > country.score > far.score
+    assert here.parts["place"] > country.parts["place"] > far.parts["place"]
+    assert region.removed  # another country is out of reach, whatever it scores
     assert here.reasons[0] == "In Nairobi, where you are"
     assert country.reasons[0] == "In Kenya, where you are"
     assert region.reasons[0].startswith("In East Africa")
@@ -1045,7 +1047,9 @@ def test_no_place_or_an_unknown_place_gives_no_boost() -> None:
         posting(location="Berlin"), LONG, query(locations=["Kenya"]), []
     )
     assert nowhere and elsewhere
-    assert nowhere.score == elsewhere.score
+    # Neither gets place points for being near; the unknown place is also out of reach.
+    assert nowhere.parts["place"] == 4
+    assert elsewhere.parts["place"] == 0 and elsewhere.removed
 
 
 def test_places_know_cities_and_countries() -> None:
@@ -1529,8 +1533,10 @@ async def seed_rings(app: FastAPI, db_url: str) -> None:
             await connection.execute(
                 "insert into engine.discovery_match (user_id, track_id, run_id, "
                 "source, dedupe_key, company, title, url, description, posted_at, "
-                "score, reach) values ($1, $2, $3, 'remotive', $4, $4, 'Flutter', "
-                "'https://example.com/' || $5::text, 'text', $6, $7, $8)",
+                "score, reach, parts) values ($1, $2, $3, 'remotive', $4, $4, "
+                "'Flutter', 'https://example.com/' || $5::text, 'text', $6, $7, $8, "
+                # Scored with parts already, so listing does not score them again.
+                "'{\"role\": 1}')",
                 USER_A,
                 track["id"],
                 run_row["id"],

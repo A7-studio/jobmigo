@@ -1,9 +1,21 @@
+import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Migo } from '#/components/Migo'
 import { BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import type { Preparation } from '#/lib/prepare-api'
 import { loaderSteps, prepareCopy, verdictAdvice } from '#/lib/prepare-view'
+
+/** Where to come back to after paying for a pass, kept for this browser tab only. */
+export const AFTER_PAY_KEY = 'jobmigo:after-pay'
+
+function rememberJob() {
+  try {
+    sessionStorage.setItem(AFTER_PAY_KEY, window.location.pathname)
+  } catch {
+    // Private windows can refuse storage: paying still works, only the way back is lost.
+  }
+}
 
 const CARD =
   'flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5'
@@ -77,6 +89,9 @@ export function PrepareBanner({
   onSkip,
   skipping,
   busy,
+  track = null,
+  allowance = null,
+  upgrade = false,
 }: {
   preparation: Preparation | null
   /** Nothing has been started and nothing will start by itself: offer it. */
@@ -88,6 +103,12 @@ export function PrepareBanner({
   skipping: boolean
   /** A start is on its way: the buttons wait. */
   busy: boolean
+  /** Which track the page uses, with a way to change it. */
+  track?: ReactNode
+  /** What starting uses from the allowance, and what is left. */
+  allowance?: string | null
+  /** The allowance is used up: the button leads to the passes instead. */
+  upgrade?: boolean
 }) {
   if (startCode !== null && preparation === null) {
     const copy = prepareCopy(startCode)
@@ -115,20 +136,40 @@ export function PrepareBanner({
     return (
       <div className={CARD}>
         <h2 className="font-display text-lg font-bold text-ink">
-          Want this one ready for you?
+          Your CV and cover letter for this job
         </h2>
         <p className="text-sm text-muted">
-          We will check how well you fit and, if it is a fit, write your CV and
-          cover letter.
+          We check how well you fit first. If it is a fit, we write both from
+          the facts you confirmed.
         </p>
-        <button
-          type="button"
-          className={BTN_PRIMARY + ' self-start'}
-          disabled={busy}
-          onClick={onStart}
-        >
-          Get this ready for me
-        </button>
+        {track}
+        {upgrade ? (
+          <Link
+            to="/billing"
+            onClick={rememberJob}
+            className={BTN_PRIMARY + ' self-start'}
+          >
+            Upgrade to write this CV
+          </Link>
+        ) : (
+          <button
+            type="button"
+            className={BTN_PRIMARY + ' self-start'}
+            disabled={busy}
+            onClick={onStart}
+          >
+            Get my CV and letter ready
+          </button>
+        )}
+        {allowance && (
+          <p
+            className={`text-xs ${upgrade ? 'font-bold text-bad-ink' : 'text-muted'}`}
+          >
+            {upgrade
+              ? 'You have used your CVs or fit checks. A pass gives more, and you come back here after paying.'
+              : allowance}
+          </p>
+        )}
       </div>
     )
   }

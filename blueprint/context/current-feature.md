@@ -1,83 +1,107 @@
-# Feature: Location-first search (rings)
+# Feature: Honest scores and a job page that leads to the CV
 
-**From build-plan:** none (follow-up to Kenya-first search, 2026-12-14)
+**From build-plan:** none (from the UI/UX review, 2026-12-16)
 **Build attempt:** 1
-**Branch:** `feature/location-first-search` (cut from `origin/staging` at `d6fed32`; release via staging, then a pull request to `main`)
-**Status:** APPROVED (2026-12-15, via the parent session). Building.
+**Branch:** `feature/honest-scores` (cut from `feature/today-redesign` at `963edde`, which it builds on; release via staging after that branch, then a pull request to `main`)
+**Status:** BUILT (2026-12-16). Verify passed; committed. Changes from the plan are listed under "As built".
 
 ## Goal
 
-A person in Kenya opens Today and sees, in this order: jobs in Kenya, then remote jobs open to Kenya, never remote jobs restricted to another region, and no on-site jobs abroad unless they turned on "Open to relocating". Each card says which of the three it is.
+A person can trust the list on Today: a "Strong match" is rare and real, and the jobs they cannot take are gone. When they open a job, the first thing they see is the one button that gets their CV and letter ready, which is where a pass pays for itself.
 
-## What we found (why results are mostly American)
+## What we found (local data and code, 2026-12-16)
 
-1. **Found boards ignore place.** `sources.find_boards` searches `site:<ATS hosts> "<role>" remote` with no location. The answer is shared by everyone and stored by role words only (`found_board(board, words)`, `board_search(words, kind)`), so a Nairobi account reads boards that Google ranked for the whole world, which are mostly US companies.
-2. **Free remote feeds are worldwide** (Remotive, Remote OK, Jobicy, Himalayas). Only the filter `outside_reach` removes region-restricted ones, and only when the feed states a region.
-3. **Abroad on-site is not hidden.** Reach 2/3 (elsewhere in Africa, unclear) jobs are shown, and there is no relocation setting.
-4. **Google Jobs already uses the track location** (Kenya by default). It is the only ring-A source today, one search per track.
-5. His local checkout was stale (main at `b2b70cb`), which explains the old order he sees locally. Not a code change.
-
-## Source terms (unchanged from the Kenya-first spec)
-
-Read only: Lever, Greenhouse and Ashby public feeds, MyJobMag RSS, Career Point Kenya RSS, Google Jobs and Google site searches through SerpApi (licensed). Fuzu, BrighterMonday, LinkedIn and OpenedCareer stay as "Search on" links. Nothing new is read directly.
-
-## Rings
-
-| Ring | Meaning | `reach` (exists) | Shown by default |
-|---|---|---|---|
-| A. In your place | In the person's town or country | 0 | Yes, first |
-| B. Remote, open to you | Remote and worldwide, Africa, EMEA, East Africa, or names the country | 1 | Yes, second |
-| Unclear place | No place stated | 3 | Yes, after ring B |
-| C. Abroad | On-site or place-locked elsewhere in Africa or the world | 2 | **No**, unless "Open to relocating" is on |
-| Filtered | Remote but limited to other regions (US-only, EU-only) | 4 (state `filtered`) | No; shown in Filtered with the reason |
-
-`reach` and `outside_reach` already exist; this feature changes who sees what and where searches look.
+1. **The page contradicts the landing page.** The landing page says "A clear verdict, never a made-up percentage". Today shows a ring with `100` and "100 percent" on most rows.
+2. **Scores pile up at the top.** `matching.score_for` adds 55 for the title, 5 per skill up to 30, 20 if a skill is in the title, 30 for the person's own words and 12 for being near, then caps at 100. A title match with "React, Next.js, Node" in the title already reaches 105. Of the 148 jobs left to decide, **101 (68%) say "Strong match" and 18 say 100**, including on-site jobs in San Ramon, CA and Menlo Park, CA.
+3. **Old matches are never scored again.** A search skips a job it already holds (`service.py`, by `dedupe_key`), so jobs found before the place rules (`outside_reach`, `tied_abroad`) and the entry-level cap keep their old score and place. 146 of the 148 show "Place not stated". Run through today's rules, **94 of the 148 (64%) would be set aside** as only open to people in the USA, Latin America, Europe and so on.
+4. **Some places still slip through today's rules:** "Remote, USA", "Remote - United States", "Remote, Florida", "Remote - Europe or Remote America", "US Only" when it comes as a location. US state codes ("San Ramon, CA", "Laurel, MD") are not read as the USA.
+5. **The job page buries the paid step.** On a phone, the first screen is the title and 8 checkboxes ("I could do this job (React Native)", one per track, from `CouldDo`). "Get this ready for me" comes after them. Then the fit check and the CV each ask for the track again with their own picker.
 
 ## In scope
 
-1. **Site searches by ring** (`sources.find_boards`): take a ring and the person's place words.
-   - A: `site:jobs.lever.co OR site:boards.greenhouse.io OR site:job-boards.greenhouse.io OR site:jobs.ashbyhq.com "<role>" ("<city>" OR "<country>")`, e.g. `("Nairobi" OR "Kenya")`.
-   - B: same hosts, `"<role>" remote ("<country>" OR "Africa" OR "EMEA" OR "worldwide" OR "anywhere")`.
-   - Role and place words are cleaned the same way (no quotes or operators). Hosts are still checked exactly.
-2. **Boards stored with the country they were found for.** Migration `0040`: `found_board` and `board_search` gain `country text not null default ''`, and `board_search` a `ring`. Primary keys become `(board, words, country)` and `(words, kind, country, ring)`. Still no user id. A user reads only boards found for their own country; old rows with `''` are not read and expire after the usual 30 days.
-3. **Search order and budget** (`found._claim`): due searches are taken ring A first, then B; one search is shared by everyone with the same country, role words, host kind and ring. The key stays at 200 a month for Google Jobs and site searches together (`KEY_PER_MONTH`), and the 2-a-day and 60-a-month site-search caps stay.
-4. **Hide abroad by default.** New `discovery_setting.open_to_relocating boolean not null default false`, saved through the existing settings route and page ("Open to relocating: also show jobs abroad"). Ring C (reach 2) matches are stored as now, but `list_matches` and Today leave them out unless the setting is on. The All jobs view can still show them under "Other countries", so nothing is lost.
-5. **Ranking:** ring (reach), then fit score, then newest, on Today and the jobs list (`list_matches`, `browse` sort "For you"). Note: today's order is reach, newest, score; this changes it as asked. "Best fit" and "Newest" sorts stay.
-6. **Card labels** say "In Kenya", "Remote, open to Kenya" or "Abroad", using the person's country name, not "Near you".
-7. **Region-restricted remote jobs** are filtered with the reason shown (existing `outside_reach`); a test pins that "Remote, US only" never reaches Today for a Kenyan account.
-8. **Budget on admin:** a small card on the admin AI page, next to AI costs: searches used and left this month for the whole key (from `source_call`, user `EVERYONE`), split Google Jobs and site searches.
+### 1. Score that means something (engine)
+
+Replace the add-and-cap sum with parts that each have a ceiling, so 100 needs everything to line up:
+
+| Part | Up to | How |
+|---|---|---|
+| Role | 40 | how close the title is to a target role (`_role_fit` × 40) |
+| Skills | 25 | 5 per track skill in the title or text, up to 5 skills; a skill in the title counts double, still within 25 |
+| Place | 20 | in their country 20, remote and open to them 16, elsewhere in Africa 10, not stated 6 |
+| Level | 10 | the title's level matches the track (senior for a senior track) 10, no level stated 6, one step off 3 |
+| Fresh | 5 | posted in the last 7 days 5, 8-21 days 3, older or unknown 0 |
+
+- The person's own words in the title still count, as role evidence (they can lift Role to its ceiling, never past it).
+- Below 30 is still not a match. The entry-level cap at 49 and the "limited to a region" minus 15 stay.
+- Bands stay at 70 and 50 so the filters and tests keep their meaning. Expected spread for the current data: about 15-25% Strong, not 68%.
+- The reasons list keeps its words; each part that scores adds its reason as today.
+
+### 2. Places (engine)
+
+- "Remote" followed by one country, state or region that is not the person's ("Remote, USA", "Remote - United States", "Remote, Florida", "Remote - Europe or Remote America") is outside their reach, unless the text also says the person's country, Africa, EMEA or worldwide.
+- US state codes and names after a town ("San Ramon, CA", "Laurel, MD", "Roanoke, TX") read as the USA. Same for Canadian provinces.
+- "US Only", "USA only", "EU only" in the location are outside reach.
+
+### 3. Score the old matches again (engine)
+
+- After each search run, and once by a migration-free command, re-score every match still in **To decide** with today's rules, from the stored title, location and description. Update score, reasons, reach and, when a rule now removes it, move it to **Filtered out** with the reason. Kept, skipped and filtered matches are left alone.
+- Admin can run it for everyone from the staff tools (`POST /internal/discovery/rescore`); the daily search runs it for each person after their search.
+
+### 4. What the list shows (web)
+
+Decision 1 below picks one of:
+
+- **A. Words first (recommended):** the ring shows the band word in the middle ("Strong", "Good", "Possible") with the ring filled to the score, and the number only in the tooltip and the drawer ("82 of 100"). The landing page line stays true.
+- **B. Keep the number**, and change the landing page line to "a score you can check, with the reasons beside it".
+
+### 5. Job page leads with the CV (web)
+
+- **Top of the page:** title, company, place, then one block: the fit band from Today when the job came from there, and the primary button "Get my CV and letter ready" (today's `PrepareBanner` start, which checks fit first). The allowance line under it: "Uses 1 fit check and 1 CV. You have 12 and 5 left."
+- **One track for the page.** The best track is chosen for the job (the match's track when it came from Today, else the one with the most title words in common). It shows as "For your **Full-stack** track · change", and the fit check and the CV both use it. The two separate track pickers go.
+- **The 8 checkboxes move** into a closed "Use this job in your job study" section at the bottom of the page, shown only to people with a Pro pass (it feeds the Pro job study). "This is a job. Not right?" moves into the same footer as "Wrong kind of work?".
+- On a phone, the title, the band and the primary button fit on the first screen at 375 × 812.
+- When the free CV is used up, the primary button reads "Upgrade to write this CV" and goes to billing with this job remembered, so payment brings them back here.
+
+## As built (differences from the plan)
+
+- **Place points:** the same town 20, the same country 17, remote and open to you 15, elsewhere in Africa 10, not stated 4, out of reach 0. A town beats the country, as before.
+- **Level points:** the same level 10, no level stated 5, one step off 3, any other 0; 7 when the track's roles name no level (0 for entry level).
+- **Scores need a column:** migration `0041` adds `discovery_match.parts` (JSON). The plan said no migration; the drawer needs the parts stored.
+- **Re-scoring without a staff button:** each person's jobs to decide are scored again after every search, and once on their own the first time Today lists jobs stored without parts. So every account is cleared on its first visit after the release, and no internal endpoint was added.
+- **US states:** already set aside by the existing "only open to people in" rule, so no state table was added. The fix was that "Remote, USA" no longer counted as open just for saying "remote".
+- **Fit band on the job page** (for jobs that came from Today) is not built; the job page shows the CV block and the track.
+- **Local result:** 148 jobs to decide became 51 (300 now under Filtered out, with reasons), none at 100. 34 of the 51 are Strong, and 32 of those are in Kenya or remote and open to Kenya; the plan's guess of 15-25% Strong was for the list before the out-of-reach jobs left.
 
 ## Out of scope
 
-Reading Fuzu, BrighterMonday, OpenedCareer or LinkedIn. New paid sources. Changing fit scoring. Adding the Kenyan sources to existing accounts' saved lists (separate). Digest wording. Pushing to `main`.
+AI fit check wording and logic. Pricing and billing copy (its own task). The Today daily cap. New sources. Showing the score parts as a chart.
 
 ## Build steps
 
-- [ ] 1. **Query building.** Ring-aware `find_boards` queries and place-word cleaning. *Done when* offline tests show the exact A and B query text for Nairobi/Kenya, an empty place (Kenya on Nairobi time), and hostile words (quotes, `OR`, `site:`) cleaned.
-- [ ] 2. **Storage.** Migration `0040` (country, ring, `open_to_relocating`), models, `found.find`/`_claim`/`read` by country and ring. *Done when* tests show two countries do not share boards, ring A is claimed before B, the daily/monthly/key caps hold, and old `''` rows are not read.
-- [ ] 3. **Hiding and ranking.** Relocating setting through the settings model, route and page; `list_matches`/`browse` leave out reach 2 unless on; order reach, score, newest. *Done when* tests cover each ring in order, ring C hidden then shown with the setting, and a US-only remote job filtered.
-- [ ] 4. **Web.** Card labels with the country name, the settings switch, Today order. *Done when* Vitest covers labels and ordering.
-- [ ] 5. **Budget on admin.** *Done when* used and left this month are shown and tested.
-- [ ] 6. **Verify.** Run the Verify command from `AGENTS.md` in full. Then ask before committing.
+- [x] 1. **Places.** Remote-plus-country, state codes and "only" locations. *Done when* tests cover each example from finding 4 as outside reach, and "Remote, Kenya or US", "EMEA, USA" and "Worldwide" stay in.
+- [x] 2. **Score parts.** New `score_for` sum with ceilings. *Done when* tests show the San Ramon example under 70, a Nairobi senior full-stack job with 5 skills, posted this week, at 90 or more, a title-only match with no skills under 50, and the entry cap still holds.
+- [x] 3. **Re-score.** `rescore_open(user_id)` after each run and an internal endpoint for all. *Done when* a test shows a stored "USA" match moved to Filtered out with its reason, a kept match untouched, and scores updated; and locally the 148 drop to about 54.
+- [x] 4. **List display** (A or B). *Done when* Vitest covers the ring's words and the tooltip number, and the landing page copy matches what the list shows.
+- [x] 5. **Job page.** Primary block, one track, job study moved, upgrade path. *Done when* Vitest covers the block for a fresh job, a used-up allowance and a guest, and the browser shows the button on the first screen at 375 px and 1440 px.
+- [x] 6. **Verify.** The Verify command from `AGENTS.md` in full, a look at Today and a job locally in light and dark, then ask before committing.
 
 ## Data / contracts
 
-- `found_board(board, words, country)`, `board_search(words, kind, country, ring)`; `discovery_setting.open_to_relocating` default false.
-- Settings PUT/GET gain `openToRelocating` (boolean). `MatchOut.reach` unchanged.
-- `GET /discovery/matches`: ring C excluded unless the setting is on; order reach, score, newest.
-- `GET /discovery/browse`: unchanged shape; the "elsewhere" filter still lists ring C.
+- No migration. `MatchOut` keeps `score`; it may gain `parts: {role, skills, place, level, fresh}` for the drawer if decision 2 is yes.
+- `POST /internal/discovery/rescore` (staff only, behind the internal key) returns counts: rescored, moved to filtered.
+- The job page reads the match's track through the existing `preparation.trackId`, else picks one in the web app; no new engine call.
 
 ## Testing
 
-Engine: pytest offline with fixture answers; web: Vitest; then the full Verify. Not covered by automated tests, so reported as not verified until run: a real search on staging with the SerpApi key (it spends from the 200 a month). Migration tests run against a migrated database, which caught the last constraint miss: every new column or allowed value gets a saved-through-the-API test.
+Engine: pytest offline with made-up postings shaped like the examples above. Web: Vitest static render. Browser check at 375 px and 1440 px, light and dark. Use made-up data in tests and screenshots.
 
 ## Notes for the AI
 
-Never read the sites marked "Not read". Do not stage `deploy/.env.production.example` or `docs/title-focus-improvements.md`. No AI attribution trailers in commits (the user's rule for this task). Never push to `main`; push only the feature branch, and give the compare link for the pull request into `staging` (gh cannot create pull requests). Ask before committing.
+Do not stage `deploy/.env.production.example` or `docs/title-focus-improvements.md`. No AI attribution trailers in commits (the user's rule). Never push to `main`. Ask before committing.
 
-## Decisions (answered 2026-12-15)
+## Decisions (2026-12-16)
 
-1. Order inside a ring: fit, then newest.
-2. Budget display: a card on the admin AI page, used and left this month, split Google Jobs and site searches.
-3. Unclear places (reach 3): visible, after ring B. Only reach 2 is hidden unless Open to relocating is on.
-4. Old found boards with no country: no special case; they expire after 30 days.
+1. List display: **words first**, with the number only in the tooltip and the drawer.
+2. The drawer **shows the score parts** (`MatchOut.parts`).
+3. Job study checkboxes: **Pro only**, in a closed section at the bottom.
+4. Re-scoring **moves** jobs that today's rules remove to Filtered out, with the reason.
