@@ -193,6 +193,81 @@ export function pickTrack(
   return tracks[0]?.id ?? null
 }
 
+const WORD = /[a-z0-9+#.]+/g
+// Words that say little about the kind of work, the same as the search's weak words.
+const WEAK = new Set([
+  'senior',
+  'sr',
+  'lead',
+  'staff',
+  'principal',
+  'junior',
+  'jr',
+  'mid',
+  'the',
+  'a',
+  'an',
+  'of',
+  'and',
+  'for',
+  'in',
+  'at',
+  'engineer',
+  'developer',
+  'software',
+  'remote',
+  'specialist',
+  'manager',
+])
+const strongWords = (text: string): string[] =>
+  (text.toLowerCase().match(WORD) ?? [])
+    .map((w) => w.replace(/\.+$/, ''))
+    .filter((w) => w && !WEAK.has(w))
+
+/**
+ * The one track a job's page uses for the fit check and the CV: the one already chosen
+ * or prepared, else the one whose name (counted double) and target roles share the most
+ * words with the job's title, else the first.
+ */
+export function bestTrack(
+  tracks: readonly {
+    id: string
+    name: string
+    preferences?: { targetRoles: string[] }
+  }[],
+  title: string,
+  chosen: string | null,
+): string | null {
+  if (chosen && tracks.some((t) => t.id === chosen)) return chosen
+  const words = new Set(strongWords(title))
+  let best: string | null = tracks[0]?.id ?? null
+  let most = 0
+  for (const t of tracks) {
+    // A word in the track's own name counts double: it is what the person called it.
+    const named = new Set(strongWords(t.name))
+    const roles = new Set(
+      strongWords((t.preferences?.targetRoles ?? []).join(' ')),
+    )
+    const shared =
+      2 * [...named].filter((w) => words.has(w)).length +
+      [...roles].filter((w) => words.has(w) && !named.has(w)).length
+    if (shared > most) {
+      most = shared
+      best = t.id
+    }
+  }
+  return best
+}
+
+/** "Uses 1 fit check and 1 CV. You have 12 and 5 left." from the allowance. */
+export function readyLine(left: {
+  fit: number | null
+  cv: number | null
+}): string | null {
+  if (left.fit === null || left.cv === null) return null
+  return `Uses 1 fit check and 1 CV. You have ${left.fit} and ${left.cv} left.`
+}
+
 type Copy = {
   title: string
   body: string

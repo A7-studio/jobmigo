@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { confirmPayment } from '#/lib/billing-api'
 import type { PaymentStatus } from '#/lib/billing-api'
+import { AFTER_PAY_KEY } from '#/components/jobs/prepare-banner'
 
 export const Route = createFileRoute('/_app/billing/return')({
   head: () => ({ meta: [{ title: 'Your payment | Jobmigo' }] }),
@@ -54,6 +55,16 @@ function PaymentReturn() {
   const client = useQueryClient()
   const [view, setView] = useState<View>('checking')
   const [round, setRound] = useState(0)
+  // The job they were on when they chose to pay, so they can carry on with it.
+  const [job, setJob] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      const path = sessionStorage.getItem(AFTER_PAY_KEY)
+      if (path && /^\/jobs\/[\w-]+$/.test(path)) setJob(path)
+    } catch {
+      // No storage in this window: the usual links still show.
+    }
+  }, [])
 
   useEffect(() => {
     if (!reference) {
@@ -99,7 +110,15 @@ function PaymentReturn() {
       </h1>
       <p className="text-sm text-body">{words.body}</p>
       <div className="flex flex-wrap gap-2">
-        <Link to="/today" className={BTN_PRIMARY}>
+        {job && view === 'granted' ? (
+          <a href={job} className={BTN_PRIMARY}>
+            Back to your job
+          </a>
+        ) : null}
+        <Link
+          to="/today"
+          className={job && view === 'granted' ? BTN : BTN_PRIMARY}
+        >
           Back to Today
         </Link>
         <Link to="/billing" className={BTN}>

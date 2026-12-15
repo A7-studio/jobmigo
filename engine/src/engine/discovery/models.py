@@ -186,6 +186,8 @@ class MatchOut(BaseModel):
     found_at: datetime = Field(serialization_alias="foundAt")
     snippet: str
     facts: dict[str, str | None]
+    # What the score is made of; empty for a job scored before it had parts.
+    parts: dict[str, int] = Field(default_factory=dict)
 
 
 def match_out(row: DiscoveryMatch) -> MatchOut:
@@ -208,6 +210,7 @@ def match_out(row: DiscoveryMatch) -> MatchOut:
         found_at=row.found_at,
         snippet=row.description[:320],
         facts=facts(row.title, row.location, row.description),
+        parts=row.parts or {},
     )
 
 

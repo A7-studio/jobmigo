@@ -7,6 +7,7 @@ import type {
   Level,
   Match,
   Place,
+  ScorePart,
   SourceName,
   WorkMode,
 } from './discovery-api'
@@ -73,6 +74,36 @@ export const sourceLabel = (source: string): string =>
   SOURCE_LABELS[source] ?? 'A job board'
 
 /** How well a match fits, in words, so a bare number is never the whole story. */
+/** The one word a score ring shows: the band, never a percentage. */
+export function fitWord(score: number): string {
+  return fitWords(score).replace(' match', '')
+}
+
+/** The parts of a score, in order, with each one's ceiling and plain name. */
+export const SCORE_PARTS: readonly {
+  key: ScorePart
+  label: string
+  max: number
+}[] = [
+  { key: 'role', label: 'Role', max: 40 },
+  { key: 'skills', label: 'Your skills', max: 25 },
+  { key: 'place', label: 'Where it is', max: 20 },
+  { key: 'level', label: 'Level', max: 10 },
+  { key: 'fresh', label: 'Posted recently', max: 5 },
+]
+
+/** The parts to show for a match, or none when it was scored before parts existed. */
+export function scoreParts(
+  m: Pick<Match, 'parts'>,
+): { key: ScorePart; label: string; max: number; value: number }[] {
+  const parts = m.parts ?? {}
+  if (Object.keys(parts).length === 0) return []
+  return SCORE_PARTS.map((p) => ({
+    ...p,
+    value: Math.max(0, Math.min(parts[p.key] ?? 0, p.max)),
+  }))
+}
+
 export function fitWords(score: number): string {
   if (score >= 70) return 'Strong match'
   if (score >= 50) return 'Good match'

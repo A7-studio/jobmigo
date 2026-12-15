@@ -99,6 +99,12 @@ OPEN_PLACES = re.compile(
     r"east africa|sub-saharan|any location|all countries|remote)\b",
     re.I,
 )
+# Wording that says a remote job is open well beyond one country.
+_WIDE = re.compile(
+    r"\b(?:worldwide|anywhere|global|globally|international|africa|african|emea|"
+    r"east africa|sub-saharan|any location|all countries)\b",
+    re.I,
+)
 _PLACE_WORDS = re.compile(r"[^\W\d_]{2,}", re.UNICODE)
 # Words that are not places: a posting location of only these names no place at all.
 _NOT_PLACES = {
@@ -131,10 +137,11 @@ def outside_reach(location: str | None, mine: Sequence[str]) -> str | None:
     The location a feed gives is a statement of who may apply. If it lists places and
     none is where the person is (or Africa, or "anywhere"), the person cannot take the
     job, so it is set aside with the reason, not shown as a match. No location, an open
-    one, or no place of the person's own gives no opinion.
+    one, or no place of the person's own gives no opinion. "Remote" alone is open, but
+    "Remote, USA" or "Remote - Europe" still names who may apply.
     """
     where = (location or "").strip()
-    if not where or OPEN_PLACES.search(where):
+    if not where or _WIDE.search(where):
         return None
     wanted = {
         w.casefold()
@@ -153,12 +160,6 @@ def outside_reach(location: str | None, mine: Sequence[str]) -> str | None:
     return f"Only open to people in {short}"
 
 
-# Wording that says a remote job is open well beyond one country.
-_WIDE = re.compile(
-    r"\b(?:worldwide|anywhere|global|globally|international|africa|african|emea|"
-    r"east africa|sub-saharan|any location|all countries)\b",
-    re.I,
-)
 # Reach ranks, nearest first. 4 is set by the caller when the posting leaves the
 # person out.
 REACH_HERE, REACH_OPEN, REACH_AFRICA, REACH_UNCLEAR, REACH_OUT = 0, 1, 2, 3, 4

@@ -666,6 +666,10 @@ class DiscoveryMatch(Base):
     reasons: Mapped[list[str]] = mapped_column(
         ARRAY(Text), server_default=text("'{}'::text[]")
     )
+    # What the score is made of: role, skills, place, level, fresh, each capped.
+    parts: Mapped[dict[str, int]] = mapped_column(
+        JSONB, server_default=text("'{}'::jsonb"), default=dict
+    )
     filter_reason: Mapped[str | None] = mapped_column(Text)
     found_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

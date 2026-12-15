@@ -1,80 +1,107 @@
-# Feature: Today page redesign (trust fixes, cleaner cards, list and detail)
+# Feature: Honest scores and a job page that leads to the CV
 
-**From build-plan:** none (follow-up to location-first search, 2026-12-16)
+**From build-plan:** none (from the UI/UX review, 2026-12-16)
 **Build attempt:** 1
-**Branch:** `feature/today-redesign` (cut from `origin/staging` at `6403ef3`; release via staging, then a pull request to `main`)
-**Status:** BUILT (2026-12-16): cap at 49, 2 per company; layout changed on 2026-12-16 to full-width rows with a drawer (like Jobright). Verify passed; waiting to commit.
+**Branch:** `feature/honest-scores` (cut from `feature/today-redesign` at `963edde`, which it builds on; release via staging after that branch, then a pull request to `main`)
+**Status:** BUILT (2026-12-16). Verify passed; committed. Changes from the plan are listed under "As built".
 
 ## Goal
 
-Today shows more jobs per screen, each one honest about where it is and how well it fits, and lets a person decide quickly. Benchmark: Jobright's dashboard (a compact list, one job open beside it).
+A person can trust the list on Today: a "Strong match" is rare and real, and the jobs they cannot take are gone. When they open a job, the first thing they see is the one button that gets their CV and letter ready, which is where a pass pays for itself.
 
-## What we found (from the live page, 2026-12-16)
+## What we found (local data and code, 2026-12-16)
 
-1. **Wrong place.** Google Jobs labels many remote jobs with the place we searched for. Reddit's "Senior Frontend Engineer" came back with location `Kenya`, and its text says "Headquarters: Remote - United States". `places.reach` then gives ring A and `nearness` adds "In Kenya, where you are" and +12 points.
-2. **Seniority ignored.** `matching._JUNIOR` misses "new grad", "entry-level", "entry level" and "early career". "Full-Stack Software Engineer (New Grad)" scored 100% and "Remote Entry-Level Full-Stack Engineer" 85% for a senior engineer. Even when the pattern hits, the -25 is undone by the +20 title-skill bonus and the place points. `facts._ENTRY` already knows "entry-level"; the two lists disagree.
-3. **Aggregator floods.** Three of the six top picks are HireLane re-posts. Nothing limits how many jobs one company fills.
-4. **Repeated and noisy cards.** The run summary shows twice (heading line, and again as the notice after Search now). A card names the place up to four times (meta line, ring chip, place chip, the "where you are" reason) and can carry "Remote, open to Kenya", "Remote, anywhere" and "Remote" together. The description snippet is often marketing text. The source name ("Google Jobs") means nothing to a job seeker.
-5. **Space.** Four columns of tall, uneven cards show about six jobs per screen; about 380px of header and filters come before the first job.
+1. **The page contradicts the landing page.** The landing page says "A clear verdict, never a made-up percentage". Today shows a ring with `100` and "100 percent" on most rows.
+2. **Scores pile up at the top.** `matching.score_for` adds 55 for the title, 5 per skill up to 30, 20 if a skill is in the title, 30 for the person's own words and 12 for being near, then caps at 100. A title match with "React, Next.js, Node" in the title already reaches 105. Of the 148 jobs left to decide, **101 (68%) say "Strong match" and 18 say 100**, including on-site jobs in San Ramon, CA and Menlo Park, CA.
+3. **Old matches are never scored again.** A search skips a job it already holds (`service.py`, by `dedupe_key`), so jobs found before the place rules (`outside_reach`, `tied_abroad`) and the entry-level cap keep their old score and place. 146 of the 148 show "Place not stated". Run through today's rules, **94 of the 148 (64%) would be set aside** as only open to people in the USA, Latin America, Europe and so on.
+4. **Some places still slip through today's rules:** "Remote, USA", "Remote - United States", "Remote, Florida", "Remote - Europe or Remote America", "US Only" when it comes as a location. US state codes ("San Ramon, CA", "Laurel, MD") are not read as the USA.
+5. **The job page buries the paid step.** On a phone, the first screen is the title and 8 checkboxes ("I could do this job (React Native)", one per track, from `CouldDo`). "Get this ready for me" comes after them. Then the fit check and the CV each ask for the track again with their own picker.
 
 ## In scope
 
-### 1. Trust fixes (engine)
+### 1. Score that means something (engine)
 
-- **Place from Google Jobs.** In `matching.score_for`, when the posting's location names only countries (no town) and its text states a remote scope or base in a country the person is not in (`Remote - United States`, `Remote (US)`, `based in the US`, `US-based`, `within the United States`, and the same for Canada, UK, EU/Europe, India, Australia, Brazil, Mexico, LATAM, APAC), treat the location as not stated: reach 3, no `nearness` points, no "where you are" reason. If the text also names the person's country, keep it as it is.
-- **Seniority.** One shared entry-level pattern (`matching` and `facts` both use it): intern, internship, trainee, graduate, new grad, recent grad, entry-level, entry level, early career, junior, jr. An entry-level match has its score capped at 49 ("Possible") after every bonus, and the reason reads "Entry-level role". Applies only when the track's roles are not themselves entry level (a "Junior developer" track keeps today's behaviour).
-- **One company, at most two.** `list_matches` shows at most 2 new matches per company (by normalised name), best first; the rest stay in All jobs. The same title and company found twice (different sources) shows once.
+Replace the add-and-cap sum with parts that each have a ceiling, so 100 needs everything to line up:
 
-### 2. Cleaner cards (web)
+| Part | Up to | How |
+|---|---|---|
+| Role | 40 | how close the title is to a target role (`_role_fit` × 40) |
+| Skills | 25 | 5 per track skill in the title or text, up to 5 skills; a skill in the title counts double, still within 25 |
+| Place | 20 | in their country 20, remote and open to them 16, elsewhere in Africa 10, not stated 6 |
+| Level | 10 | the title's level matches the track (senior for a senior track) 10, no level stated 6, one step off 3 |
+| Fresh | 5 | posted in the last 7 days 5, 8-21 days 3, older or unknown 0 |
 
-- **One place label**: the ring words only ("In Kenya", "Remote, open to Kenya", "Abroad"). Drop the `facts.place` chip, and drop the location from the meta line when a ring label shows; show the raw location only for unclear places.
-- **Chips**: level only when it is entry level (warning tone) or lead; job type only when not full time. No "Remote" chip beside a remote ring label.
-- **Reasons**: at most two, with the "where you are" reason dropped (the label says it).
-- **No snippet** on the card; it moves to the detail panel.
-- **No source name** on the card; it stays in the detail panel and the filter.
-- **Summary once**: the notice after Search now replaces the heading line instead of repeating it.
+- The person's own words in the title still count, as role evidence (they can lift Role to its ceiling, never past it).
+- Below 30 is still not a match. The entry-level cap at 49 and the "limited to a region" minus 15 stay.
+- Bands stay at 70 and 50 so the filters and tests keep their meaning. Expected spread for the current data: about 15-25% Strong, not 68%.
+- The reasons list keeps its words; each part that scores adds its reason as today.
 
-### 3. Rows and drawer (web)
+### 2. Places (engine)
 
-- **Full-width rows**, like Jobright: company initial, title (wraps), company and pay, an icon line (place label, work style, job type, level in warning colour when entry level, posted), the top reason; on the right the score ring with the fit in words ("Strong match") and the keep, skip and open buttons. On a phone the score and buttons sit under the job.
-- **Drawer**: a row opens the job in a drawer from the right (the whole screen on a phone) with title, company, place label and raw location, posted, pay, source, all reasons, the snippet and the actions with words. A backdrop click, "Back to the list" or Esc closes it. Deciding inside it moves to the next job.
-- **Slimmer header**: tabs and Search now on one row; one filter row with the search box, Where, Sort and a "Filters" button that opens the rest; active filters as removable chips.
+- "Remote" followed by one country, state or region that is not the person's ("Remote, USA", "Remote - United States", "Remote, Florida", "Remote - Europe or Remote America") is outside their reach, unless the text also says the person's country, Africa, EMEA or worldwide.
+- US state codes and names after a town ("San Ramon, CA", "Laurel, MD", "Roanoke, TX") read as the USA. Same for Canadian provinces.
+- "US Only", "USA only", "EU only" in the location are outside reach.
 
-### 4. Ring groups and keyboard
+### 3. Score the old matches again (engine)
 
-- With the "For you" sort and no filters, the list is grouped under headings: "In Kenya (n)", "Remote, open to Kenya (n)", "Place not stated (n)", and "Abroad (n)" only when Open to relocating is on. "Top picks" goes (the groups replace it).
-- Keys on the list: `j`/`k` move, Enter opens the drawer, Esc closes it, `y` interested, `n` not for me, `o` read the posting, `?` shows the keys. Ignored while typing in a field; Enter on a button or link presses it as usual.
-- After a decision the row leaves and the next one is selected; an "Undo" link in the notice for a few seconds puts it back (the existing `decide(match, 'new')`).
+- After each search run, and once by a migration-free command, re-score every match still in **To decide** with today's rules, from the stored title, location and description. Update score, reasons, reach and, when a rule now removes it, move it to **Filtered out** with the reason. Kept, skipped and filtered matches are left alone.
+- Admin can run it for everyone from the staff tools (`POST /internal/discovery/rescore`); the daily search runs it for each person after their search.
+
+### 4. What the list shows (web)
+
+Decision 1 below picks one of:
+
+- **A. Words first (recommended):** the ring shows the band word in the middle ("Strong", "Good", "Possible") with the ring filled to the score, and the number only in the tooltip and the drawer ("82 of 100"). The landing page line stays true.
+- **B. Keep the number**, and change the landing page line to "a score you can check, with the reasons beside it".
+
+### 5. Job page leads with the CV (web)
+
+- **Top of the page:** title, company, place, then one block: the fit band from Today when the job came from there, and the primary button "Get my CV and letter ready" (today's `PrepareBanner` start, which checks fit first). The allowance line under it: "Uses 1 fit check and 1 CV. You have 12 and 5 left."
+- **One track for the page.** The best track is chosen for the job (the match's track when it came from Today, else the one with the most title words in common). It shows as "For your **Full-stack** track · change", and the fit check and the CV both use it. The two separate track pickers go.
+- **The 8 checkboxes move** into a closed "Use this job in your job study" section at the bottom of the page, shown only to people with a Pro pass (it feeds the Pro job study). "This is a job. Not right?" moves into the same footer as "Wrong kind of work?".
+- On a phone, the title, the band and the primary button fit on the first screen at 375 × 812.
+- When the free CV is used up, the primary button reads "Upgrade to write this CV" and goes to billing with this job remembered, so payment brings them back here.
+
+## As built (differences from the plan)
+
+- **Place points:** the same town 20, the same country 17, remote and open to you 15, elsewhere in Africa 10, not stated 4, out of reach 0. A town beats the country, as before.
+- **Level points:** the same level 10, no level stated 5, one step off 3, any other 0; 7 when the track's roles name no level (0 for entry level).
+- **Scores need a column:** migration `0041` adds `discovery_match.parts` (JSON). The plan said no migration; the drawer needs the parts stored.
+- **Re-scoring without a staff button:** each person's jobs to decide are scored again after every search, and once on their own the first time Today lists jobs stored without parts. So every account is cleared on its first visit after the release, and no internal endpoint was added.
+- **US states:** already set aside by the existing "only open to people in" rule, so no state table was added. The fix was that "Remote, USA" no longer counted as open just for saying "remote".
+- **Fit band on the job page** (for jobs that came from Today) is not built; the job page shows the CV block and the track.
+- **Local result:** 148 jobs to decide became 51 (300 now under Filtered out, with reasons), none at 100. 34 of the 51 are Strong, and 32 of those are in Kenya or remote and open to Kenya; the plan's guess of 15-25% Strong was for the list before the out-of-reach jobs left.
 
 ## Out of scope
 
-Fit scoring beyond the seniority cap. New sources. Company logos from a service (initials only). The All jobs, Filtered, Skipped and Kept views keep the grid until the new list is approved in use. Digest emails.
+AI fit check wording and logic. Pricing and billing copy (its own task). The Today daily cap. New sources. Showing the score parts as a chart.
 
 ## Build steps
 
-- [x] 1. **Place fix.** Pattern and rule in `matching`. *Done when* tests show the Reddit case (location `Kenya`, text "Remote - United States") gets reach 3 and no "where you are", while a Nairobi job and a "Remote, Kenya or US" job keep reach 0.
-- [x] 2. **Seniority cap.** Shared pattern; cap at 49. *Done when* tests cover new grad, entry-level, early career, a junior track that is not capped, and the 100% case from the page now below 50.
-- [x] 3. **Company limit and duplicates** in `list_matches`. *Done when* tests show 3 matches from one company → 2 on Today and 3 in All jobs, and a same-title-same-company pair shows once.
-- [x] 4. **Card content** (`factLabels`, `match-card`, `today-matches`). *Done when* Vitest covers one place label, the chip rules, two reasons and the summary shown once.
-- [x] 5. **Rows and drawer** (`match-list.tsx`: `MatchRow`, `MatchDetail`, `MatchList`). *Done when* Vitest covers the row facts, the drawer content and Enter/Esc; checked in the browser at 375px and 1440px.
-- [x] 6. **Groups and keys.** *Done when* Vitest covers the groups and each key, and keys do nothing in the search box.
-- [x] 7. **Verify.** The Verify command from `AGENTS.md` in full, a look at Today locally in light and dark, then ask before committing.
+- [x] 1. **Places.** Remote-plus-country, state codes and "only" locations. *Done when* tests cover each example from finding 4 as outside reach, and "Remote, Kenya or US", "EMEA, USA" and "Worldwide" stay in.
+- [x] 2. **Score parts.** New `score_for` sum with ceilings. *Done when* tests show the San Ramon example under 70, a Nairobi senior full-stack job with 5 skills, posted this week, at 90 or more, a title-only match with no skills under 50, and the entry cap still holds.
+- [x] 3. **Re-score.** `rescore_open(user_id)` after each run and an internal endpoint for all. *Done when* a test shows a stored "USA" match moved to Filtered out with its reason, a kept match untouched, and scores updated; and locally the 148 drop to about 54.
+- [x] 4. **List display** (A or B). *Done when* Vitest covers the ring's words and the tooltip number, and the landing page copy matches what the list shows.
+- [x] 5. **Job page.** Primary block, one track, job study moved, upgrade path. *Done when* Vitest covers the block for a fresh job, a used-up allowance and a guest, and the browser shows the button on the first screen at 375 px and 1440 px.
+- [x] 6. **Verify.** The Verify command from `AGENTS.md` in full, a look at Today and a job locally in light and dark, then ask before committing.
 
 ## Data / contracts
 
-- No migration. `MatchOut` unchanged; the company limit is applied when listing.
-- Stored scores are not rewritten; the place and seniority rules apply to matches found from the next search on.
+- No migration. `MatchOut` keeps `score`; it may gain `parts: {role, skills, place, level, fresh}` for the drawer if decision 2 is yes.
+- `POST /internal/discovery/rescore` (staff only, behind the internal key) returns counts: rescored, moved to filtered.
+- The job page reads the match's track through the existing `preparation.trackId`, else picks one in the web app; no new engine call.
 
 ## Testing
 
-Engine: pytest offline with fixture postings (shaped like the Reddit and HireLane ones from the page, with made-up text). Web: Vitest. Browser check at 375px and 1440px, light and dark.
+Engine: pytest offline with made-up postings shaped like the examples above. Web: Vitest static render. Browser check at 375 px and 1440 px, light and dark. Use made-up data in tests and screenshots.
 
 ## Notes for the AI
 
-Use made-up data in tests and screenshots. Do not stage `deploy/.env.production.example` or `docs/title-focus-improvements.md`. No AI attribution trailers in commits (the user's rule). Never push to `main`. Ask before committing.
+Do not stage `deploy/.env.production.example` or `docs/title-focus-improvements.md`. No AI attribution trailers in commits (the user's rule). Never push to `main`. Ask before committing.
 
-## Decisions to confirm
+## Decisions (2026-12-16)
 
-1. Entry-level jobs for a senior track: **cap at 49 ("Possible")**, or filter them out with the reason?
-2. Company limit on Today: **2 per company**, or another number?
-3. Detail view: first built as a panel beside the list, then changed to full-width rows with a drawer (2026-12-16).
+1. List display: **words first**, with the number only in the tooltip and the drawer.
+2. The drawer **shows the score parts** (`MatchOut.parts`).
+3. Job study checkboxes: **Pro only**, in a closed section at the bottom.
+4. Re-scoring **moves** jobs that today's rules remove to Filtered out, with the reason.
