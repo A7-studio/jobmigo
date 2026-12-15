@@ -11,6 +11,7 @@ from engine.ai.plan_cost import PlanCostReport, plan_cost_report
 from engine.ai.usage_report import UsageReport, usage_report
 from engine.auth import CurrentUser, require_user
 from engine.cv import routes as cv_routes
+from engine.discovery import found
 from engine.discovery import routes as discovery_routes
 from engine.guest import forbid_guest
 from engine.jobs import routes as job_routes
@@ -63,6 +64,12 @@ async def ai_usage(request: Request, days: int = 30) -> UsageReport:
 async def plan_cost(request: Request, days: int = 30) -> PlanCostReport:
     """What a full month on each plan costs, and what each person has cost."""
     return await plan_cost_report(request.app.state.database, days=days)
+
+
+@router.get("/admin/search-budget")
+async def search_budget(request: Request) -> found.SearchBudget:
+    """Searches the shared SerpApi key has made this month. Staff only (web checks)."""
+    return await found.budget(request.app.state.database)
 
 
 @router.get("/admin/pass/{target}")

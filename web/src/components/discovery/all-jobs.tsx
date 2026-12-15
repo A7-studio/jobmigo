@@ -71,11 +71,13 @@ export function AllJobs({
   busy,
   decide,
   version,
+  country = '',
 }: {
   busy: boolean
   decide: Decide
   /** Changes when a decision or a search should make the list load again. */
   version: number
+  country?: string
 }) {
   const [text, setText] = useState('')
   const [q, setQ] = useState('')
@@ -221,7 +223,13 @@ export function AllJobs({
           {data.items.length > 0 ? (
             <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
               {data.items.map((m) => (
-                <MatchCard key={m.id} match={m} busy={busy} decide={decide} />
+                <MatchCard
+                  key={m.id}
+                  match={m}
+                  busy={busy}
+                  decide={decide}
+                  country={country}
+                />
               ))}
             </ul>
           ) : null}

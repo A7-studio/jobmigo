@@ -23,6 +23,8 @@ export type DiscoverySettings = {
   boards: string[]
   extraTerms: string[]
   maxAgeDays: number
+  /** Also show jobs abroad that need a move. */
+  openToRelocating: boolean
 }
 
 export type DiscoveryRun = {
@@ -42,6 +44,8 @@ export type DiscoveryOverview = {
   lastRun: DiscoveryRun | null
   running: boolean
   counts: Record<MatchState, number>
+  /** The country the search is for, or empty when none is named. */
+  country: string
   /** Google Jobs by SerpApi: needs a key on this machine, and has a monthly limit. */
   serpapi: { available: boolean; used: number; limit: number }
 }

@@ -25,6 +25,7 @@ const settings: DiscoverySettings = {
   boards: [],
   extraTerms: [],
   maxAgeDays: 14,
+  openToRelocating: false,
 }
 
 const match = (over: Partial<Match> = {}): Match => ({

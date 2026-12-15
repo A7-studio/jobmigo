@@ -1,8 +1,10 @@
-"""Company boards found by site-limited searches, shared by everyone.
+"""Company boards found by site-limited searches, shared by people in one country.
 
 Twice a day at most, the target role of someone who uses Google Jobs is searched on one
-board host. Only the board name is taken from the answer; its postings are read from the
-board's own public feed during the daily search. Neither stored list holds a user id.
+board host, nearest first: in their own place, then remote and open to their country.
+Only the board name is taken from the answer; its postings are read from the board's own
+public feed during the daily search. A board is kept with the country it was found for
+and read only by people there. Neither stored list holds a user id.
 """
 
 import asyncio
@@ -11,13 +13,15 @@ import uuid
 from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from typing import NamedTuple
 
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.db import Database
-from engine.discovery import sources
+from engine.discovery import places, sources
 from engine.models import (
     BoardSearch,
     DiscoverySetting,
@@ -41,26 +45,68 @@ READ_PER_RUN = 15
 READ_SECONDS = 60.0
 
 
+class Want(NamedTuple):
+    """One search someone needs: role words, for people in one country."""
+
+    words: str
+    country: str
+    places: tuple[str, ...]
+
+
 def words_of(roles: Sequence[Sequence[str]]) -> list[str]:
     """The first target role of each track as search words, without repeats."""
     words = (sources.search_words(r[0]) for r in roles if r)
     return list(dict.fromkeys(w for w in words if w))
 
 
-async def _wanted_words(session: AsyncSession) -> list[str]:
+def country_of(locations: Sequence[str]) -> str:
+    """The first country a list of places names, or "" when none is named."""
+    for location in locations:
+        named = sorted(places.countries_in(location))
+        if named:
+            return named[0]
+    return ""
+
+
+def place_words(locations: Sequence[str]) -> tuple[str, ...]:
+    """Towns and countries from places written like "Nairobi, Kenya"."""
+    parts = (part.strip() for loc in locations for part in loc.split(","))
+    return tuple(dict.fromkeys(p for p in parts if p))
+
+
+async def _wanted(session: AsyncSession) -> list[Want]:
     """What to search for: only people who search daily and ticked Google Jobs."""
-    rows = await session.scalars(
-        select(Track.target_roles)
+    rows = await session.execute(
+        select(Track.target_roles, Track.locations, DiscoverySetting.timezone)
         .join(DiscoverySetting, DiscoverySetting.user_id == Track.user_id)
         .where(
             DiscoverySetting.enabled.is_(True),
             DiscoverySetting.sources.contains(["serpapi"]),
         )
+        .order_by(Track.user_id, Track.name)
     )
-    return words_of(list(rows))
+    wanted: dict[tuple[str, str], tuple[str, ...]] = {}
+    for roles, locations, zone in rows:
+        if not roles:
+            continue
+        words = sources.search_words(roles[0])
+        if not words:
+            continue
+        where = places.default_locations(list(locations), zone)
+        key = (words, country_of(where))
+        wanted.setdefault(key, place_words(where))
+    return [Want(w, c, p) for (w, c), p in wanted.items()]
 
 
-async def _claim(database: Database, now: datetime) -> tuple[str, str] | None:
+class Claim(NamedTuple):
+    words: str
+    kind: str
+    country: str
+    ring: str
+    places: tuple[str, ...]
+
+
+async def _claim(database: Database, now: datetime) -> Claim | None:
     """Take the next search, counted before it is made so two callers cannot overrun."""
     today = now.replace(hour=0, minute=0, second=0, microsecond=0)
     month = now.strftime("%Y-%m")
@@ -91,24 +137,34 @@ async def _claim(database: Database, now: datetime) -> tuple[str, str] | None:
         if sum(used.values()) >= KEY_PER_MONTH:
             return None
         last = {
-            (row.words, row.kind): row.searched_at
+            (row.words, row.kind, row.country, row.ring): row.searched_at
             for row in await session.scalars(select(BoardSearch))
         }
         never = datetime.min.replace(tzinfo=UTC)
-        due = [
-            (words, kind)
-            for words in await _wanted_words(session)
-            for kind in sources.BOARD_HOSTS
-            if last.get((words, kind), never) <= now - SEARCH_AGAIN_AFTER
-        ]
+        due = []
+        for want in await _wanted(session):
+            for ring in sources.RINGS:
+                # The local ring needs a place to look in.
+                if ring == sources.LOCAL and not (want.places or want.country):
+                    continue
+                for kind in sources.BOARD_HOSTS:
+                    key = (want.words, kind, want.country, ring)
+                    if last.get(key, never) <= now - SEARCH_AGAIN_AFTER:
+                        due.append((key, want.places))
         if not due:
             return None
-        words, kind = min(due, key=lambda pair: (last.get(pair, never), pair))
+        # Nearest first: every local search before any remote one, then the stalest.
+        key, near = min(
+            due,
+            key=lambda d: (sources.RINGS.index(d[0][3]), last.get(d[0], never), d[0]),
+        )
+        words, kind, country, ring = key
         await session.execute(
             insert(BoardSearch)
-            .values(words=words, kind=kind, searched_at=now)
+            .values(words=words, kind=kind, country=country, ring=ring, searched_at=now)
             .on_conflict_do_update(
-                index_elements=["words", "kind"], set_={"searched_at": now}
+                index_elements=["words", "kind", "country", "ring"],
+                set_={"searched_at": now},
             )
         )
         await session.execute(
@@ -120,7 +176,7 @@ async def _claim(database: Database, now: datetime) -> tuple[str, str] | None:
             )
         )
         await session.commit()
-        return words, kind
+        return Claim(words, kind, country, ring, near)
 
 
 async def _refund(database: Database, now: datetime) -> None:
@@ -148,7 +204,7 @@ async def _forget_old(database: Database, now: datetime) -> None:
         await session.execute(
             delete(BoardSearch).where(
                 BoardSearch.searched_at < now - KEEP,
-                BoardSearch.words.not_in(await _wanted_words(session)),
+                BoardSearch.words.not_in([w.words for w in await _wanted(session)]),
             )
         )
         await session.commit()
@@ -167,11 +223,18 @@ async def find(
         return 0
     done = 0
     while claimed := await _claim(database, now):
-        words, kind = claimed
+        words, kind, country, ring, near = claimed
         answered: list[bool] = []
         try:
             boards = await sources.find_boards(
-                get, key, words, kind, partial(answered.append, True)
+                get,
+                key,
+                words,
+                kind,
+                partial(answered.append, True),
+                ring=ring,
+                places=near,
+                country=country,
             )
         except sources.FeedError as error:
             log.warning("board search %s", error)
@@ -189,12 +252,18 @@ async def find(
                     insert(FoundBoard)
                     .values(
                         [
-                            {"board": board, "words": words, "found_at": now}
+                            {
+                                "board": board,
+                                "words": words,
+                                "country": country,
+                                "found_at": now,
+                            }
                             for board in boards
                         ]
                     )
                     .on_conflict_do_update(
-                        index_elements=["board", "words"], set_={"found_at": now}
+                        index_elements=["board", "words", "country"],
+                        set_={"found_at": now},
                     )
                 )
                 await session.commit()
@@ -206,8 +275,9 @@ async def read(
     roles: Sequence[Sequence[str]],
     own: Sequence[str],
     get: sources.Getter,
+    country: str = "",
 ) -> tuple[list[sources.Posting], list[str]]:
-    """Postings of the newest boards found for these roles, besides the person's own."""
+    """Postings of the newest boards found for these roles in this person's country."""
     words = words_of(roles)
     if not words:
         return [], []
@@ -217,6 +287,7 @@ async def read(
                 select(FoundBoard.board)
                 .where(
                     FoundBoard.words.in_(words),
+                    FoundBoard.country == country,
                     FoundBoard.found_at >= datetime.now(UTC) - KEEP,
                     FoundBoard.board.not_in([entry.lower() for entry in own]),
                 )
@@ -254,3 +325,41 @@ async def read(
         return postings, []
     noun = "board" if failed == 1 else "boards"
     return postings, [f"{failed} newly found company {noun} could not be read."]
+
+
+class SearchBudget(BaseModel):
+    """What the shared SerpApi key has spent this month, for staff."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    month: str
+    limit: int
+    google_jobs: int = Field(serialization_alias="googleJobs")
+    site_searches: int = Field(serialization_alias="siteSearches")
+    used: int
+    left: int
+
+
+async def budget(database: Database, now: datetime | None = None) -> SearchBudget:
+    """Searches used this month by everyone, split by kind, and how many are left."""
+    month = (now or datetime.now(UTC)).strftime("%Y-%m")
+    async with AsyncSession(database.engine) as session:
+        calls = {
+            row.source: row.calls
+            for row in await session.execute(
+                select(SourceCall.source, SourceCall.calls).where(
+                    SourceCall.user_id == EVERYONE,
+                    SourceCall.month == month,
+                    SourceCall.source.in_((SOURCE, "serpapi")),
+                )
+            )
+        }
+    jobs, sites = calls.get("serpapi", 0), calls.get(SOURCE, 0)
+    return SearchBudget(
+        month=month,
+        limit=KEY_PER_MONTH,
+        google_jobs=jobs,
+        site_searches=sites,
+        used=jobs + sites,
+        left=max(0, KEY_PER_MONTH - jobs - sites),
+    )

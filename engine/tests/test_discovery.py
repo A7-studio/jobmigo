@@ -373,6 +373,7 @@ async def test_settings_round_trip_and_bad_ones_are_refused(app: FastAPI) -> Non
         "boards": ["greenhouse:stripe"],
         "extraTerms": ["payments"],
         "maxAgeDays": 7,
+        "openToRelocating": False,
     }
     async with http(app) as client:
         before = (await client.get("/internal/discovery", headers=auth(USER_A))).json()
@@ -416,6 +417,7 @@ async def test_every_source_the_app_offers_can_be_saved(app: FastAPI) -> None:
         "boards": [],
         "extraTerms": [],
         "maxAgeDays": 14,
+        "openToRelocating": True,
     }
     async with http(app) as client:
         put = await client.put(
@@ -1478,3 +1480,168 @@ async def test_career_point_feed_is_read_with_its_employer_and_checked() -> None
 
     with pytest.raises(sources.FeedError):
         await sources.careerpoint(evil, [])
+
+
+# --- location first: rings ----------------------------------------------------
+
+
+async def put_relocating(app: FastAPI, on: bool) -> None:
+    async with http(app) as client:
+        r = await client.put(
+            "/internal/discovery/settings",
+            headers=auth(USER_A),
+            json={
+                "enabled": True,
+                "runHour": 7,
+                "timezone": "Africa/Nairobi",
+                "sources": ["remotive"],
+                "boards": [],
+                "extraTerms": [],
+                "maxAgeDays": 14,
+                "openToRelocating": on,
+            },
+        )
+        assert r.status_code == 200, r.text
+
+
+async def seed_rings(app: FastAPI, db_url: str) -> None:
+    """One new match in each ring, the Kenyan one with the weakest fit and oldest."""
+    await setup_person(app, db_url)
+    await run(app, get=lambda url: _nothing())
+    connection = await asyncpg.connect(db_url)
+    try:
+        track = await connection.fetchrow(
+            "select id from engine.track where user_id = $1", USER_A
+        )
+        run_row = await connection.fetchrow(
+            "select id from engine.discovery_run where user_id = $1", USER_A
+        )
+        assert track and run_row
+        now = datetime.now(UTC)
+        for name, reach, score, days in (
+            ("Kenya Weak Old", 0, 40, 9),
+            ("Kenya Strong Old", 0, 90, 9),
+            ("Kenya Strong New", 0, 90, 1),
+            ("Open Remote", 1, 95, 0),
+            ("Abroad Onsite", 2, 99, 0),
+            ("Unclear Place", 3, 99, 0),
+        ):
+            await connection.execute(
+                "insert into engine.discovery_match (user_id, track_id, run_id, "
+                "source, dedupe_key, company, title, url, description, posted_at, "
+                "score, reach) values ($1, $2, $3, 'remotive', $4, $4, 'Flutter', "
+                "'https://example.com/' || $5::text, 'text', $6, $7, $8)",
+                USER_A,
+                track["id"],
+                run_row["id"],
+                name,
+                name.replace(" ", "-"),
+                now - timedelta(days=days),
+                score,
+                reach,
+            )
+    finally:
+        await connection.close()
+
+
+async def _nothing() -> Any:
+    return []
+
+
+async def test_rings_order_then_fit_then_newest_and_abroad_is_hidden(
+    app: FastAPI, db_url: str
+) -> None:
+    await seed_rings(app, db_url)
+    async with http(app) as client:
+        shown = (
+            await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        ).json()
+        names = [m["company"] for m in shown]
+        # Kenya first (fit, then newest), then remote open to you, then unclear.
+        assert names == [
+            "Kenya Strong New",
+            "Kenya Strong Old",
+            "Kenya Weak Old",
+            "Open Remote",
+            "Unclear Place",
+        ]
+        assert "Abroad Onsite" not in names
+        browse = (
+            await client.get("/internal/discovery/browse", headers=auth(USER_A))
+        ).json()
+        assert [m["company"] for m in browse["items"]] == names
+        assert browse["total"] == 5
+        counted = (await client.get("/internal/discovery", headers=auth(USER_A))).json()
+        assert counted["counts"]["new"] == 5
+        # Asking for abroad by name still shows it.
+        abroad = (
+            await client.get("/internal/discovery/browse?reach=2", headers=auth(USER_A))
+        ).json()
+        assert [m["company"] for m in abroad["items"]] == ["Abroad Onsite"]
+
+
+async def test_open_to_relocating_shows_the_jobs_abroad(
+    app: FastAPI, db_url: str
+) -> None:
+    await seed_rings(app, db_url)
+    await put_relocating(app, True)
+    async with http(app) as client:
+        shown = (
+            await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        ).json()
+        assert [m["company"] for m in shown][-2:] == ["Abroad Onsite", "Unclear Place"]
+        counted = (await client.get("/internal/discovery", headers=auth(USER_A))).json()
+        assert counted["counts"]["new"] == 6
+        assert counted["settings"]["openToRelocating"] is True
+    await put_relocating(app, False)
+    async with http(app) as client:
+        shown = (
+            await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        ).json()
+        assert "Abroad Onsite" not in [m["company"] for m in shown]
+
+
+async def test_the_overview_names_the_country_the_search_is_for(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)  # no place given, on Nairobi time
+    async with http(app) as client:
+        r = await client.get("/internal/discovery", headers=auth(USER_A))
+        assert r.json()["country"] == "Kenya"
+
+
+async def test_remote_work_limited_to_another_region_never_reaches_today(
+    app: FastAPI, db_url: str
+) -> None:
+    await setup_person(app, db_url)
+    await only_remotive(app)
+
+    async def feed(url: str) -> Any:
+        if "remotive" in url:
+            return {
+                "jobs": [
+                    {
+                        "title": "Flutter Engineer",
+                        "company_name": "UsOnly Inc",
+                        "candidate_required_location": "USA Only",
+                        "url": "https://example.com/us",
+                        "description": LONG,
+                        "publication_date": feed_date(1, "+00:00"),
+                    }
+                ]
+            }
+        return {}
+
+    await run(app, get=feed)
+    async with http(app) as client:
+        today = (
+            await client.get("/internal/discovery/matches", headers=auth(USER_A))
+        ).json()
+        assert "UsOnly Inc" not in [m["company"] for m in today]
+        filtered = (
+            await client.get(
+                "/internal/discovery/matches?state=filtered", headers=auth(USER_A)
+            )
+        ).json()
+        assert [m["company"] for m in filtered] == ["UsOnly Inc"]
+        assert "Only open to people in" in filtered[0]["filterReason"]

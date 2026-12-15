@@ -225,6 +225,7 @@ export function TodayMatches() {
           busy={deciding}
           decide={decide}
           version={data?.lastRun ? Date.parse(data.lastRun.startedAt) : 0}
+          country={data?.country ?? ''}
         />
       )}
       {view !== 'all' && matches.isPending && (
@@ -257,6 +258,7 @@ export function TodayMatches() {
           busy={deciding}
           searching={running}
           decide={decide}
+          country={data?.country ?? ''}
           emptyNote={
             view === 'new'
               ? 'Nothing waiting. Press Search now, or check that what you are looking for is set up and your profile has confirmed skills.'

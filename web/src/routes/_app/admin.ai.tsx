@@ -13,6 +13,7 @@ import {
   workflowName,
 } from '#/lib/admin-view'
 import { PlanCosts } from '#/components/PlanCosts'
+import { SearchBudgetCard } from '#/components/SearchBudgetCard'
 import { useMe } from '#/lib/useMe'
 
 export const Route = createFileRoute('/_app/admin/ai')({
@@ -112,6 +113,8 @@ function AiUsagePage() {
       </div>
 
       <PlanCosts days={days} />
+
+      <SearchBudgetCard />
 
       {report.isPending ? (
         <div
