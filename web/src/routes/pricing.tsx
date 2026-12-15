@@ -2,6 +2,7 @@ import { Link, createFileRoute } from '@tanstack/react-router'
 import { FaqList } from '#/components/Faq'
 import { LegalPage, Section, P } from '#/components/LegalPage'
 import { PassPrices } from '#/components/PassPrices'
+import { pageHead } from '#/lib/seo'
 import { getSiteConfig } from '#/lib/site.functions'
 
 const TITLE = 'Pricing | Jobmigo'
@@ -10,17 +11,13 @@ const DESCRIPTION =
 
 export const Route = createFileRoute('/pricing')({
   loader: () => getSiteConfig(),
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: TITLE },
-      { name: 'description', content: DESCRIPTION },
-      { property: 'og:title', content: TITLE },
-      { property: 'og:description', content: DESCRIPTION },
-    ],
-    links: [
-      { rel: 'canonical', href: `${loaderData?.publicUrl ?? ''}/pricing` },
-    ],
-  }),
+  head: ({ loaderData }) =>
+    pageHead({
+      title: TITLE,
+      description: DESCRIPTION,
+      path: '/pricing',
+      publicUrl: loaderData?.publicUrl,
+    }),
   component: Pricing,
 })
 

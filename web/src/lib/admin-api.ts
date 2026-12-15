@@ -133,3 +133,39 @@ export async function getPlanCost(
     typeof raw === 'string' && SAFE_CODE.test(raw) ? raw : 'unexpected'
   return { ok: false, code, message: 'Request failed.' }
 }
+
+export type SearchBudget = {
+  month: string
+  limit: number
+  googleJobs: number
+  siteSearches: number
+  used: number
+  left: number
+}
+
+/** Searches the shared Google key has made this month, for staff. */
+export async function getSearchBudget(
+  deps: Deps = {},
+): Promise<Result<SearchBudget>> {
+  const fetchFn = deps.fetchFn ?? fetch
+  let response: Response
+  try {
+    response = await fetchFn('/api/admin/search-budget', {
+      method: 'GET',
+      credentials: 'same-origin',
+    })
+  } catch {
+    return { ok: false, code: 'network', message: 'Network error.' }
+  }
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch {
+    return { ok: false, code: 'unexpected', message: 'Unexpected response.' }
+  }
+  if (response.ok) return { ok: true, data: body as SearchBudget }
+  const raw = (body as { code?: unknown } | null)?.code
+  const code =
+    typeof raw === 'string' && SAFE_CODE.test(raw) ? raw : 'unexpected'
+  return { ok: false, code, message: 'Request failed.' }
+}

@@ -16,8 +16,10 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ReadyzRouteImport } from './routes/readyz'
 import { Route as RefundsRouteImport } from './routes/refunds'
+import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TryRouteImport } from './routes/try'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -53,6 +55,7 @@ import { Route as ApiAdminPassesRouteImport } from './routes/api/admin/passes'
 import { Route as ApiAdminPeopleRouteImport } from './routes/api/admin/people'
 import { Route as ApiAdminPlanCostRouteImport } from './routes/api/admin/plan-cost'
 import { Route as ApiAdminPromosRouteImport } from './routes/api/admin/promos'
+import { Route as ApiAdminSearchBudgetRouteImport } from './routes/api/admin/search-budget'
 import { Route as ApiAdminSentMessagesRouteImport } from './routes/api/admin/sent-messages'
 import { Route as ApiAdminTargetsRouteImport } from './routes/api/admin/targets'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
@@ -159,6 +162,11 @@ const RefundsRoute = RefundsRouteImport.update({
   path: '/refunds',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
@@ -167,6 +175,11 @@ const SignInRoute = SignInRouteImport.update({
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TermsRoute = TermsRouteImport.update({
@@ -342,6 +355,11 @@ const ApiAdminPlanCostRoute = ApiAdminPlanCostRouteImport.update({
 const ApiAdminPromosRoute = ApiAdminPromosRouteImport.update({
   id: '/api/admin/promos',
   path: '/api/admin/promos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminSearchBudgetRoute = ApiAdminSearchBudgetRouteImport.update({
+  id: '/api/admin/search-budget',
+  path: '/api/admin/search-budget',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminSentMessagesRoute = ApiAdminSentMessagesRouteImport.update({
@@ -716,8 +734,10 @@ export interface FileRoutesByFullPath {
   '/privacy': typeof PrivacyRoute
   '/readyz': typeof ReadyzRoute
   '/refunds': typeof RefundsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
   '/dashboard': typeof AppDashboardRoute
@@ -751,6 +771,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/promos': typeof ApiAdminPromosRoute
+  '/api/admin/search-budget': typeof ApiAdminSearchBudgetRoute
   '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
   '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
@@ -832,8 +853,10 @@ export interface FileRoutesByTo {
   '/privacy': typeof PrivacyRoute
   '/readyz': typeof ReadyzRoute
   '/refunds': typeof RefundsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
   '/dashboard': typeof AppDashboardRoute
@@ -867,6 +890,7 @@ export interface FileRoutesByTo {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/promos': typeof ApiAdminPromosRoute
+  '/api/admin/search-budget': typeof ApiAdminSearchBudgetRoute
   '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
   '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
@@ -950,8 +974,10 @@ export interface FileRoutesById {
   '/privacy': typeof PrivacyRoute
   '/readyz': typeof ReadyzRoute
   '/refunds': typeof RefundsRoute
+  '/robots.txt': typeof RobotsDottxtRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -985,6 +1011,7 @@ export interface FileRoutesById {
   '/api/admin/people': typeof ApiAdminPeopleRoute
   '/api/admin/plan-cost': typeof ApiAdminPlanCostRoute
   '/api/admin/promos': typeof ApiAdminPromosRoute
+  '/api/admin/search-budget': typeof ApiAdminSearchBudgetRoute
   '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
   '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
@@ -1068,8 +1095,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/readyz'
     | '/refunds'
+    | '/robots.txt'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap.xml'
     | '/terms'
     | '/try'
     | '/dashboard'
@@ -1103,6 +1132,7 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/promos'
+    | '/api/admin/search-budget'
     | '/api/admin/sent-messages'
     | '/api/admin/targets'
     | '/api/admin/telegram-search'
@@ -1184,8 +1214,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/readyz'
     | '/refunds'
+    | '/robots.txt'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap.xml'
     | '/terms'
     | '/try'
     | '/dashboard'
@@ -1219,6 +1251,7 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/promos'
+    | '/api/admin/search-budget'
     | '/api/admin/sent-messages'
     | '/api/admin/targets'
     | '/api/admin/telegram-search'
@@ -1301,8 +1334,10 @@ export interface FileRouteTypes {
     | '/privacy'
     | '/readyz'
     | '/refunds'
+    | '/robots.txt'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap.xml'
     | '/terms'
     | '/try'
     | '/_app/dashboard'
@@ -1336,6 +1371,7 @@ export interface FileRouteTypes {
     | '/api/admin/people'
     | '/api/admin/plan-cost'
     | '/api/admin/promos'
+    | '/api/admin/search-budget'
     | '/api/admin/sent-messages'
     | '/api/admin/targets'
     | '/api/admin/telegram-search'
@@ -1419,8 +1455,10 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   ReadyzRoute: typeof ReadyzRoute
   RefundsRoute: typeof RefundsRoute
+  RobotsDottxtRoute: typeof RobotsDottxtRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TryRoute: typeof TryRoute
   ApiPreparationsRoute: typeof ApiPreparationsRoute
@@ -1438,6 +1476,7 @@ export interface RootRouteChildren {
   ApiAdminPeopleRoute: typeof ApiAdminPeopleRoute
   ApiAdminPlanCostRoute: typeof ApiAdminPlanCostRoute
   ApiAdminPromosRoute: typeof ApiAdminPromosRoute
+  ApiAdminSearchBudgetRoute: typeof ApiAdminSearchBudgetRoute
   ApiAdminSentMessagesRoute: typeof ApiAdminSentMessagesRoute
   ApiAdminTargetsRoute: typeof ApiAdminTargetsRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
@@ -1563,6 +1602,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RefundsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/robots.txt': {
+      id: '/robots.txt'
+      path: '/robots.txt'
+      fullPath: '/robots.txt'
+      preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
@@ -1575,6 +1621,13 @@ declare module '@tanstack/react-router' {
       path: '/sign-up'
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terms': {
@@ -1820,6 +1873,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/promos'
       fullPath: '/api/admin/promos'
       preLoaderRoute: typeof ApiAdminPromosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/search-budget': {
+      id: '/api/admin/search-budget'
+      path: '/api/admin/search-budget'
+      fullPath: '/api/admin/search-budget'
+      preLoaderRoute: typeof ApiAdminSearchBudgetRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/sent-messages': {
@@ -2372,8 +2432,10 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   ReadyzRoute: ReadyzRoute,
   RefundsRoute: RefundsRoute,
+  RobotsDottxtRoute: RobotsDottxtRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TryRoute: TryRoute,
   ApiPreparationsRoute: ApiPreparationsRoute,
@@ -2391,6 +2453,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPeopleRoute: ApiAdminPeopleRoute,
   ApiAdminPlanCostRoute: ApiAdminPlanCostRoute,
   ApiAdminPromosRoute: ApiAdminPromosRoute,
+  ApiAdminSearchBudgetRoute: ApiAdminSearchBudgetRoute,
   ApiAdminSentMessagesRoute: ApiAdminSentMessagesRoute,
   ApiAdminTargetsRoute: ApiAdminTargetsRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,

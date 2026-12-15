@@ -730,19 +730,60 @@ def board_from_link(link: object, kind: str) -> str | None:
     return f"{parsed[0]}:{parsed[1]}" if parsed else None
 
 
+LOCAL = "local"
+REMOTE = "remote"
+RINGS = (LOCAL, REMOTE)
+# Where a remote job says it is open to people in the person's part of the world.
+OPEN_WORDS = ("Africa", "EMEA", "worldwide", "anywhere")
+MAX_PLACES = 3
+
+
+def place_terms(places: Sequence[str]) -> list[str]:
+    """Place names as plain quoted-safe words: no quotes, operators or leading signs."""
+    clean = (search_words(p) for p in places)
+    return list(dict.fromkeys(c for c in clean if c))[:MAX_PLACES]
+
+
+def _any(terms: Sequence[str]) -> str:
+    return "(" + " OR ".join(f'"{t}"' for t in terms) + ")"
+
+
+def board_query(
+    words: str, kind: str, ring: str, places: Sequence[str], country: str
+) -> str | None:
+    """The site-limited Google query for one ring, or None when it has no place to use.
+
+    Ring `local` looks for the role in the person's own town or country. Ring `remote`
+    looks for remote roles that name the person's country or an open region.
+    """
+    sites = " OR ".join(f"site:{host}" for host in BOARD_HOSTS[kind])
+    if ring == LOCAL:
+        named = place_terms([*places, country])
+        return f'{sites} "{words}" {_any(named)}' if named else None
+    own = place_terms([country])
+    # Without a country there is no region to name, so ask only for open roles.
+    wide = [*own, *OPEN_WORDS] if own else ["worldwide", "anywhere"]
+    return f'{sites} "{words}" remote {_any(wide)}'
+
+
 async def find_boards(
     get: Getter,
     key: str,
     words: str,
     kind: str,
     answered: Callable[[], None] | None = None,
+    *,
+    ring: str = REMOTE,
+    places: Sequence[str] = (),
+    country: str = "",
 ) -> list[str]:
     """One paid, site-limited Google search of the past week, for board names only.
 
     The key is in the address, so neither it nor the answer is put into an error.
     """
-    sites = " OR ".join(f"site:{host}" for host in BOARD_HOSTS[kind])
-    query = f'{sites} "{words}" remote'
+    query = board_query(words, kind, ring, places, country)
+    if query is None:
+        return []
     data = await get(
         "https://serpapi.com/search.json?engine=google&hl=en&num=20&tbs=qdr:w"
         f"&q={quote(query)}&api_key={quote(key)}"

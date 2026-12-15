@@ -46,6 +46,7 @@ class SettingsIn(BaseModel):
     boards: list[str] = Field(max_length=20)
     extra_terms: list[Term] = Field(alias="extraTerms", max_length=8)
     max_age_days: int = Field(alias="maxAgeDays", ge=1, le=60, strict=True)
+    open_to_relocating: bool = Field(alias="openToRelocating", default=False)
 
     @field_validator("timezone")
     @classmethod
@@ -87,6 +88,7 @@ class SettingsOut(BaseModel):
     boards: list[str]
     extra_terms: list[str] = Field(serialization_alias="extraTerms")
     max_age_days: int = Field(serialization_alias="maxAgeDays")
+    open_to_relocating: bool = Field(serialization_alias="openToRelocating")
 
 
 # Companies that hire in Kenya or Africa and publish an open job board. A new account
@@ -116,6 +118,7 @@ DEFAULTS = SettingsOut(
     boards=list(KENYA_BOARDS),
     extra_terms=[],
     max_age_days=14,
+    open_to_relocating=False,
 )
 
 
@@ -130,6 +133,7 @@ def settings_out(row: DiscoverySetting | None) -> SettingsOut:
         boards=list(row.boards),
         extra_terms=list(row.extra_terms),
         max_age_days=row.max_age_days,
+        open_to_relocating=row.open_to_relocating,
     )
 
 
@@ -236,3 +240,5 @@ class OverviewOut(BaseModel):
     running: bool
     counts: dict[str, int]
     serpapi: PaidSourceOut
+    # The country the person's search is for ("" when none is named).
+    country: str = ""

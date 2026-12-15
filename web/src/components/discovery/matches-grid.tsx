@@ -112,12 +112,14 @@ export function MatchesGrid({
   decide,
   emptyNote,
   searching,
+  country = '',
 }: {
   matches: readonly Match[]
   busy: boolean
   decide: Decide
   emptyNote: string
   searching: boolean
+  country?: string
 }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [page, setPage] = useState(1)
@@ -401,7 +403,13 @@ export function MatchesGrid({
           </h3>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
             {picks.map((m) => (
-              <MatchCard key={m.id} match={m} busy={busy} decide={decide} />
+              <MatchCard
+                key={m.id}
+                match={m}
+                busy={busy}
+                decide={decide}
+                country={country}
+              />
             ))}
           </ul>
         </section>
@@ -423,6 +431,7 @@ export function MatchesGrid({
                 busy={busy}
                 decide={decide}
                 first={view.page === 1 && i === 0}
+                country={country}
               />
             ))}
           </ul>

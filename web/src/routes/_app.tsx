@@ -8,6 +8,7 @@ import { Notifications } from '#/components/Notifications'
 import { PreparationWatcher } from '#/components/PreparationWatcher'
 import { getSession } from '#/lib/auth.functions'
 import { NAV_ITEMS } from '#/lib/app-nav'
+import { NOINDEX } from '#/lib/seo'
 import { CelebrationProvider } from '#/lib/celebrations'
 import { NotificationsProvider } from '#/lib/notifications'
 import { useSignOut } from '#/lib/use-sign-out'
@@ -22,6 +23,7 @@ export const Route = createFileRoute('/_app')({
     }
     return { user: session.user }
   },
+  head: () => ({ meta: [NOINDEX] }),
   component: AppShell,
   errorComponent: RouteError,
 })

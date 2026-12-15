@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { AuthForm } from '#/components/AuthForm'
 import { getAuthConfig } from '#/lib/auth.functions'
 import { safeNext } from '#/lib/auth-copy'
+import { NOINDEX } from '#/lib/seo'
 
 export const Route = createFileRoute('/sign-in')({
   // Google sends people back here with ?error= when it could not sign them in.
@@ -18,6 +19,7 @@ export const Route = createFileRoute('/sign-in')({
     }
   },
   loader: () => getAuthConfig(),
+  head: () => ({ meta: [{ title: 'Sign in | Jobmigo' }, NOINDEX] }),
   component: Page,
 })
 

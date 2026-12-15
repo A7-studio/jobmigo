@@ -6,6 +6,7 @@ import { HowItWorks } from '#/components/home/HowItWorks'
 import { Nav } from '#/components/home/Nav'
 import { Discover, Evaluate, Prepare } from '#/components/home/Sections'
 import { FinalCall, Pricing } from '#/components/home/Start'
+import { homeJsonLd, pageHead } from '#/lib/seo'
 import { getSiteConfig } from '#/lib/site.functions'
 
 const TITLE = 'Jobmigo: find jobs you fit and apply with a CV for each one'
@@ -15,28 +16,17 @@ const DESCRIPTION =
 export const Route = createFileRoute('/')({
   loader: () => getSiteConfig(),
   head: ({ loaderData }) => {
-    const url = loaderData?.publicUrl ?? ''
-    const image = `${url}/og.png`
+    const publicUrl = loaderData?.publicUrl
+    const head = pageHead({
+      title: TITLE,
+      description: DESCRIPTION,
+      path: '/',
+      publicUrl,
+    })
     return {
-      meta: [
-        { title: TITLE },
-        { name: 'description', content: DESCRIPTION },
-        { property: 'og:type', content: 'website' },
-        { property: 'og:site_name', content: 'Jobmigo' },
-        { property: 'og:title', content: TITLE },
-        { property: 'og:description', content: DESCRIPTION },
-        { property: 'og:url', content: url },
-        { property: 'og:image', content: image },
-        { property: 'og:image:width', content: '1200' },
-        { property: 'og:image:height', content: '630' },
-        { name: 'twitter:card', content: 'summary_large_image' },
-        { name: 'twitter:title', content: TITLE },
-        { name: 'twitter:description', content: DESCRIPTION },
-        { name: 'twitter:image', content: image },
-      ],
-      links: [
-        { rel: 'canonical', href: url },
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+      ...head,
+      scripts: [
+        { type: 'application/ld+json', children: homeJsonLd(publicUrl) },
       ],
     }
   },

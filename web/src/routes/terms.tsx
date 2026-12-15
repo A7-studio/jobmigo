@@ -1,10 +1,18 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Contact, LegalPage, P, Section } from '#/components/LegalPage'
+import { pageHead } from '#/lib/seo'
 import { getSiteConfig } from '#/lib/site.functions'
 
 export const Route = createFileRoute('/terms')({
   loader: () => getSiteConfig(),
-  head: () => ({ meta: [{ title: 'Terms of use | Jobmigo' }] }),
+  head: ({ loaderData }) =>
+    pageHead({
+      title: 'Terms of use | Jobmigo',
+      description:
+        'The terms for using Jobmigo: what the service does and does not do, your account, passes and payments, and acceptable use.',
+      path: '/terms',
+      publicUrl: loaderData?.publicUrl,
+    }),
   component: Terms,
 })
 

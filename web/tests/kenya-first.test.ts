@@ -52,12 +52,22 @@ describe('Kenya first', () => {
     postedAt: '2026-11-10T00:00:00Z',
   })
 
-  it('is the default order: nearest first, then newest', () => {
+  it('is the default order: nearest first, then best fit, then newest', () => {
     expect(NO_FILTERS.sort).toBe('foryou')
     expect(sortMatches([far, nbo, nbo2], 'foryou').map((x) => x.id)).toEqual([
       'nbo2',
       'nbo',
       'far',
+    ])
+    const strong = m({
+      id: 'strong',
+      reach: 0,
+      score: 80,
+      postedAt: '2026-10-01T00:00:00Z',
+    })
+    expect(sortMatches([nbo2, strong], 'foryou').map((x) => x.id)).toEqual([
+      'strong',
+      'nbo2',
     ])
   })
 
@@ -88,9 +98,11 @@ describe('Kenya first', () => {
 
   it('says how near a job is, and nothing when that is unclear', () => {
     expect(reachLabel(0)).toBe('Near you')
-    expect(reachLabel(1)).toBe('Remote, open to you')
-    expect(reachLabel(3)).toBeNull()
-    expect(factLabels(nbo)[0]).toBe('Near you')
+    expect(reachLabel(0, 'Kenya')).toBe('In Kenya')
+    expect(reachLabel(1, 'Kenya')).toBe('Remote, open to Kenya')
+    expect(reachLabel(2, 'Kenya')).toBe('Abroad')
+    expect(reachLabel(3, 'Kenya')).toBeNull()
+    expect(factLabels(nbo, 'Kenya')[0]).toBe('In Kenya')
   })
 
   it('builds site searches from typed words only', () => {

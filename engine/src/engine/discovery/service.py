@@ -104,6 +104,7 @@ async def put_settings(
         "boards": list(parsed.boards),
         "extra_terms": list(parsed.extra_terms),
         "max_age_days": parsed.max_age_days,
+        "open_to_relocating": parsed.open_to_relocating,
     }
     async with AsyncSession(database.engine) as session:
         await session.execute(
@@ -291,7 +292,11 @@ async def _search(
         problems.extend(notes)
     if "serpapi" in setting.sources and serpapi_key:
         more, notes = await found.read(
-            database, [q.roles for q in queries], setting.boards, get
+            database,
+            [q.roles for q in queries],
+            setting.boards,
+            get,
+            found.country_of([loc for q in queries for loc in q.locations]),
         )
         postings.extend(more)
         problems.extend(notes)
@@ -526,13 +531,28 @@ async def overview(
                 .limit(1)
             )
         ).scalar_one_or_none()
+        counting = [DiscoveryMatch.user_id == user_id]
+        if await _hide_abroad(session, user_id):
+            counting.append(
+                or_(
+                    DiscoveryMatch.state.not_in(("new", "listed")),
+                    DiscoveryMatch.reach != places.REACH_AFRICA,
+                )
+            )
         counted = (
             await session.execute(
                 select(DiscoveryMatch.state, func.count())
-                .where(DiscoveryMatch.user_id == user_id)
+                .where(*counting)
                 .group_by(DiscoveryMatch.state)
             )
         ).all()
+        locations = list(
+            await session.scalars(
+                select(func.unnest(Track.locations)).where(Track.user_id == user_id)
+            )
+        )
+        zone = row.timezone if row else DEFAULTS.timezone
+        country = found.country_of(places.default_locations(locations, zone))
         counts = {"new": 0, "filtered": 0, "kept": 0, "skipped": 0, "listed": 0}
         counts.update({state: n for state, n in counted})
         return OverviewOut(
@@ -545,7 +565,14 @@ async def overview(
             last_run=run_out(last) if last else None,
             running=user_id in _running,
             counts=counts,
+            country=country,
         )
+
+
+async def _hide_abroad(session: AsyncSession, user_id: uuid.UUID) -> bool:
+    """True when jobs abroad that need a move stay out of sight: the default."""
+    row = await session.get(DiscoverySetting, user_id)
+    return not (row and row.open_to_relocating)
 
 
 async def list_matches(
@@ -555,18 +582,18 @@ async def list_matches(
     if wanted not in ("new", "kept", "skipped", "filtered"):
         raise invalid()
     async with AsyncSession(database.engine) as session:
+        conditions = [DiscoveryMatch.user_id == user_id, DiscoveryMatch.state == wanted]
+        if wanted == "new" and await _hide_abroad(session, user_id):
+            conditions.append(DiscoveryMatch.reach != places.REACH_AFRICA)
         rows = (
             (
                 await session.execute(
                     select(DiscoveryMatch)
-                    .where(
-                        DiscoveryMatch.user_id == user_id,
-                        DiscoveryMatch.state == wanted,
-                    )
+                    .where(*conditions)
                     .order_by(
                         DiscoveryMatch.reach,
-                        DiscoveryMatch.posted_at.desc().nulls_last(),
                         DiscoveryMatch.score.desc(),
+                        DiscoveryMatch.posted_at.desc().nulls_last(),
                         DiscoveryMatch.id,
                     )
                     .limit(300)
@@ -627,6 +654,11 @@ def _when(row: DiscoveryMatch) -> float:
     return (row.posted_at or row.found_at).timestamp()
 
 
+async def _hide_abroad_for(database: Database, user_id: uuid.UUID) -> bool:
+    async with AsyncSession(database.engine) as session:
+        return await _hide_abroad(session, user_id)
+
+
 async def browse(
     *,
     user_id: uuid.UUID,
@@ -665,6 +697,8 @@ async def browse(
     ]
     if reach is not None:
         conditions.append(DiscoveryMatch.reach == reach)
+    elif await _hide_abroad_for(database, user_id):
+        conditions.append(DiscoveryMatch.reach != places.REACH_AFRICA)
     if source:
         conditions.append(DiscoveryMatch.source == source)
     if days:
@@ -705,7 +739,7 @@ async def browse(
             continue
         out.append((row, shown))
     if sort == "foryou":
-        out.sort(key=lambda p: (p[0].reach, -_when(p[0]), -p[0].score))
+        out.sort(key=lambda p: (p[0].reach, -p[0].score, -_when(p[0])))
     elif sort == "fit":
         out.sort(key=lambda p: (-p[0].score, p[0].reach, -_when(p[0])))
     else:
