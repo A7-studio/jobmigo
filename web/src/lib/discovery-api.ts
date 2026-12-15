@@ -71,7 +71,11 @@ export type Match = {
   snippet: string
   /** Read from the posting's own words; null when it does not clearly say. */
   facts: MatchFacts
+  /** What the score is made of; empty for a job scored before scores had parts. */
+  parts?: Partial<Record<ScorePart, number>>
 }
+
+export type ScorePart = 'role' | 'skills' | 'place' | 'level' | 'fresh'
 
 export type WorkMode = 'remote' | 'hybrid' | 'onsite'
 export type Level = 'entry' | 'mid' | 'senior' | 'lead'

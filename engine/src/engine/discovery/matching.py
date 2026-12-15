@@ -9,9 +9,13 @@ person's work at all is dropped without a trace; a gated one is kept with its re
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
-from engine.discovery.facts import ENTRY_LEVEL
+from engine.discovery.facts import ENTRY_LEVEL, level
 from engine.discovery.places import (
+    REACH_AFRICA,
+    REACH_HERE,
+    REACH_OPEN,
     REACH_OUT,
     nearness,
     outside_reach,
@@ -52,6 +56,17 @@ _SAME = {"developer": "engineer", "engineer": "developer"}
 # An entry-level job for someone who is not looking for one is never more than a
 # "possible" fit, whatever else it matches.
 ENTRY_CAP = 49
+# The score is five parts, each with a ceiling, so 100 needs every part to line up.
+ROLE_MAX, SKILLS_MAX, PLACE_MAX, LEVEL_MAX, FRESH_MAX = 40, 25, 20, 10, 5
+SKILL_POINTS = 5
+# A posting with less role and skill evidence than this is not this person's work.
+MIN_WORK = 25
+# Place: the same town 20, the same country 17, remote and open to them 15, elsewhere
+# in Africa 10, not stated 4, out of reach 0.
+_TOWN = 20
+_PLACE_POINTS = {REACH_HERE: 17, REACH_OPEN: 15, REACH_AFRICA: 10, REACH_OUT: 0}
+_PLACE_UNCLEAR = 4
+_LEVELS = ("entry", "mid", "senior", "lead")
 _WORD = re.compile(r"[a-z0-9][a-z0-9+#.]*", re.I)
 
 
@@ -75,6 +90,7 @@ class Verdict:
     reasons: list[str] = field(default_factory=list)
     removed: str | None = None
     reach: int = 3
+    parts: dict[str, int] = field(default_factory=dict)
 
 
 def _words(text: str) -> list[str]:
@@ -116,24 +132,23 @@ def score_for(
     if fit < 0.5 and not in_title and not extra_title:
         return None
     reasons: list[str] = []
-    score = round(fit * 55)
+    role_points = round(fit * ROLE_MAX)
     if role and fit >= 0.5:
         reasons.append(f"Title matches your target role “{role}”")
+    if extra_title:
+        # The person's own words are role evidence: they can fill the role part.
+        role_points = ROLE_MAX
+        reasons.append("Title has your word: " + ", ".join(extra_title[:3]))
     skills = [*in_title, *in_text]
-    score += min(len(skills), 6) * 5 + (20 if in_title else 0)
+    skill_points = min((2 * len(in_title) + len(in_text)) * SKILL_POINTS, SKILLS_MAX)
     if skills:
         reasons.append("Mentions your skills: " + ", ".join(skills[:5]))
-    if extra_title:
-        score += 30
-        reasons.append("Title has your word: " + ", ".join(extra_title[:3]))
+    if role_points + skill_points < MIN_WORK:
+        return None
     entry = ENTRY_LEVEL.search(posting.title) is not None
     wants_entry = any(ENTRY_LEVEL.search(r) for r in query.roles or [query.name])
     if entry:
-        score -= 25
         reasons.append("Entry-level role")
-    score = max(0, min(score, 100))
-    if score < 30:
-        return None
     # A place Google filled in from the search says nothing about the job itself.
     location = (
         None
@@ -142,9 +157,20 @@ def score_for(
     )
     near = nearness(location, query.locations)
     if near:
-        # Only after the work itself fits: being near never makes a bad match good.
-        score = min(score + near[0], 100)
         reasons.insert(0, near[1])
+    where = (
+        REACH_OUT
+        if outside_reach(posting.location, query.locations)
+        else reach(location, query.locations)
+    )
+    parts = {
+        "role": role_points,
+        "skills": skill_points,
+        "place": _place_points(where, near),
+        "level": level_points(posting.title, query.roles or [query.name]),
+        "fresh": fresh_points(posting.posted_at),
+    }
+    score = sum(parts.values())
     status, region = region_status(
         posting.title, posting.location, text, query.eligibility, query.locations
     )
@@ -167,14 +193,38 @@ def score_for(
     removed = removal.reason if removal else None
     if removed is None:
         removed = outside_reach(posting.location, query.locations)
-    where = (
-        REACH_OUT
-        if outside_reach(posting.location, query.locations)
-        else reach(location, query.locations)
-    )
     if entry and not wants_entry:
         score = min(score, ENTRY_CAP)
-    return Verdict(query.track_id, score, reasons, removed, where)
+    return Verdict(query.track_id, min(score, 100), reasons, removed, where, parts)
+
+
+def _place_points(where: int, near: tuple[int, str] | None) -> int:
+    # nearness gives its most points (15) only for the person's own town.
+    if where == REACH_HERE and near and near[0] >= 15:
+        return _TOWN
+    return _PLACE_POINTS.get(where, _PLACE_UNCLEAR)
+
+
+def level_points(title: str, roles: Sequence[str]) -> int:
+    """How well the job's level suits the track's: same 10, unstated 5, a step off 3."""
+    job = level(title)
+    wanted = next((lv for r in roles if (lv := level(r)) is not None), None)
+    if job is None:
+        return 5
+    if wanted is None:
+        # No level in the track's roles: any level but entry suits.
+        return 0 if job == "entry" else 7
+    gap = abs(_LEVELS.index(job) - _LEVELS.index(wanted))
+    return LEVEL_MAX if gap == 0 else 3 if gap == 1 else 0
+
+
+def fresh_points(posted_at: datetime | None, now: datetime | None = None) -> int:
+    """Newer jobs are likelier still open: this week 5, within three weeks 3."""
+    if posted_at is None:
+        return 0
+    when = posted_at if posted_at.tzinfo else posted_at.replace(tzinfo=UTC)
+    days = ((now or datetime.now(UTC)) - when).days
+    return FRESH_MAX if days <= 7 else 3 if days <= 21 else 0
 
 
 def best_verdict(

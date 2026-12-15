@@ -17,6 +17,7 @@ import {
   cardReasons,
   factLabels,
   fitBand,
+  fitWord,
   fitWords,
   initial,
   listKey,
@@ -26,6 +27,7 @@ import {
   reachLabel,
   ringGroups,
   sourceLabel,
+  scoreParts,
   strength,
 } from '#/lib/discovery-view'
 import type { RingGroup } from '#/lib/discovery-view'
@@ -48,6 +50,7 @@ const PILL_TONE = {
 } as const
 
 /** The match score as a small ring with the number inside. */
+/** The fit as a ring filled to the score, with the band's word: never a percentage. */
 export function ScoreRing({
   score,
   size = 'md',
@@ -60,8 +63,8 @@ export function ScoreRing({
   const length = 2 * Math.PI * r
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center ${size === 'lg' ? 'size-14' : 'size-11'} ${RING_TONE[fitBand(score)]}`}
-      title={`${fitWords(score)}: ${value}%`}
+      className={`relative inline-flex shrink-0 items-center justify-center ${size === 'lg' ? 'size-16' : 'size-12'} ${RING_TONE[fitBand(score)]}`}
+      title={`${fitWords(score)}: ${value} of 100`}
     >
       <svg viewBox="0 0 40 40" className="absolute inset-0" aria-hidden="true">
         <circle
@@ -86,16 +89,57 @@ export function ScoreRing({
         />
       </svg>
       <span
+        aria-hidden="true"
         className={
-          size === 'lg' ? 'text-base font-bold' : 'text-[13px] font-bold'
+          size === 'lg'
+            ? 'text-[11px] font-bold tracking-tight'
+            : 'text-[9px] font-bold tracking-tight'
         }
       >
-        {value}
+        {fitWord(score)}
       </span>
       <span className="sr-only">
-        {fitWords(score)}, {value} percent
+        {fitWords(score)}, {value} of 100
       </span>
     </span>
+  )
+}
+
+/** What the score is made of, part by part, so the person can check it. */
+export function ScoreParts({ match }: { match: Match }) {
+  const parts = scoreParts(match)
+  if (parts.length === 0) return null
+  return (
+    <section className="flex flex-col gap-2">
+      <h4 className="text-sm font-bold text-ink">
+        How the score is made{' '}
+        <span className="font-normal text-muted">
+          ({strength(match.score)} of 100)
+        </span>
+      </h4>
+      <ul className="flex flex-col gap-1.5">
+        {parts.map((p) => (
+          <li
+            key={p.key}
+            className="grid grid-cols-[7.5rem_1fr_3.5rem] items-center gap-3 text-[13px]"
+          >
+            <span className="text-muted">{p.label}</span>
+            <span
+              aria-hidden="true"
+              className="h-1.5 overflow-hidden rounded-full bg-surface-sunken"
+            >
+              <span
+                className="block h-full rounded-full bg-ink/60"
+                style={{ width: `${(p.value / p.max) * 100}%` }}
+              />
+            </span>
+            <span className="text-right text-ink tabular-nums">
+              {p.value} of {p.max}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -272,14 +316,7 @@ export function MatchRow({
       </button>
       <div className="flex items-center justify-between gap-4 border-t border-border pt-3 sm:border-0 sm:pt-0">
         {match.state !== 'filtered' && (
-          <span className="flex items-center gap-2 sm:flex-col sm:gap-1">
-            <ScoreRing score={match.score} size="lg" />
-            <span
-              className={`text-[11px] font-bold tracking-wide uppercase ${RING_TONE[fitBand(match.score)]}`}
-            >
-              {fitWords(match.score)}
-            </span>
-          </span>
+          <ScoreRing score={match.score} size="lg" />
         )}
         <span className="flex items-center gap-1.5">
           <Actions match={match} busy={busy} decide={decide} />
@@ -330,7 +367,9 @@ export function MatchDetail({
           </h3>
           <p className="text-sm text-muted">{match.company}</p>
         </div>
-        {match.state !== 'filtered' && <ScoreRing score={match.score} />}
+        {match.state !== 'filtered' && (
+          <ScoreRing score={match.score} size="lg" />
+        )}
       </header>
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
@@ -398,6 +437,8 @@ export function MatchDetail({
           </ul>
         </section>
       )}
+
+      {match.state !== 'filtered' && <ScoreParts match={match} />}
 
       {match.snippet && (
         <section className="flex flex-col gap-1.5">

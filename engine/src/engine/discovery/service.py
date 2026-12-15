@@ -245,6 +245,7 @@ async def _run(
                 reliefweb_appname,
             )
             problems.extend(found)
+            await rescore_open(user_id=user_id, database=database)
     except Exception:
         log.exception("discovery run failed")
         status = "failed"
@@ -393,6 +394,7 @@ async def _search(
                 score=verdict.score,
                 reach=verdict.reach,
                 reasons=verdict.reasons,
+                parts=verdict.parts,
                 filter_reason=verdict.removed,
             )
         )
@@ -581,6 +583,8 @@ async def list_matches(
     wanted = state or "new"
     if wanted not in ("new", "kept", "skipped", "filtered"):
         raise invalid()
+    if wanted == "new":
+        await _rescore_if_old(user_id, database)
     async with AsyncSession(database.engine) as session:
         conditions = [DiscoveryMatch.user_id == user_id, DiscoveryMatch.state == wanted]
         if wanted == "new" and await _hide_abroad(session, user_id):
@@ -605,6 +609,76 @@ async def list_matches(
         if wanted == "new":
             rows = spread_companies(rows)
         return [match_out(r) for r in rows]
+
+
+# Said when a job held from an earlier search no longer fits any track.
+NO_LONGER_FITS = "No longer matches your tracks"
+
+
+async def rescore_open(*, user_id: uuid.UUID, database: Database) -> dict[str, int]:
+    """Score the jobs still to decide again with today's rules.
+
+    A search skips jobs it already holds, so without this a job found before a rule
+    changed keeps its old score and place. One that a rule now removes moves to the
+    filtered list with the reason; kept, skipped and filtered jobs are left alone.
+    """
+    counts = {"rescored": 0, "filtered": 0}
+    async with AsyncSession(database.engine) as session:
+        setting = settings_out(await session.get(DiscoverySetting, user_id))
+        queries = await _queries(session, user_id, setting.timezone)
+        if not queries:
+            return counts
+        rows = (
+            await session.scalars(
+                select(DiscoveryMatch).where(
+                    DiscoveryMatch.user_id == user_id, DiscoveryMatch.state == "new"
+                )
+            )
+        ).all()
+        for row in rows:
+            posting = sources.Posting(
+                row.source,
+                row.company,
+                row.title,
+                row.location,
+                row.url,
+                row.description,
+                row.posted_at,
+                row.salary,
+                markup=False,
+            )
+            verdict = best_verdict(
+                posting, row.description, queries, setting.extra_terms
+            )
+            counts["rescored"] += 1
+            if verdict is None:
+                row.state, row.filter_reason = "filtered", NO_LONGER_FITS
+                counts["filtered"] += 1
+                continue
+            row.track_id = uuid.UUID(verdict.track_id)
+            row.score, row.reach = verdict.score, verdict.reach
+            row.reasons, row.parts = verdict.reasons, verdict.parts
+            if verdict.removed:
+                row.state, row.filter_reason = "filtered", verdict.removed
+                counts["filtered"] += 1
+        await session.commit()
+    return counts
+
+
+async def _rescore_if_old(user_id: uuid.UUID, database: Database) -> None:
+    """Once after an upgrade: jobs scored before scores had parts are scored again."""
+    async with AsyncSession(database.engine) as session:
+        old = await session.scalar(
+            select(DiscoveryMatch.id)
+            .where(
+                DiscoveryMatch.user_id == user_id,
+                DiscoveryMatch.state == "new",
+                DiscoveryMatch.parts == {},
+            )
+            .limit(1)
+        )
+    if old is not None:
+        await rescore_open(user_id=user_id, database=database)
 
 
 PER_COMPANY = 2

@@ -47,11 +47,14 @@ export function KitStep({
   jobId,
   kind,
   trackId: preferred = null,
+  locked = false,
 }: {
   jobId: string
   kind: OpportunityKind
   /** The track the job was prepared for, so this step shows that one first. */
   trackId?: string | null
+  /** The page chose the track for every step: no picker here. */
+  locked?: boolean
 }) {
   const client = useQueryClient()
   const [chosen, setChosen] = useState<string | null>(preferred)
@@ -81,9 +84,10 @@ export function KitStep({
     retry: false,
   })
   const trackList = (tracks.data ?? []).filter((t) => t.kind === kind)
+  const want = locked ? preferred : chosen
   const trackId =
-    chosen && trackList.some((t) => t.id === chosen)
-      ? chosen
+    want && trackList.some((t) => t.id === want)
+      ? want
       : (trackList.at(0)?.id ?? null)
 
   const kits = useQuery({
@@ -249,7 +253,7 @@ export function KitStep({
         before you use it.
       </p>
 
-      {trackList.length > 1 ? (
+      {locked ? null : trackList.length > 1 ? (
         <label className="flex flex-wrap items-center gap-2 text-sm font-bold text-ink">
           Track
           <select

@@ -68,10 +68,10 @@ export function MatchCard({
         </div>
         {match.state !== 'filtered' && (
           <span
-            title="How closely this job matches your roles and what you want"
+            title={`How closely this job matches your roles and what you want: ${strength(match.score)} of 100`}
             className={`rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap ${FIT_TONE[fitBand(match.score)]}`}
           >
-            {fitWords(match.score)} · {strength(match.score)}%
+            {fitWords(match.score)}
           </span>
         )}
       </div>
