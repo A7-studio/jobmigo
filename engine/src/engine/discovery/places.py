@@ -164,6 +164,41 @@ _WIDE = re.compile(
 REACH_HERE, REACH_OPEN, REACH_AFRICA, REACH_UNCLEAR, REACH_OUT = 0, 1, 2, 3, 4
 
 
+# Places a posting's own text can tie a remote job to, outside Africa. "US", "UK" and
+# "EU" are matched in capitals only, so "join us" is not read as a place.
+_ABROAD = (
+    r"(?:united states(?: of america)?|(?-i:US|U\.S\.A?\.?)|usa|canada|united kingdom"
+    r"|(?-i:UK)|europe|european union|(?-i:EU)|india|australia|brazil|mexico|latam"
+    r"|latin america|apac|north america)"
+)
+_TIED_ABROAD = re.compile(
+    rf"\bremote\s*[-\u2013\u2014(:,]\s*{_ABROAD}(?![a-z])"
+    rf"|\b(?:based|located|living|residing) in (?:the )?{_ABROAD}(?![a-z])"
+    rf"|\b{_ABROAD}[\s-]based\b"
+    rf"|\bwithin (?:the )?{_ABROAD}(?![a-z])",
+    re.I,
+)
+
+
+def tied_abroad(location: str | None, text: str, mine: Sequence[str]) -> bool:
+    """True when a country-only location is likely the searcher's place, not the job's.
+
+    Google Jobs labels many remote jobs with the place that was searched for, so a job
+    "in Kenya" can say "Remote - United States" in its own words. When the location
+    names no town and the text ties the job to a country outside Africa without also
+    naming the person's own country, the location says nothing reliable.
+    """
+    where = (location or "").strip()
+    if not where or not mine:
+        return False
+    towns = places_in(where) - {c.casefold() for c in COUNTRIES}
+    if towns or not countries_in(where):
+        return False
+    if not _TIED_ABROAD.search(text):
+        return False
+    return not (countries_in(text) & countries_in(", ".join(mine)))
+
+
 def default_locations(locations: Sequence[str], zone: str) -> list[str]:
     """The track's own places, or Kenya for an account on Nairobi time."""
     if locations:

@@ -602,7 +602,42 @@ async def list_matches(
             .scalars()
             .all()
         )
+        if wanted == "new":
+            rows = spread_companies(rows)
         return [match_out(r) for r in rows]
+
+
+PER_COMPANY = 2
+_COMPANY_NOISE = re.compile(
+    r"\b(?:inc|llc|ltd|limited|plc|gmbh|corp|corporation|co|company)\b|[^\w\s]", re.I
+)
+
+
+def _same(text: str) -> str:
+    return " ".join(_COMPANY_NOISE.sub(" ", text.casefold()).split())
+
+
+def spread_companies(
+    rows: Sequence[DiscoveryMatch], per_company: int = PER_COMPANY
+) -> list[DiscoveryMatch]:
+    """The list to decide from: one row per job, and a few per company at most.
+
+    Rows come best first, so the ones kept are the best. A job board that re-posts many
+    roles would otherwise fill the page; the rest stay in All jobs. The same title from
+    the same company found through two sources shows once.
+    """
+    seen: set[tuple[str, str]] = set()
+    per: dict[str, int] = {}
+    out: list[DiscoveryMatch] = []
+    for row in rows:
+        company = _same(row.company) or row.url
+        job = (company, _same(row.title))
+        if job in seen or per.get(company, 0) >= per_company:
+            continue
+        seen.add(job)
+        per[company] = per.get(company, 0) + 1
+        out.append(row)
+    return out
 
 
 def _id(value: str) -> uuid.UUID:

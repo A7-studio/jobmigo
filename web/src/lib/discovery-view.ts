@@ -229,15 +229,137 @@ const labelOf = (
   value: string | null,
 ): string | null => list.find((o) => o.value === value)?.label ?? null
 
-/** The facts a card can show, only those the posting actually gave. */
+/**
+ * The few facts a card shows. The place is said once, by the ring ("In Kenya"); the
+ * level only when it is a warning (entry level) or a lead role; the job type only when
+ * it is not full time. Everything else is in the job's own view.
+ */
 export const factLabels = (m: Match, country = ''): string[] =>
   [
     reachLabel(m.reach, country),
+    m.facts.level === 'entry' || m.facts.level === 'lead'
+      ? labelOf(LEVELS, m.facts.level)
+      : null,
+    m.facts.jobType && m.facts.jobType !== 'full_time'
+      ? labelOf(JOB_TYPES, m.facts.jobType)
+      : null,
+  ].filter((v): v is string => v !== null)
+
+/** Every fact the posting gave, for the job's own view. */
+export const allFacts = (m: Match): string[] =>
+  [
     labelOf(PLACES, m.facts.place),
     labelOf(WORK_MODES, m.facts.workMode),
     labelOf(LEVELS, m.facts.level),
     labelOf(JOB_TYPES, m.facts.jobType),
   ].filter((v): v is string => v !== null)
+
+/** Where the job is, in one short phrase: the ring, or the posting's own words. */
+export const placeText = (m: Match, country = ''): string =>
+  reachLabel(m.reach, country) ?? m.location ?? 'Place not stated'
+
+/** Reasons that add to what the place label already says, at most `max`. */
+export function cardReasons(m: Match, max = 2): string[] {
+  return m.reasons
+    .filter((r) => !/, where you are$/.test(r) && !/^In East Africa\b/.test(r))
+    .slice(0, max)
+}
+
+/** The first letter or digit of a company's name, for its round mark. */
+export const initial = (company: string): string =>
+  (company.match(/[\p{L}\p{N}]/u)?.[0] ?? '?').toUpperCase()
+
+export type RingGroup = { key: string; label: string | null; items: Match[] }
+
+/**
+ * The list in rings, nearest first: where you are, remote and open to you, place not
+ * stated, then abroad (only present when the person is open to relocating). A ring
+ * with nothing in it is left out.
+ */
+export function ringGroups(
+  matches: readonly Match[],
+  country = '',
+): RingGroup[] {
+  const rings: { key: string; reach: number[]; label: string }[] = [
+    { key: 'here', reach: [0], label: country ? `In ${country}` : 'Near you' },
+    {
+      key: 'open',
+      reach: [1],
+      label: country ? `Remote, open to ${country}` : 'Remote, open to you',
+    },
+    { key: 'unclear', reach: [3], label: 'Place not stated' },
+    { key: 'abroad', reach: [2], label: 'Abroad' },
+    { key: 'out', reach: [4], label: 'Not open to you' },
+  ]
+  return rings
+    .map((r) => ({
+      key: r.key,
+      label: r.label,
+      items: matches.filter((m) => r.reach.includes(m.reach)),
+    }))
+    .filter((g) => g.items.length > 0)
+}
+
+/** After a job leaves the list, the one to select: the next, or the last when it was. */
+export function nextSelection(
+  ids: readonly string[],
+  removed: string,
+): string | null {
+  const at = ids.indexOf(removed)
+  const rest = ids.filter((id) => id !== removed)
+  if (rest.length === 0) return null
+  if (at < 0) return rest[0]
+  return rest[Math.min(at, rest.length - 1)]
+}
+
+export type ListKey =
+  'down' | 'up' | 'keep' | 'skip' | 'open' | 'help' | 'detail' | 'close'
+
+/** What a key press on the list means, or null. Never while typing or with a modifier. */
+export function listKey(e: {
+  key: string
+  altKey: boolean
+  ctrlKey: boolean
+  metaKey: boolean
+  target: EventTarget | null
+}): ListKey | null {
+  if (e.altKey || e.ctrlKey || e.metaKey) return null
+  const el = e.target as {
+    tagName?: string
+    isContentEditable?: boolean
+  } | null
+  const tag = el?.tagName?.toUpperCase() ?? ''
+  if (
+    tag === 'INPUT' ||
+    tag === 'TEXTAREA' ||
+    tag === 'SELECT' ||
+    el?.isContentEditable
+  ) {
+    return null
+  }
+  if (e.key === 'Escape') return 'close'
+  // Enter on a button or link already presses it.
+  if (e.key === 'Enter')
+    return tag === 'BUTTON' || tag === 'A' ? null : 'detail'
+  switch (e.key) {
+    case 'j':
+    case 'ArrowDown':
+      return 'down'
+    case 'k':
+    case 'ArrowUp':
+      return 'up'
+    case 'y':
+      return 'keep'
+    case 'n':
+      return 'skip'
+    case 'o':
+      return 'open'
+    case '?':
+      return 'help'
+    default:
+      return null
+  }
+}
 
 /** Whether anything narrows the list (the sort order does not). */
 export const filtersActive = (f: Filters): boolean =>

@@ -23,6 +23,9 @@ export type IconName =
   | 'chevron-right'
   | 'bell'
   | 'plus'
+  | 'pin'
+  | 'briefcase'
+  | 'layers'
 
 const PATHS: Record<IconName, ReactNode> = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
@@ -76,6 +79,14 @@ const PATHS: Record<IconName, ReactNode> = {
   file: <path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 15h5" />,
   'chevron-left': <path d="M15 5l-7 7 7 7" />,
   'chevron-right': <path d="M9 5l7 7-7 7" />,
+  pin: (
+    <>
+      <path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" />
+      <circle cx="12" cy="10" r="2" />
+    </>
+  ),
+  briefcase: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
+  layers: <path d="M12 4l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4" />,
   trophy: (
     <path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6" />
   ),

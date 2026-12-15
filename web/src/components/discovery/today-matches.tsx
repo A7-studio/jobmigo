@@ -15,6 +15,7 @@ import {
 import type { Match, MatchState } from '#/lib/discovery-api'
 import { discoveryCopy, runNote, runSummary } from '#/lib/discovery-view'
 import { AllJobs } from './all-jobs'
+import { MatchRowsLoading } from './match-list'
 import { MatchesGrid } from './matches-grid'
 import { SearchSettings } from './search-settings'
 
@@ -38,6 +39,13 @@ export function TodayMatches() {
   const [busy, setBusy] = useState(false)
   const [deciding, setDeciding] = useState(false)
   const [notice, setNotice] = useState('')
+  // The last job skipped, so the notice can offer to put it back for a few seconds.
+  const [undoable, setUndoable] = useState<Match | null>(null)
+  useEffect(() => {
+    if (undoable === null) return
+    const timer = setTimeout(() => setUndoable(null), 8000)
+    return () => clearTimeout(timer)
+  }, [undoable])
   const toastError = useErrorToast()
 
   const overview = useQuery({
@@ -84,7 +92,8 @@ export function TodayMatches() {
     // Stay in the searching state until the new list is here.
     await refresh()
     setBusy(false)
-    setNotice(runSummary(result.data))
+    // The heading line already shows the new run's summary; saying it twice is noise.
+    setNotice('')
   }
 
   async function decide(match: Match, state: 'new' | 'kept' | 'skipped') {
@@ -96,6 +105,7 @@ export function TodayMatches() {
       await refresh()
       return
     }
+    setUndoable(state === 'skipped' ? match : null)
     setNotice(
       state === 'kept'
         ? `We are getting ${match.title} ready for you. We will tell you when it is done.`
@@ -205,6 +215,23 @@ export function TodayMatches() {
         className="text-sm text-muted empty:hidden"
       >
         {notice}
+        {undoable && notice ? (
+          <>
+            {' '}
+            <button
+              type="button"
+              disabled={deciding}
+              onClick={() => {
+                const back = undoable
+                setUndoable(null)
+                void decide(back, 'new')
+              }}
+              className="font-bold text-accent-soft-ink underline"
+            >
+              Undo
+            </button>
+          </>
+        ) : null}
       </div>
       {data?.lastRun && runNote(data.lastRun) !== null && (
         <p className="rounded-xl bg-neutral-bg px-4 py-3 text-[13px] text-neutral-ink">
@@ -228,16 +255,7 @@ export function TodayMatches() {
           country={data?.country ?? ''}
         />
       )}
-      {view !== 'all' && matches.isPending && (
-        <div
-          role="status"
-          aria-label="Loading jobs for you"
-          className="flex animate-pulse flex-col gap-3 motion-reduce:animate-none"
-        >
-          <div className="h-28 rounded-2xl bg-surface-sunken" />
-          <div className="h-28 rounded-2xl bg-surface-sunken" />
-        </div>
-      )}
+      {view !== 'all' && matches.isPending && <MatchRowsLoading />}
       {view !== 'all' && matches.isError && (
         <Problem
           title="We could not load the list"
@@ -259,6 +277,7 @@ export function TodayMatches() {
           searching={running}
           decide={decide}
           country={data?.country ?? ''}
+          layout={view === 'new' ? 'list' : 'grid'}
           emptyNote={
             view === 'new'
               ? 'Nothing waiting. Press Search now, or check that what you are looking for is set up and your profile has confirmed skills.'
