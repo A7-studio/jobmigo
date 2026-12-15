@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Icon } from '#/components/ui/icons'
+import type { IconName } from '#/components/ui/icons'
 import {
   IconButton,
   IconLink,
@@ -8,6 +9,9 @@ import {
 } from '#/components/ui/icon-button'
 import type { Match } from '#/lib/discovery-api'
 import {
+  JOB_TYPES,
+  LEVELS,
+  WORK_MODES,
   allFacts,
   cardReasons,
   factLabels,
@@ -27,6 +31,9 @@ import type { RingGroup } from '#/lib/discovery-view'
 import { safeHref } from '#/lib/jobs-view'
 import type { Decide } from './match-card'
 
+const label = (list: { value: string; label: string }[], v: string): string =>
+  list.find((o) => o.value === v)?.label ?? v
+
 const RING_TONE = {
   strong: 'text-good-ink',
   good: 'text-info-ink',
@@ -40,13 +47,19 @@ const PILL_TONE = {
 } as const
 
 /** The match score as a small ring with the number inside. */
-export function ScoreRing({ score }: { score: number }) {
+export function ScoreRing({
+  score,
+  size = 'md',
+}: {
+  score: number
+  size?: 'md' | 'lg'
+}) {
   const value = strength(score)
   const r = 17
   const length = 2 * Math.PI * r
   return (
     <span
-      className={`relative inline-flex size-11 shrink-0 items-center justify-center ${RING_TONE[fitBand(score)]}`}
+      className={`relative inline-flex shrink-0 items-center justify-center ${size === 'lg' ? 'size-14' : 'size-11'} ${RING_TONE[fitBand(score)]}`}
       title={`${fitWords(score)}: ${value}%`}
     >
       <svg viewBox="0 0 40 40" className="absolute inset-0" aria-hidden="true">
@@ -71,7 +84,13 @@ export function ScoreRing({ score }: { score: number }) {
           transform="rotate(-90 20 20)"
         />
       </svg>
-      <span className="text-[13px] font-bold">{value}</span>
+      <span
+        className={
+          size === 'lg' ? 'text-base font-bold' : 'text-[13px] font-bold'
+        }
+      >
+        {value}
+      </span>
       <span className="sr-only">
         {fitWords(score)}, {value} percent
       </span>
@@ -181,66 +200,107 @@ export function MatchRow({
   country?: string
 }) {
   const posted = postedNote(match.postedAt)
-  const reasons = cardReasons(match)
-  const warn = match.facts.level === 'entry'
+  const reason = cardReasons(match, 1)[0]
+  const facts: { icon: IconName; text: string; warn?: boolean }[] = [
+    { icon: 'pin', text: placeText(match, country) },
+    ...(match.facts.workMode
+      ? [
+          {
+            icon: 'layers' as IconName,
+            text: label(WORK_MODES, match.facts.workMode),
+          },
+        ]
+      : []),
+    ...(match.facts.jobType
+      ? [
+          {
+            icon: 'briefcase' as IconName,
+            text: label(JOB_TYPES, match.facts.jobType),
+          },
+        ]
+      : []),
+    ...(match.facts.level
+      ? [
+          {
+            icon: 'trophy' as IconName,
+            text: label(LEVELS, match.facts.level),
+            warn: match.facts.level === 'entry',
+          },
+        ]
+      : []),
+    ...(posted ? [{ icon: 'clock' as IconName, text: posted }] : []),
+  ]
   return (
     <li
       data-match={match.id}
-      className={`flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition ${
+      className={`flex flex-col gap-3 rounded-2xl border bg-surface p-4 transition sm:flex-row sm:items-center sm:gap-5 ${
         selected
-          ? 'border-ink bg-surface shadow-sm'
-          : 'border-border bg-surface hover:border-border-strong'
+          ? 'border-ink shadow-sm'
+          : 'border-border hover:border-border-strong hover:shadow-sm'
       }`}
     >
       <button
         type="button"
         onClick={onSelect}
         aria-current={selected ? 'true' : undefined}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        aria-label={`Open ${match.title} at ${match.company}`}
+        className="flex min-w-0 flex-1 items-start gap-4 text-left"
       >
         <CompanyMark company={match.company} />
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate font-display text-[15px] font-bold text-ink">
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <span className="font-display text-[17px] leading-snug font-bold text-ink">
             {match.title}
           </span>
-          <span className="truncate text-[13px] text-muted">
-            {[match.company, placeText(match, country), posted]
-              .filter(Boolean)
-              .join(' · ')}
-            {warn && (
-              <span className="ml-2 rounded-full bg-warn-bg px-2 py-0.5 text-[11px] font-bold text-warn-ink">
-                Entry level
-              </span>
-            )}
+          <span className="text-sm text-muted">
+            {match.company}
+            {match.salary ? ` · ${match.salary}` : ''}
           </span>
-          {reasons.length > 0 && (
-            <span className="truncate text-[12px] text-faint">
-              {reasons.join(' · ')}
-            </span>
-          )}
+          <span className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
+            {facts.map((f) => (
+              <span
+                key={f.text}
+                className={`inline-flex items-center gap-1.5 ${f.warn ? 'font-bold text-warn-ink' : ''}`}
+              >
+                <Icon name={f.icon} size={15} />
+                {f.text}
+              </span>
+            ))}
+          </span>
+          {reason && <span className="text-[13px] text-faint">✓ {reason}</span>}
         </span>
       </button>
-      {match.state !== 'filtered' && <ScoreRing score={match.score} />}
-      <span className="hidden items-center gap-1.5 sm:flex">
-        <Actions match={match} busy={busy} decide={decide} />
-      </span>
+      <div className="flex items-center justify-between gap-4 border-t border-border pt-3 sm:border-0 sm:pt-0">
+        {match.state !== 'filtered' && (
+          <span className="flex items-center gap-2 sm:flex-col sm:gap-1">
+            <ScoreRing score={match.score} size="lg" />
+            <span
+              className={`text-[11px] font-bold tracking-wide uppercase ${RING_TONE[fitBand(match.score)]}`}
+            >
+              {fitWords(match.score)}
+            </span>
+          </span>
+        )}
+        <span className="flex items-center gap-1.5">
+          <Actions match={match} busy={busy} decide={decide} />
+        </span>
+      </div>
     </li>
   )
 }
 
-/** The selected job in full, beside the list (or as its own view on a phone). */
+/** The selected job in full, in the drawer. */
 export function MatchDetail({
   match,
   busy,
   decide,
   country = '',
-  onBack,
+  onClose,
 }: {
   match: Match
   busy: boolean
   decide: Decide
   country?: string
-  onBack?: () => void
+  onClose?: () => void
 }) {
   const posted = postedNote(match.postedAt)
   const place = reachLabel(match.reach, country)
@@ -250,13 +310,13 @@ export function MatchDetail({
   return (
     <article
       aria-label={`${match.title} at ${match.company}`}
-      className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5"
+      className="flex flex-col gap-4 p-5"
     >
-      {onBack && (
+      {onClose && (
         <button
           type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-1 self-start text-sm font-bold text-accent-soft-ink lg:hidden"
+          onClick={onClose}
+          className="inline-flex items-center gap-1 self-start text-sm font-bold text-accent-soft-ink"
         >
           <Icon name="chevron-left" size={16} /> Back to the list
         </button>
@@ -359,13 +419,16 @@ const KEYS: [string, string][] = [
   ['k / ↑', 'Previous job'],
   ['y', 'I’m interested'],
   ['n', 'Not for me'],
+  ['Enter', 'Open the job'],
+  ['Esc', 'Close the job'],
   ['o', 'Read the posting'],
   ['?', 'Show or hide these keys'],
 ]
 
 /**
- * The jobs to decide on as a compact list, with the selected one open beside it. In
- * rings (nearest first) when `grouped`. Keys move and decide without a mouse.
+ * The jobs to decide on as full-width rows; a row opens the job in a drawer from the
+ * right (the whole screen on a phone). In rings (nearest first) when `grouped`. Keys
+ * move, open and decide without a mouse.
  */
 export function MatchList({
   matches,
@@ -394,6 +457,12 @@ export function MatchList({
   const [help, setHelp] = useState(false)
   const lastIds = useRef<readonly string[]>(ids)
   const listRef = useRef<HTMLDivElement>(null)
+  const drawerRef = useRef<HTMLElement>(null)
+
+  // The drawer takes focus when it opens, so keys and screen readers start there.
+  useEffect(() => {
+    if (opened) drawerRef.current?.focus()
+  }, [opened])
 
   // When the selected job leaves (decided), select the one that took its place.
   useEffect(() => {
@@ -410,6 +479,7 @@ export function MatchList({
   }, [ids, selectedId])
 
   const selected = ordered.find((m) => m.id === selectedId) ?? null
+  const open = opened && selected !== null
 
   const decideHere: Decide = async (match, state) => {
     if (state !== 'new' && match.id === selectedId) {
@@ -424,6 +494,10 @@ export function MatchList({
       if (key === null) return
       if (key === 'help') {
         setHelp((v) => !v)
+        return
+      }
+      if (key === 'close') {
+        setOpened(false)
         return
       }
       const at = selectedId === null ? -1 : ids.indexOf(selectedId)
@@ -442,7 +516,12 @@ export function MatchList({
         }
         return
       }
-      if (!current || busy) return
+      if (!current) return
+      if (key === 'detail') {
+        setOpened(true)
+        return
+      }
+      if (busy) return
       if (key === 'keep' && current.state === 'new') {
         void decideHere(current, 'kept')
       } else if (key === 'skip' && current.state === 'new') {
@@ -457,18 +536,18 @@ export function MatchList({
   })
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+    <div className="flex flex-col gap-4">
       <div
         ref={listRef}
         role="region"
         aria-label="Jobs to decide on"
-        className={`flex flex-col gap-4 ${opened ? 'hidden lg:flex' : ''}`}
+        className="flex flex-col gap-5"
       >
         {groups.map((group) => (
           <section
             key={group.key}
             aria-label={group.label ?? 'Jobs'}
-            className="flex flex-col gap-2"
+            className="flex flex-col gap-2.5"
           >
             {group.label && (
               <h3 className="font-display text-sm font-bold text-muted">
@@ -476,7 +555,7 @@ export function MatchList({
                 <span className="font-normal">({group.items.length})</span>
               </h3>
             )}
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-2.5">
               {group.items.map((m) => (
                 <MatchRow
                   key={m.id}
@@ -494,45 +573,57 @@ export function MatchList({
             </ul>
           </section>
         ))}
-        <p className="hidden text-[12px] text-faint lg:block">
-          Tip: press{' '}
-          <button
-            type="button"
-            onClick={() => setHelp((v) => !v)}
-            className="font-bold underline"
-          >
-            ?
-          </button>{' '}
-          for keys to move and decide without a mouse.
-        </p>
-        {help && (
-          <dl
-            aria-label="Keys"
-            className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-surface-sunken p-3 text-[13px]"
-          >
-            {KEYS.map(([k, what]) => (
-              <div key={k} className="contents">
-                <dt className="font-mono font-bold text-ink">{k}</dt>
-                <dd className="text-muted">{what}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
       </div>
-      <aside
-        aria-label="The selected job"
-        className={`lg:sticky lg:top-4 lg:self-start ${opened ? '' : 'hidden lg:block'}`}
-      >
-        {selected ? (
-          <MatchDetail
-            match={selected}
-            busy={busy}
-            decide={decideHere}
-            country={country}
-            onBack={() => setOpened(false)}
+      <p className="hidden text-[12px] text-faint lg:block">
+        Tip: press{' '}
+        <button
+          type="button"
+          onClick={() => setHelp((v) => !v)}
+          className="font-bold underline"
+        >
+          ?
+        </button>{' '}
+        for keys to move and decide without a mouse.
+      </p>
+      {help && (
+        <dl
+          aria-label="Keys"
+          className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 self-start rounded-xl bg-surface-sunken p-3 text-[13px]"
+        >
+          {KEYS.map(([k, what]) => (
+            <div key={k} className="contents">
+              <dt className="font-mono font-bold text-ink">{k}</dt>
+              <dd className="text-muted">{what}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {open && (
+        <>
+          <div
+            aria-hidden="true"
+            onClick={() => setOpened(false)}
+            className="fixed inset-0 z-40 bg-ink/30"
           />
-        ) : null}
-      </aside>
+          <aside
+            ref={drawerRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${selected.title} at ${selected.company}`}
+            className="fixed inset-y-0 right-0 z-50 w-full overflow-y-auto bg-surface shadow-2xl outline-none sm:max-w-xl sm:border-l sm:border-border"
+          >
+            <MatchDetail
+              match={selected}
+              busy={busy}
+              decide={decideHere}
+              country={country}
+              onClose={() => setOpened(false)}
+            />
+          </aside>
+        </>
+      )}
     </div>
   )
 }

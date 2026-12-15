@@ -3,7 +3,7 @@
 **From build-plan:** none (follow-up to location-first search, 2026-12-16)
 **Build attempt:** 1
 **Branch:** `feature/today-redesign` (cut from `origin/staging` at `6403ef3`; release via staging, then a pull request to `main`)
-**Status:** BUILT (2026-12-16): cap at 49, 2 per company, panel beside the list. Verify passed; waiting to commit.
+**Status:** BUILT (2026-12-16): cap at 49, 2 per company; layout changed on 2026-12-16 to full-width rows with a drawer (like Jobright). Verify passed; waiting to commit.
 
 ## Goal
 
@@ -34,17 +34,16 @@ Today shows more jobs per screen, each one honest about where it is and how well
 - **No source name** on the card; it stays in the detail panel and the filter.
 - **Summary once**: the notice after Search now replaces the heading line instead of repeating it.
 
-### 3. List and detail layout (web)
+### 3. Rows and drawer (web)
 
-- Desktop (1024px and wider): a compact list on the left (about 60%) and the selected job on the right (sticky, about 40%). Mobile: the list only; a row opens the job as its own view with a back button.
-- **Row** (about 88px): company initial in a rounded square, title, `company · place label · posted`, two reasons on one line, the score as a small ring on the right, and keep, skip and open buttons.
-- **Detail panel**: title, company, place label and raw location, posted, salary, source, all reasons, fit band, the snippet, and the actions (I'm interested, Not for me, Read the posting). Selecting a row never moves the list.
-- **Slimmer header**: one line "Jobs for you · 8 new today, 484 looked at"; tabs and Search now on one row; one filter row with the search box, Place, Sort and a "Filters" button that opens the rest; active filters as removable chips.
+- **Full-width rows**, like Jobright: company initial, title (wraps), company and pay, an icon line (place label, work style, job type, level in warning colour when entry level, posted), the top reason; on the right the score ring with the fit in words ("Strong match") and the keep, skip and open buttons. On a phone the score and buttons sit under the job.
+- **Drawer**: a row opens the job in a drawer from the right (the whole screen on a phone) with title, company, place label and raw location, posted, pay, source, all reasons, the snippet and the actions with words. A backdrop click, "Back to the list" or Esc closes it. Deciding inside it moves to the next job.
+- **Slimmer header**: tabs and Search now on one row; one filter row with the search box, Where, Sort and a "Filters" button that opens the rest; active filters as removable chips.
 
 ### 4. Ring groups and keyboard
 
 - With the "For you" sort and no filters, the list is grouped under headings: "In Kenya (n)", "Remote, open to Kenya (n)", "Place not stated (n)", and "Abroad (n)" only when Open to relocating is on. "Top picks" goes (the groups replace it).
-- Keys on the list: `j`/`k` move, `y` interested, `n` not for me, `o` read the posting, `?` shows the keys. Ignored while typing in a field.
+- Keys on the list: `j`/`k` move, Enter opens the drawer, Esc closes it, `y` interested, `n` not for me, `o` read the posting, `?` shows the keys. Ignored while typing in a field; Enter on a button or link presses it as usual.
 - After a decision the row leaves and the next one is selected; an "Undo" link in the notice for a few seconds puts it back (the existing `decide(match, 'new')`).
 
 ## Out of scope
@@ -57,7 +56,7 @@ Fit scoring beyond the seniority cap. New sources. Company logos from a service 
 - [x] 2. **Seniority cap.** Shared pattern; cap at 49. *Done when* tests cover new grad, entry-level, early career, a junior track that is not capped, and the 100% case from the page now below 50.
 - [x] 3. **Company limit and duplicates** in `list_matches`. *Done when* tests show 3 matches from one company → 2 on Today and 3 in All jobs, and a same-title-same-company pair shows once.
 - [x] 4. **Card content** (`factLabels`, `match-card`, `today-matches`). *Done when* Vitest covers one place label, the chip rules, two reasons and the summary shown once.
-- [x] 5. **List and detail** (`matches-grid` becomes a list; new `match-row` and `match-detail`). *Done when* Vitest covers selection, the mobile view and the actions; checked in the browser at 375px and 1440px.
+- [x] 5. **Rows and drawer** (`match-list.tsx`: `MatchRow`, `MatchDetail`, `MatchList`). *Done when* Vitest covers the row facts, the drawer content and Enter/Esc; checked in the browser at 375px and 1440px.
 - [x] 6. **Groups and keys.** *Done when* Vitest covers the groups and each key, and keys do nothing in the search box.
 - [x] 7. **Verify.** The Verify command from `AGENTS.md` in full, a look at Today locally in light and dark, then ask before committing.
 
@@ -78,4 +77,4 @@ Use made-up data in tests and screenshots. Do not stage `deploy/.env.production.
 
 1. Entry-level jobs for a senior track: **cap at 49 ("Possible")**, or filter them out with the reason?
 2. Company limit on Today: **2 per company**, or another number?
-3. Detail panel on desktop: **beside the list** (like Jobright), or open the row in place?
+3. Detail view: first built as a panel beside the list, then changed to full-width rows with a drawer (2026-12-16).

@@ -1,7 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MatchCard } from '#/components/discovery/match-card'
-import { MatchList, MatchRow } from '#/components/discovery/match-list'
+import {
+  MatchDetail,
+  MatchList,
+  MatchRow,
+} from '#/components/discovery/match-list'
 import type { Match } from '#/lib/discovery-api'
 import {
   cardReasons,
@@ -147,9 +151,9 @@ describe('choosing quickly', () => {
   })
 })
 
-describe('list and detail', () => {
-  it('shows ring headings, compact rows and the first job open', () => {
-    const html = renderToStaticMarkup(
+describe('rows and drawer', () => {
+  const list = () =>
+    renderToStaticMarkup(
       <MatchList
         matches={[
           m({ id: 'o', reach: 1, title: 'Remote Frontend Engineer' }),
@@ -161,13 +165,44 @@ describe('list and detail', () => {
         country="Kenya"
       />,
     )
+
+  it('shows ring headings, nearest first, with no drawer until a row is opened', () => {
+    const html = list()
     expect(html.indexOf('In Kenya')).toBeLessThan(
       html.indexOf('Remote, open to Kenya'),
     )
-    // The nearest job is selected and shown in full, snippet included.
-    expect(html).toContain('aria-label="Nairobi Frontend Engineer at Acme"')
-    expect(html).toContain('getting filtered out')
-    expect(html).toContain('Found on')
+    expect(html.indexOf('Nairobi Frontend Engineer')).toBeLessThan(
+      html.indexOf('Remote Frontend Engineer'),
+    )
+    expect(html).not.toContain('role="dialog"')
+    expect(html).not.toContain('getting filtered out')
+  })
+
+  it('gives each row its facts, the top reason and the fit in words', () => {
+    const html = renderToStaticMarkup(
+      <ul>
+        <MatchRow
+          match={m({ salary: 'KES 300,000 a month' })}
+          selected={false}
+          busy={false}
+          decide={decide}
+          onSelect={() => {}}
+          country="Kenya"
+        />
+      </ul>,
+    )
+    for (const text of [
+      'In Kenya',
+      'Remote',
+      'Full-time',
+      'Senior',
+      'KES 300,000 a month',
+      'Title matches your target role',
+      'Strong match',
+    ]) {
+      expect(html).toContain(text)
+    }
+    expect(html).not.toContain('Mentions your skills')
   })
 
   it('marks an entry-level row', () => {
@@ -185,5 +220,35 @@ describe('list and detail', () => {
     )
     expect(html).toContain('Entry level')
     expect(html).toContain('45')
+  })
+
+  it('shows the whole job in the drawer, with a way back', () => {
+    const html = renderToStaticMarkup(
+      <MatchDetail
+        match={m({})}
+        busy={false}
+        decide={decide}
+        country="Kenya"
+        onClose={() => {}}
+      />,
+    )
+    expect(html).toContain('Back to the list')
+    expect(html).toContain('getting filtered out')
+    expect(html).toContain('Found on')
+    expect(html).toContain('Mentions your skills')
+  })
+
+  it('opens with Enter and closes with Escape, but leaves Enter on a button alone', () => {
+    const key = (k: string, tagName = 'BODY') =>
+      listKey({
+        key: k,
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        target: { tagName } as unknown as EventTarget,
+      })
+    expect(key('Enter')).toBe('detail')
+    expect(key('Escape')).toBe('close')
+    expect(key('Enter', 'BUTTON')).toBeNull()
   })
 })

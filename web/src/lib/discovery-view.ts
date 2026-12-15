@@ -312,7 +312,8 @@ export function nextSelection(
   return rest[Math.min(at, rest.length - 1)]
 }
 
-export type ListKey = 'down' | 'up' | 'keep' | 'skip' | 'open' | 'help'
+export type ListKey =
+  'down' | 'up' | 'keep' | 'skip' | 'open' | 'help' | 'detail' | 'close'
 
 /** What a key press on the list means, or null. Never while typing or with a modifier. */
 export function listKey(e: {
@@ -336,6 +337,10 @@ export function listKey(e: {
   ) {
     return null
   }
+  if (e.key === 'Escape') return 'close'
+  // Enter on a button or link already presses it.
+  if (e.key === 'Enter')
+    return tag === 'BUTTON' || tag === 'A' ? null : 'detail'
   switch (e.key) {
     case 'j':
     case 'ArrowDown':
