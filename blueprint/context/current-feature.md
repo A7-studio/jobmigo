@@ -1,83 +1,81 @@
-# Feature: Location-first search (rings)
+# Feature: Today page redesign (trust fixes, cleaner cards, list and detail)
 
-**From build-plan:** none (follow-up to Kenya-first search, 2026-12-14)
+**From build-plan:** none (follow-up to location-first search, 2026-12-16)
 **Build attempt:** 1
-**Branch:** `feature/location-first-search` (cut from `origin/staging` at `d6fed32`; release via staging, then a pull request to `main`)
-**Status:** APPROVED (2026-12-15, via the parent session). Building.
+**Branch:** `feature/today-redesign` (cut from `origin/staging` at `6403ef3`; release via staging, then a pull request to `main`)
+**Status:** BUILT (2026-12-16): cap at 49, 2 per company, panel beside the list. Verify passed; waiting to commit.
 
 ## Goal
 
-A person in Kenya opens Today and sees, in this order: jobs in Kenya, then remote jobs open to Kenya, never remote jobs restricted to another region, and no on-site jobs abroad unless they turned on "Open to relocating". Each card says which of the three it is.
+Today shows more jobs per screen, each one honest about where it is and how well it fits, and lets a person decide quickly. Benchmark: Jobright's dashboard (a compact list, one job open beside it).
 
-## What we found (why results are mostly American)
+## What we found (from the live page, 2026-12-16)
 
-1. **Found boards ignore place.** `sources.find_boards` searches `site:<ATS hosts> "<role>" remote` with no location. The answer is shared by everyone and stored by role words only (`found_board(board, words)`, `board_search(words, kind)`), so a Nairobi account reads boards that Google ranked for the whole world, which are mostly US companies.
-2. **Free remote feeds are worldwide** (Remotive, Remote OK, Jobicy, Himalayas). Only the filter `outside_reach` removes region-restricted ones, and only when the feed states a region.
-3. **Abroad on-site is not hidden.** Reach 2/3 (elsewhere in Africa, unclear) jobs are shown, and there is no relocation setting.
-4. **Google Jobs already uses the track location** (Kenya by default). It is the only ring-A source today, one search per track.
-5. His local checkout was stale (main at `b2b70cb`), which explains the old order he sees locally. Not a code change.
-
-## Source terms (unchanged from the Kenya-first spec)
-
-Read only: Lever, Greenhouse and Ashby public feeds, MyJobMag RSS, Career Point Kenya RSS, Google Jobs and Google site searches through SerpApi (licensed). Fuzu, BrighterMonday, LinkedIn and OpenedCareer stay as "Search on" links. Nothing new is read directly.
-
-## Rings
-
-| Ring | Meaning | `reach` (exists) | Shown by default |
-|---|---|---|---|
-| A. In your place | In the person's town or country | 0 | Yes, first |
-| B. Remote, open to you | Remote and worldwide, Africa, EMEA, East Africa, or names the country | 1 | Yes, second |
-| Unclear place | No place stated | 3 | Yes, after ring B |
-| C. Abroad | On-site or place-locked elsewhere in Africa or the world | 2 | **No**, unless "Open to relocating" is on |
-| Filtered | Remote but limited to other regions (US-only, EU-only) | 4 (state `filtered`) | No; shown in Filtered with the reason |
-
-`reach` and `outside_reach` already exist; this feature changes who sees what and where searches look.
+1. **Wrong place.** Google Jobs labels many remote jobs with the place we searched for. Reddit's "Senior Frontend Engineer" came back with location `Kenya`, and its text says "Headquarters: Remote - United States". `places.reach` then gives ring A and `nearness` adds "In Kenya, where you are" and +12 points.
+2. **Seniority ignored.** `matching._JUNIOR` misses "new grad", "entry-level", "entry level" and "early career". "Full-Stack Software Engineer (New Grad)" scored 100% and "Remote Entry-Level Full-Stack Engineer" 85% for a senior engineer. Even when the pattern hits, the -25 is undone by the +20 title-skill bonus and the place points. `facts._ENTRY` already knows "entry-level"; the two lists disagree.
+3. **Aggregator floods.** Three of the six top picks are HireLane re-posts. Nothing limits how many jobs one company fills.
+4. **Repeated and noisy cards.** The run summary shows twice (heading line, and again as the notice after Search now). A card names the place up to four times (meta line, ring chip, place chip, the "where you are" reason) and can carry "Remote, open to Kenya", "Remote, anywhere" and "Remote" together. The description snippet is often marketing text. The source name ("Google Jobs") means nothing to a job seeker.
+5. **Space.** Four columns of tall, uneven cards show about six jobs per screen; about 380px of header and filters come before the first job.
 
 ## In scope
 
-1. **Site searches by ring** (`sources.find_boards`): take a ring and the person's place words.
-   - A: `site:jobs.lever.co OR site:boards.greenhouse.io OR site:job-boards.greenhouse.io OR site:jobs.ashbyhq.com "<role>" ("<city>" OR "<country>")`, e.g. `("Nairobi" OR "Kenya")`.
-   - B: same hosts, `"<role>" remote ("<country>" OR "Africa" OR "EMEA" OR "worldwide" OR "anywhere")`.
-   - Role and place words are cleaned the same way (no quotes or operators). Hosts are still checked exactly.
-2. **Boards stored with the country they were found for.** Migration `0040`: `found_board` and `board_search` gain `country text not null default ''`, and `board_search` a `ring`. Primary keys become `(board, words, country)` and `(words, kind, country, ring)`. Still no user id. A user reads only boards found for their own country; old rows with `''` are not read and expire after the usual 30 days.
-3. **Search order and budget** (`found._claim`): due searches are taken ring A first, then B; one search is shared by everyone with the same country, role words, host kind and ring. The key stays at 200 a month for Google Jobs and site searches together (`KEY_PER_MONTH`), and the 2-a-day and 60-a-month site-search caps stay.
-4. **Hide abroad by default.** New `discovery_setting.open_to_relocating boolean not null default false`, saved through the existing settings route and page ("Open to relocating: also show jobs abroad"). Ring C (reach 2) matches are stored as now, but `list_matches` and Today leave them out unless the setting is on. The All jobs view can still show them under "Other countries", so nothing is lost.
-5. **Ranking:** ring (reach), then fit score, then newest, on Today and the jobs list (`list_matches`, `browse` sort "For you"). Note: today's order is reach, newest, score; this changes it as asked. "Best fit" and "Newest" sorts stay.
-6. **Card labels** say "In Kenya", "Remote, open to Kenya" or "Abroad", using the person's country name, not "Near you".
-7. **Region-restricted remote jobs** are filtered with the reason shown (existing `outside_reach`); a test pins that "Remote, US only" never reaches Today for a Kenyan account.
-8. **Budget on admin:** a small card on the admin AI page, next to AI costs: searches used and left this month for the whole key (from `source_call`, user `EVERYONE`), split Google Jobs and site searches.
+### 1. Trust fixes (engine)
+
+- **Place from Google Jobs.** In `matching.score_for`, when the posting's location names only countries (no town) and its text states a remote scope or base in a country the person is not in (`Remote - United States`, `Remote (US)`, `based in the US`, `US-based`, `within the United States`, and the same for Canada, UK, EU/Europe, India, Australia, Brazil, Mexico, LATAM, APAC), treat the location as not stated: reach 3, no `nearness` points, no "where you are" reason. If the text also names the person's country, keep it as it is.
+- **Seniority.** One shared entry-level pattern (`matching` and `facts` both use it): intern, internship, trainee, graduate, new grad, recent grad, entry-level, entry level, early career, junior, jr. An entry-level match has its score capped at 49 ("Possible") after every bonus, and the reason reads "Entry-level role". Applies only when the track's roles are not themselves entry level (a "Junior developer" track keeps today's behaviour).
+- **One company, at most two.** `list_matches` shows at most 2 new matches per company (by normalised name), best first; the rest stay in All jobs. The same title and company found twice (different sources) shows once.
+
+### 2. Cleaner cards (web)
+
+- **One place label**: the ring words only ("In Kenya", "Remote, open to Kenya", "Abroad"). Drop the `facts.place` chip, and drop the location from the meta line when a ring label shows; show the raw location only for unclear places.
+- **Chips**: level only when it is entry level (warning tone) or lead; job type only when not full time. No "Remote" chip beside a remote ring label.
+- **Reasons**: at most two, with the "where you are" reason dropped (the label says it).
+- **No snippet** on the card; it moves to the detail panel.
+- **No source name** on the card; it stays in the detail panel and the filter.
+- **Summary once**: the notice after Search now replaces the heading line instead of repeating it.
+
+### 3. List and detail layout (web)
+
+- Desktop (1024px and wider): a compact list on the left (about 60%) and the selected job on the right (sticky, about 40%). Mobile: the list only; a row opens the job as its own view with a back button.
+- **Row** (about 88px): company initial in a rounded square, title, `company · place label · posted`, two reasons on one line, the score as a small ring on the right, and keep, skip and open buttons.
+- **Detail panel**: title, company, place label and raw location, posted, salary, source, all reasons, fit band, the snippet, and the actions (I'm interested, Not for me, Read the posting). Selecting a row never moves the list.
+- **Slimmer header**: one line "Jobs for you · 8 new today, 484 looked at"; tabs and Search now on one row; one filter row with the search box, Place, Sort and a "Filters" button that opens the rest; active filters as removable chips.
+
+### 4. Ring groups and keyboard
+
+- With the "For you" sort and no filters, the list is grouped under headings: "In Kenya (n)", "Remote, open to Kenya (n)", "Place not stated (n)", and "Abroad (n)" only when Open to relocating is on. "Top picks" goes (the groups replace it).
+- Keys on the list: `j`/`k` move, `y` interested, `n` not for me, `o` read the posting, `?` shows the keys. Ignored while typing in a field.
+- After a decision the row leaves and the next one is selected; an "Undo" link in the notice for a few seconds puts it back (the existing `decide(match, 'new')`).
 
 ## Out of scope
 
-Reading Fuzu, BrighterMonday, OpenedCareer or LinkedIn. New paid sources. Changing fit scoring. Adding the Kenyan sources to existing accounts' saved lists (separate). Digest wording. Pushing to `main`.
+Fit scoring beyond the seniority cap. New sources. Company logos from a service (initials only). The All jobs, Filtered, Skipped and Kept views keep the grid until the new list is approved in use. Digest emails.
 
 ## Build steps
 
-- [ ] 1. **Query building.** Ring-aware `find_boards` queries and place-word cleaning. *Done when* offline tests show the exact A and B query text for Nairobi/Kenya, an empty place (Kenya on Nairobi time), and hostile words (quotes, `OR`, `site:`) cleaned.
-- [ ] 2. **Storage.** Migration `0040` (country, ring, `open_to_relocating`), models, `found.find`/`_claim`/`read` by country and ring. *Done when* tests show two countries do not share boards, ring A is claimed before B, the daily/monthly/key caps hold, and old `''` rows are not read.
-- [ ] 3. **Hiding and ranking.** Relocating setting through the settings model, route and page; `list_matches`/`browse` leave out reach 2 unless on; order reach, score, newest. *Done when* tests cover each ring in order, ring C hidden then shown with the setting, and a US-only remote job filtered.
-- [ ] 4. **Web.** Card labels with the country name, the settings switch, Today order. *Done when* Vitest covers labels and ordering.
-- [ ] 5. **Budget on admin.** *Done when* used and left this month are shown and tested.
-- [ ] 6. **Verify.** Run the Verify command from `AGENTS.md` in full. Then ask before committing.
+- [x] 1. **Place fix.** Pattern and rule in `matching`. *Done when* tests show the Reddit case (location `Kenya`, text "Remote - United States") gets reach 3 and no "where you are", while a Nairobi job and a "Remote, Kenya or US" job keep reach 0.
+- [x] 2. **Seniority cap.** Shared pattern; cap at 49. *Done when* tests cover new grad, entry-level, early career, a junior track that is not capped, and the 100% case from the page now below 50.
+- [x] 3. **Company limit and duplicates** in `list_matches`. *Done when* tests show 3 matches from one company → 2 on Today and 3 in All jobs, and a same-title-same-company pair shows once.
+- [x] 4. **Card content** (`factLabels`, `match-card`, `today-matches`). *Done when* Vitest covers one place label, the chip rules, two reasons and the summary shown once.
+- [x] 5. **List and detail** (`matches-grid` becomes a list; new `match-row` and `match-detail`). *Done when* Vitest covers selection, the mobile view and the actions; checked in the browser at 375px and 1440px.
+- [x] 6. **Groups and keys.** *Done when* Vitest covers the groups and each key, and keys do nothing in the search box.
+- [x] 7. **Verify.** The Verify command from `AGENTS.md` in full, a look at Today locally in light and dark, then ask before committing.
 
 ## Data / contracts
 
-- `found_board(board, words, country)`, `board_search(words, kind, country, ring)`; `discovery_setting.open_to_relocating` default false.
-- Settings PUT/GET gain `openToRelocating` (boolean). `MatchOut.reach` unchanged.
-- `GET /discovery/matches`: ring C excluded unless the setting is on; order reach, score, newest.
-- `GET /discovery/browse`: unchanged shape; the "elsewhere" filter still lists ring C.
+- No migration. `MatchOut` unchanged; the company limit is applied when listing.
+- Stored scores are not rewritten; the place and seniority rules apply to matches found from the next search on.
 
 ## Testing
 
-Engine: pytest offline with fixture answers; web: Vitest; then the full Verify. Not covered by automated tests, so reported as not verified until run: a real search on staging with the SerpApi key (it spends from the 200 a month). Migration tests run against a migrated database, which caught the last constraint miss: every new column or allowed value gets a saved-through-the-API test.
+Engine: pytest offline with fixture postings (shaped like the Reddit and HireLane ones from the page, with made-up text). Web: Vitest. Browser check at 375px and 1440px, light and dark.
 
 ## Notes for the AI
 
-Never read the sites marked "Not read". Do not stage `deploy/.env.production.example` or `docs/title-focus-improvements.md`. No AI attribution trailers in commits (the user's rule for this task). Never push to `main`; push only the feature branch, and give the compare link for the pull request into `staging` (gh cannot create pull requests). Ask before committing.
+Use made-up data in tests and screenshots. Do not stage `deploy/.env.production.example` or `docs/title-focus-improvements.md`. No AI attribution trailers in commits (the user's rule). Never push to `main`. Ask before committing.
 
-## Decisions (answered 2026-12-15)
+## Decisions to confirm
 
-1. Order inside a ring: fit, then newest.
-2. Budget display: a card on the admin AI page, used and left this month, split Google Jobs and site searches.
-3. Unclear places (reach 3): visible, after ring B. Only reach 2 is hidden unless Open to relocating is on.
-4. Old found boards with no country: no special case; they expire after 30 days.
+1. Entry-level jobs for a senior track: **cap at 49 ("Possible")**, or filter them out with the reason?
+2. Company limit on Today: **2 per company**, or another number?
+3. Detail panel on desktop: **beside the list** (like Jobright), or open the row in place?

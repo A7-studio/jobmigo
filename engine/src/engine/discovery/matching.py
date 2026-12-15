@@ -10,11 +10,13 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
+from engine.discovery.facts import ENTRY_LEVEL
 from engine.discovery.places import (
     REACH_OUT,
     nearness,
     outside_reach,
     reach,
+    tied_abroad,
 )
 from engine.discovery.sources import Posting
 from engine.jobs.gates import region_status, run_gates
@@ -47,7 +49,9 @@ _WEAK = {
     "manager",
 }
 _SAME = {"developer": "engineer", "engineer": "developer"}
-_JUNIOR = re.compile(r"\b(?:junior|jr|intern(?:ship)?|trainee|graduate)\b", re.I)
+# An entry-level job for someone who is not looking for one is never more than a
+# "possible" fit, whatever else it matches.
+ENTRY_CAP = 49
 _WORD = re.compile(r"[a-z0-9][a-z0-9+#.]*", re.I)
 
 
@@ -122,13 +126,21 @@ def score_for(
     if extra_title:
         score += 30
         reasons.append("Title has your word: " + ", ".join(extra_title[:3]))
-    if _JUNIOR.search(posting.title):
+    entry = ENTRY_LEVEL.search(posting.title) is not None
+    wants_entry = any(ENTRY_LEVEL.search(r) for r in query.roles or [query.name])
+    if entry:
         score -= 25
-        reasons.append("Looks like an entry-level role")
+        reasons.append("Entry-level role")
     score = max(0, min(score, 100))
     if score < 30:
         return None
-    near = nearness(posting.location, query.locations)
+    # A place Google filled in from the search says nothing about the job itself.
+    location = (
+        None
+        if tied_abroad(posting.location, text, query.locations)
+        else posting.location
+    )
+    near = nearness(location, query.locations)
     if near:
         # Only after the work itself fits: being near never makes a bad match good.
         score = min(score + near[0], 100)
@@ -158,8 +170,10 @@ def score_for(
     where = (
         REACH_OUT
         if outside_reach(posting.location, query.locations)
-        else reach(posting.location, query.locations)
+        else reach(location, query.locations)
     )
+    if entry and not wants_entry:
+        score = min(score, ENTRY_CAP)
     return Verdict(query.track_id, score, reasons, removed, where)
 
 

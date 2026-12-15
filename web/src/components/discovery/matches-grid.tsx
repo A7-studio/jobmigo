@@ -15,13 +15,18 @@ import {
   sortMatches,
   sourceLabel,
   sourcesIn,
-  topPicks,
 } from '#/lib/discovery-view'
 import type { Filters } from '#/lib/discovery-view'
 import { loadSaved, persistSaved, savedWith } from '#/lib/saved-filters'
 import type { SavedFilter } from '#/lib/saved-filters'
 import { MatchCard } from './match-card'
 import type { Decide } from './match-card'
+import { MatchList } from './match-list'
+
+type Chip = { key: string; text: string; clear: Partial<Filters> }
+
+/** A list grows by this many rows at a time. */
+const LIST_STEP = 40
 
 const FIELD =
   'min-h-10 rounded-xl border border-border-strong bg-surface px-3 text-sm text-ink'
@@ -31,11 +36,13 @@ function Pick<T extends string>({
   value,
   options,
   onChange,
+  any = 'Any',
 }: {
   label: string
   value: T | 'any'
   options: { value: T; label: string }[]
   onChange: (next: T | 'any') => void
+  any?: string
 }) {
   return (
     <label className="flex flex-col text-xs font-bold text-muted">
@@ -45,7 +52,7 @@ function Pick<T extends string>({
         value={value}
         onChange={(e) => onChange(e.target.value as T | 'any')}
       >
-        <option value="any">Any</option>
+        <option value="any">{any}</option>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -78,31 +85,6 @@ export function SiteLinks({ words }: { words: string }) {
   )
 }
 
-/** Holds the first places in the list while a search is running. */
-function SearchingCards() {
-  return (
-    <>
-      <li
-        role="status"
-        className="flex min-h-56 flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border-strong bg-surface p-5 text-center text-sm font-semibold text-ink"
-      >
-        <span
-          aria-hidden="true"
-          className="size-7 animate-spin rounded-full border-2 border-border-strong border-t-ink motion-reduce:animate-none"
-        />
-        Searching job sites. This can take a minute.
-      </li>
-      {[0, 1].map((n) => (
-        <li
-          key={n}
-          aria-hidden="true"
-          className="hidden min-h-56 animate-pulse rounded-2xl bg-surface-sunken motion-reduce:animate-none sm:block"
-        />
-      ))}
-    </>
-  )
-}
-
 /**
  * The jobs the search found, as a grid with a search box, filters and pages.
  */
@@ -113,6 +95,7 @@ export function MatchesGrid({
   emptyNote,
   searching,
   country = '',
+  layout = 'grid',
 }: {
   matches: readonly Match[]
   busy: boolean
@@ -120,10 +103,13 @@ export function MatchesGrid({
   emptyNote: string
   searching: boolean
   country?: string
+  /** `list`: compact rows with the selected job beside them (the jobs to decide on). */
+  layout?: 'grid' | 'list'
 }) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [page, setPage] = useState(1)
   const [more, setMore] = useState(false)
+  const [shown, setShown] = useState(LIST_STEP)
   const [saved, setSaved] = useState<SavedFilter[]>([])
   const [naming, setNaming] = useState(false)
   const [name, setName] = useState('')
@@ -146,19 +132,12 @@ export function MatchesGrid({
   const change = (next: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...next }))
     setPage(1)
+    setShown(LIST_STEP)
   }
-  // The best fits near you, above the list, while nothing narrows it.
-  const picks = useMemo(
-    () => (filtersActive(filters) ? [] : topPicks(matches)),
+  const narrowed = useMemo(
+    () => sortMatches(filterMatches(matches, filters), filters.sort),
     [matches, filters],
   )
-  const narrowed = useMemo(() => {
-    const shown = new Set(picks.map((m) => m.id))
-    return sortMatches(
-      filterMatches(matches, filters).filter((m) => !shown.has(m.id)),
-      filters.sort,
-    )
-  }, [matches, filters, picks])
   const view = paginate(narrowed, page)
   const sources = sourcesIn(matches)
 
@@ -173,6 +152,50 @@ export function MatchesGrid({
   }, [view.page])
 
   const active = filtersActive(filters)
+  const label = (list: { value: string; label: string }[], v: string) =>
+    list.find((o) => o.value === v)?.label ?? v
+  // What narrows the list, each removable on its own.
+  const chip = (key: string, text: string, clear: Partial<Filters>): Chip => ({
+    key,
+    text,
+    clear,
+  })
+  const query = filters.query.trim()
+  const possible: (Chip | null)[] = [
+    query ? chip('q', `“${query}”`, { query: '' }) : null,
+    filters.place !== 'any'
+      ? chip('place', label(PLACES, filters.place), { place: 'any' })
+      : null,
+    filters.fit !== 'any'
+      ? chip(
+          'fit',
+          `${filters.fit[0].toUpperCase()}${filters.fit.slice(1)} fit`,
+          {
+            fit: 'any',
+          },
+        )
+      : null,
+    filters.days !== 0
+      ? chip('days', `Last ${filters.days} days`, { days: 0 })
+      : null,
+    filters.source !== 'any'
+      ? chip('source', sourceLabel(filters.source), { source: 'any' })
+      : null,
+    filters.workMode !== 'any'
+      ? chip('mode', label(WORK_MODES, filters.workMode), { workMode: 'any' })
+      : null,
+    filters.level !== 'any'
+      ? chip('level', label(LEVELS, filters.level), { level: 'any' })
+      : null,
+    filters.jobType !== 'any'
+      ? chip('type', label(JOB_TYPES, filters.jobType), { jobType: 'any' })
+      : null,
+    filters.paid ? chip('paid', 'Shows a salary', { paid: false }) : null,
+  ]
+  const chips = possible.filter((c): c is Chip => c !== null)
+  const extra = chips.filter((c) => c.key !== 'q' && c.key !== 'place').length
+  const list = layout === 'list'
+  const rows = list ? narrowed.slice(0, shown) : view.items
 
   return (
     <div className="flex flex-col gap-3">
@@ -192,51 +215,13 @@ export function MatchesGrid({
             />
           </span>
         </label>
-        <label className="flex flex-col text-xs font-bold text-muted">
-          <span className="sr-only">Fit</span>
-          <select
-            className={FIELD}
-            value={filters.fit}
-            onChange={(e) => change({ fit: e.target.value as Filters['fit'] })}
-          >
-            <option value="any">Any fit</option>
-            <option value="strong">Strong</option>
-            <option value="good">Good</option>
-            <option value="possible">Possible</option>
-          </select>
-        </label>
-        <label className="flex flex-col text-xs font-bold text-muted">
-          <span className="sr-only">Posted</span>
-          <select
-            className={FIELD}
-            value={String(filters.days)}
-            onChange={(e) =>
-              change({ days: Number(e.target.value) as Filters['days'] })
-            }
-          >
-            <option value="0">Any time</option>
-            <option value="3">Last 3 days</option>
-            <option value="7">Last 7 days</option>
-            <option value="14">Last 14 days</option>
-          </select>
-        </label>
-        {sources.length > 1 ? (
-          <label className="flex flex-col text-xs font-bold text-muted">
-            <span className="sr-only">From</span>
-            <select
-              className={FIELD}
-              value={filters.source}
-              onChange={(e) => change({ source: e.target.value })}
-            >
-              <option value="any">Everywhere</option>
-              {sources.map((s) => (
-                <option key={s} value={s}>
-                  {sourceLabel(s)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
+        <Pick
+          label="Where"
+          value={filters.place}
+          options={PLACES}
+          any="Anywhere"
+          onChange={(place) => change({ place })}
+        />
         <label className="flex flex-col text-xs font-bold text-muted">
           <span className="sr-only">Order</span>
           <select
@@ -255,48 +240,81 @@ export function MatchesGrid({
           type="button"
           aria-expanded={more}
           onClick={() => setMore((v) => !v)}
-          className="inline-flex min-h-10 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
+          className={`${FIELD} inline-flex items-center gap-2 font-semibold`}
         >
-          {more ? 'Fewer filters' : 'More filters'}
+          <Icon name="sliders" size={16} />
+          Filters{extra > 0 ? ` (${extra})` : ''}
         </button>
-        {active ? (
-          <button
-            type="button"
-            onClick={() => {
-              setFilters((f) => ({ ...NO_FILTERS, sort: f.sort }))
-              setPage(1)
-            }}
-            className="inline-flex min-h-10 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
-          >
-            Clear filters
-          </button>
-        ) : null}
       </div>
 
       {more ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Pick
-            label="Where"
-            value={filters.place}
-            options={PLACES}
-            onChange={(place) => change({ place })}
-          />
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface p-3">
+          <label className="flex flex-col text-xs font-bold text-muted">
+            <span className="sr-only">Fit</span>
+            <select
+              className={FIELD}
+              value={filters.fit}
+              onChange={(e) =>
+                change({ fit: e.target.value as Filters['fit'] })
+              }
+            >
+              <option value="any">Any fit</option>
+              <option value="strong">Strong</option>
+              <option value="good">Good</option>
+              <option value="possible">Possible</option>
+            </select>
+          </label>
+          <label className="flex flex-col text-xs font-bold text-muted">
+            <span className="sr-only">Posted</span>
+            <select
+              className={FIELD}
+              value={String(filters.days)}
+              onChange={(e) =>
+                change({ days: Number(e.target.value) as Filters['days'] })
+              }
+            >
+              <option value="0">Any time</option>
+              <option value="3">Last 3 days</option>
+              <option value="7">Last 7 days</option>
+              <option value="14">Last 14 days</option>
+            </select>
+          </label>
+          {sources.length > 1 ? (
+            <label className="flex flex-col text-xs font-bold text-muted">
+              <span className="sr-only">From</span>
+              <select
+                className={FIELD}
+                value={filters.source}
+                onChange={(e) => change({ source: e.target.value })}
+              >
+                <option value="any">Every site</option>
+                {sources.map((s) => (
+                  <option key={s} value={s}>
+                    {sourceLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <Pick
             label="Work style"
             value={filters.workMode}
             options={WORK_MODES}
+            any="Any work style"
             onChange={(workMode) => change({ workMode })}
           />
           <Pick
             label="Level"
             value={filters.level}
             options={LEVELS}
+            any="Any level"
             onChange={(level) => change({ level })}
           />
           <Pick
             label="Job type"
             value={filters.jobType}
             options={JOB_TYPES}
+            any="Any job type"
             onChange={(jobType) => change({ jobType })}
           />
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ink">
@@ -312,6 +330,33 @@ export function MatchesGrid({
             These are read from each posting’s own words. A job that does not
             say is left out when you pick one.
           </p>
+        </div>
+      ) : null}
+
+      {chips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {chips.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              aria-label={`Remove filter ${c.text}`}
+              onClick={() => change(c.clear)}
+              className="inline-flex min-h-8 items-center gap-1 rounded-full bg-surface-sunken px-3 text-[13px] font-semibold text-ink hover:bg-surface-muted"
+            >
+              {c.text} <span aria-hidden="true">×</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              setFilters((f) => ({ ...NO_FILTERS, sort: f.sort }))
+              setPage(1)
+              setShown(LIST_STEP)
+            }}
+            className="inline-flex min-h-8 items-center px-2 text-[13px] font-bold text-accent-soft-ink underline"
+          >
+            Clear all
+          </button>
         </div>
       ) : null}
 
@@ -386,36 +431,50 @@ export function MatchesGrid({
             searching
             ? null
             : emptyNote
-          : view.total === 0
+          : narrowed.length === 0
             ? 'No jobs match. Try fewer words or clear the filters.'
-            : `Showing ${view.from}–${view.to} of ${view.total}${
-                active ? ` (${matches.length} in all)` : ''
-              }`}
+            : list
+              ? active
+                ? `${narrowed.length} of ${matches.length} jobs`
+                : null
+              : `Showing ${view.from}–${view.to} of ${view.total}${
+                  active ? ` (${matches.length} in all)` : ''
+                }`}
       </p>
 
-      {picks.length > 0 && view.page === 1 ? (
-        <section aria-labelledby="top-picks" className="flex flex-col gap-2">
-          <h3
-            id="top-picks"
-            className="font-display text-base font-bold text-ink"
-          >
-            Top picks: best fits near you
-          </h3>
-          <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
-            {picks.map((m) => (
-              <MatchCard
-                key={m.id}
-                match={m}
-                busy={busy}
-                decide={decide}
-                country={country}
-              />
-            ))}
-          </ul>
-        </section>
+      {searching && (
+        <p
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-dashed border-border-strong bg-surface px-4 py-3 text-sm font-semibold text-ink"
+        >
+          <span
+            aria-hidden="true"
+            className="size-5 animate-spin rounded-full border-2 border-border-strong border-t-ink motion-reduce:animate-none"
+          />
+          Searching job sites. This can take a minute.
+        </p>
+      )}
+
+      {list && rows.length > 0 ? (
+        <MatchList
+          matches={rows}
+          busy={busy}
+          decide={decide}
+          grouped={filters.sort === 'foryou' && !active}
+          country={country}
+        />
+      ) : null}
+      {list && narrowed.length > shown ? (
+        <button
+          type="button"
+          onClick={() => setShown((n) => n + LIST_STEP)}
+          className="self-center rounded-full border border-border-strong px-4 py-2 text-sm font-semibold text-ink hover:bg-surface-muted"
+        >
+          Show {Math.min(LIST_STEP, narrowed.length - shown)} more
+        </button>
       ) : null}
 
-      {view.total > 0 || searching ? (
+      {!list && view.total > 0 ? (
         <div
           ref={scroller}
           role="region"
@@ -423,7 +482,6 @@ export function MatchesGrid({
           className="scroll-mt-4"
         >
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4">
-            {searching && <SearchingCards />}
             {view.items.map((m, i) => (
               <MatchCard
                 key={m.id}
@@ -440,7 +498,7 @@ export function MatchesGrid({
 
       <SiteLinks words={filters.query} />
 
-      {view.pages > 1 ? (
+      {!list && view.pages > 1 ? (
         <nav
           aria-label="Pages of jobs"
           className="-mt-1 flex items-center justify-center gap-1"

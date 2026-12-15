@@ -80,7 +80,7 @@ def test_an_entry_level_title_is_marked_and_scores_lower() -> None:
     senior = score_for(posting("Flutter Engineer"), LONG, query(), [])
     junior = score_for(posting("Junior Flutter Engineer"), LONG, query(), [])
     assert senior and junior and junior.score < senior.score
-    assert any("entry-level" in r for r in junior.reasons)
+    assert "Entry-level role" in junior.reasons
 
 
 def test_a_gate_keeps_the_job_but_says_why() -> None:
