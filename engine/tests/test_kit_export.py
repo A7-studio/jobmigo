@@ -60,7 +60,8 @@ def test_projects_education_and_empty_bullets() -> None:
         "Projects",
         "Education",
     ]
-    assert [t for k, t in kinds if k == "bullet"] == ["M-PESA.", "BSc | Meru"]
+    assert [t for k, t in kinds if k == "bullet"] == ["M-PESA."]
+    assert ("paragraph", "BSc | Meru") in kinds  # education is a plain line
     assert not any(k == "contact" for k, _ in kinds)  # no contact line given
 
 
@@ -249,7 +250,7 @@ def test_a_cv_header_is_centred_with_the_headline_and_dates_read_as_months() -> 
     }
     doc = build_doc(content, "Sam", "sam@example.com", "CV", "Senior engineer")
     assert lines_of(doc)[1] == ("headline", "Senior engineer")
-    assert ("subheading", "Engineer | Boya (May 2026-present)") in lines_of(doc)
+    assert ("subheading", "Engineer | Boya (May 2026 - present)") in lines_of(doc)
     assert doc.centred and "Senior engineer" in pdf_text(render_pdf(doc))
     first = Document(io.BytesIO(render_docx(doc))).paragraphs[0]
     assert first.alignment is not None
