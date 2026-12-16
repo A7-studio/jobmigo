@@ -110,7 +110,7 @@ def _entry_heading(heading: str) -> str:
         span = _MONTH.sub(
             lambda m: f"{_MONTHS[int(m.group(2)) - 1]} {m.group(1)}", found.group(1)
         )
-        dates = f" ({span.replace(' \u2013 ', '-')})"
+        dates = f" ({span.replace(' \u2013 ', ' - ')})"
         heading = heading[: found.start()].rstrip()
     role, at, company = heading.rpartition(" at ")
     if at:
@@ -165,7 +165,7 @@ def build_doc(
             for entry in entries:
                 title = _entry_heading(_text(entry.get("heading")))
                 if kind_name == "education":
-                    lines.append(Line("bullet", title))
+                    lines.append(Line("paragraph", title))
                     continue
                 lines.append(Line("subheading", title))
                 for bullet in entry.get("bullets", []):
@@ -199,7 +199,7 @@ _FONTS = os.path.join(os.path.dirname(__file__), "fonts")
 _REGULAR, _BOLD = "JobmigoInter", "JobmigoInterBold"
 _INK, _RULE = "#0a0a0a", "#e5e5e5"
 # Page edges in points. The PDF frame adds its own 6pt padding inside its margins.
-_SIDE, _END, _PADDING = 13, 28, 6
+_SIDE, _END, _PADDING = 31, 36, 6
 _registered = False
 
 
@@ -239,8 +239,8 @@ def _styles(centred: bool) -> dict[str, ParagraphStyle]:
     base = ParagraphStyle(
         "base",
         fontName=_REGULAR,
-        fontSize=12,
-        leading=18,
+        fontSize=11,
+        leading=16,
         alignment=TA_LEFT,
         textColor=HexColor(_INK),
     )
@@ -250,11 +250,15 @@ def _styles(centred: bool) -> dict[str, ParagraphStyle]:
 
     bold = {"fontName": _BOLD, "keepWithNext": 1}
     return {
-        "title": style("title", fontName=_BOLD, fontSize=15, alignment=head),
-        "headline": style("headline", spaceBefore=3, alignment=head),
-        "contact": style("contact", fontSize=10.5, alignment=head),
-        "heading": style("heading", spaceBefore=18, **bold),
-        "subheading": style("subheading", spaceBefore=12, spaceAfter=6, **bold),
+        "title": style(
+            "title", fontName=_BOLD, fontSize=18, leading=22, alignment=head
+        ),
+        "headline": style("headline", fontSize=12, spaceBefore=2, alignment=head),
+        "contact": style("contact", fontSize=10, leading=15, alignment=head),
+        "heading": style(
+            "heading", fontSize=13, leading=17, spaceBefore=12, spaceAfter=2, **bold
+        ),
+        "subheading": style("subheading", spaceBefore=8, spaceAfter=3, **bold),
         # A letter needs air between its paragraphs; a CV summary does not.
         "paragraph": style("paragraph", spaceAfter=0 if centred else 12),
         "bold": style("bold", spaceBefore=6, **bold),
@@ -262,9 +266,9 @@ def _styles(centred: bool) -> dict[str, ParagraphStyle]:
             "bullet",
             leftIndent=15,
             firstLineIndent=0,
-            bulletIndent=4,
+            bulletIndent=3,
             bulletFontName=_REGULAR,
-            bulletFontSize=12,
+            bulletFontSize=11,
         ),
     }
 
@@ -355,11 +359,11 @@ def render_docx(doc: Doc) -> bytes:
     document.core_properties.author = _text(doc.author)
     document.core_properties.comments = ""
     for style_name, size, bold in (
-        ("Normal", 12, False),
-        ("Title", 15, True),
-        ("Heading 1", 12, True),
-        ("Heading 2", 12, True),
-        ("List Bullet", 12, False),
+        ("Normal", 11, False),
+        ("Title", 18, True),
+        ("Heading 1", 13, True),
+        ("Heading 2", 11, True),
+        ("List Bullet", 11, False),
     ):
         style = document.styles[style_name]
         style.font.name = "Inter"
@@ -368,9 +372,9 @@ def render_docx(doc: Doc) -> bytes:
         style.font.color.rgb = RGBColor(0x0A, 0x0A, 0x0A)
         _plain_font(style.element)
         spacing = style.paragraph_format
-        spacing.line_spacing = Pt(18)
-        spacing.space_before = Pt({"Heading 1": 18, "Heading 2": 12}.get(style_name, 0))
-        spacing.space_after = Pt(6 if style_name == "Heading 2" else 0)
+        spacing.line_spacing = Pt(16)
+        spacing.space_before = Pt({"Heading 1": 12, "Heading 2": 8}.get(style_name, 0))
+        spacing.space_after = Pt({"Heading 1": 2, "Heading 2": 3}.get(style_name, 0))
     now = datetime.datetime.now(datetime.UTC)
     document.core_properties.created = now
     document.core_properties.modified = now
@@ -387,7 +391,7 @@ def render_docx(doc: Doc) -> bytes:
         elif line.kind in ("headline", "contact"):
             header.append(document.add_paragraph(text))
             if line.kind == "contact":
-                header[-1].runs[0].font.size = Pt(10.5)
+                header[-1].runs[0].font.size = Pt(10)
         elif line.kind == "heading":
             document.add_heading(text, level=1)
         elif line.kind == "subheading":
