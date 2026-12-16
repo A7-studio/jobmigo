@@ -255,19 +255,17 @@ describe('rows and drawer', () => {
 })
 
 describe('scrolling and loading', () => {
-  it('scrolls the rows in their own box on wider screens', () => {
+  it('leaves scrolling to the page and ends the rows with Show more', () => {
     const html = renderToStaticMarkup(
       <MatchList
         matches={[m({})]}
         busy={false}
         decide={decide}
         grouped={false}
-        height="calc(100dvh - 120px - 2rem)"
         footer={<button type="button">Show 40 more</button>}
       />,
     )
-    expect(html).toContain('--list-h:calc(100dvh - 120px - 2rem)')
-    expect(html).toContain('md:overflow-y-auto')
+    expect(html).not.toContain('overflow-y-auto')
     expect(html).toContain('Show 40 more')
   })
 
