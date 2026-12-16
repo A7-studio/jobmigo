@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Icon } from '#/components/ui/icons'
 import type { IconName } from '#/components/ui/icons'
@@ -519,7 +519,6 @@ export function MatchList({
   decide,
   grouped,
   country = '',
-  height,
   footer,
 }: {
   matches: readonly Match[]
@@ -527,8 +526,6 @@ export function MatchList({
   decide: Decide
   grouped: boolean
   country?: string
-  /** On wider screens the rows scroll inside this height, under the fixed filters. */
-  height?: string
   /** Shown at the end of the scrolling rows, such as "Show more". */
   footer?: ReactNode
 }) {
@@ -631,12 +628,7 @@ export function MatchList({
         role="region"
         aria-label="Jobs to decide on"
         tabIndex={-1}
-        style={height ? ({ '--list-h': height } as CSSProperties) : undefined}
-        className={`flex flex-col gap-5 outline-none ${
-          height
-            ? 'md:max-h-[var(--list-h)] md:overflow-y-auto md:overscroll-contain md:pr-1'
-            : ''
-        }`}
+        className="flex flex-col gap-5 outline-none"
       >
         {groups.map((group) => (
           <section

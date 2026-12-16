@@ -128,16 +128,6 @@ export function MatchesGrid({
     persistSaved(next)
   }
   const scroller = useRef<HTMLDivElement>(null)
-  // The filter bar stays at the top; the list below it scrolls in the space left.
-  const bar = useRef<HTMLDivElement>(null)
-  const [barHeight, setBarHeight] = useState(0)
-  useEffect(() => {
-    const el = bar.current
-    if (!el || typeof ResizeObserver === 'undefined') return
-    const watch = new ResizeObserver(() => setBarHeight(el.offsetHeight))
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [])
 
   const change = (next: Partial<Filters>) => {
     setFilters((f) => ({ ...f, ...next }))
@@ -209,10 +199,7 @@ export function MatchesGrid({
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        ref={bar}
-        className="sticky top-0 z-30 -mx-4 flex flex-col gap-2 bg-bg px-4 py-2 md:-top-8 md:-mx-8 md:px-8"
-      >
+      <div className="sticky top-0 z-30 -mx-4 flex flex-col gap-2 bg-bg px-4 py-2 md:-top-8 md:-mx-8 md:px-8">
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-56 flex-1 flex-col text-xs font-bold text-muted">
             <span className="sr-only">Search these jobs</span>
@@ -477,7 +464,6 @@ export function MatchesGrid({
           decide={decide}
           grouped={filters.sort === 'foryou' && !active}
           country={country}
-          height={`calc(100dvh - ${barHeight}px - 2rem)`}
           footer={
             narrowed.length > shown ? (
               <button
