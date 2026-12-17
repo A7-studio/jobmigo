@@ -105,6 +105,8 @@ export function scoreParts(
 }
 
 export function fitWords(score: number): string {
+  // A score of 0 means the job fits none of your roles: it is only nearby.
+  if (score <= 0) return 'Not in your roles'
   if (score >= 70) return 'Strong match'
   if (score >= 50) return 'Good match'
   return 'Possible match'

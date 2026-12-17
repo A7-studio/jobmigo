@@ -241,6 +241,19 @@ export function AllJobs({
               ))}
             </ul>
           ) : null}
+          {data.others > 0 || query.others ? (
+            <button
+              type="button"
+              className="self-center min-h-10 rounded-full border border-border-strong px-4 text-sm font-bold"
+              onClick={() =>
+                setQuery((c) => ({ ...c, others: !c.others, page: 1 }))
+              }
+            >
+              {query.others
+                ? 'Hide jobs outside your roles'
+                : `Show ${data.others} other ${data.others === 1 ? 'job' : 'jobs'} near you, outside your roles`}
+            </button>
+          ) : null}
           <SiteLinks words={q} />
           {data.pages > 1 ? (
             <nav

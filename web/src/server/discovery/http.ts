@@ -21,6 +21,7 @@ const BROWSE_PARAMS = [
   'sort',
   'page',
   'size',
+  'others',
 ]
 
 export const handleDiscovery = (

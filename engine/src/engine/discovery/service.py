@@ -30,6 +30,7 @@ from engine.discovery.matching import (
     TrackQuery,
     Verdict,
     best_verdict,
+    listing_page,
     search_terms,
 )
 from engine.discovery.models import (
@@ -331,7 +332,7 @@ async def _search(
             location=_tidy(posting.location, 120) or None,
             salary=_tidy(posting.salary, 80) or None,
         )
-        if not (posting.company and posting.title):
+        if not (posting.company and posting.title) or listing_page(posting.title):
             continue
         key = dedupe_key(posting.company, posting.title)
         if key in seen or (address and address in urls):
@@ -606,6 +607,7 @@ async def list_matches(
             .scalars()
             .all()
         )
+        rows = [r for r in rows if not listing_page(r.title)]
         if wanted == "new":
             rows = spread_companies(rows)
         return [match_out(r) for r in rows]
@@ -754,7 +756,7 @@ async def decide(
         return match_out(row)
 
 
-FIT_BANDS = {"strong": (70, 100), "good": (50, 69), "possible": (0, 49)}
+FIT_BANDS = {"strong": (70, 100), "good": (50, 69), "possible": (1, 49)}
 SORTS = ("foryou", "fit", "newest")
 MAX_PAGE_SIZE = 100
 
@@ -783,8 +785,13 @@ async def browse(
     sort: str = "foryou",
     page: int = 1,
     size: int = 25,
+    others: bool = False,
 ) -> BrowseOut:
     """Every job found and not yet decided on, filtered, ordered and paged.
+
+    Jobs that fit none of the person's roles (a score of 0, kept only because they are
+    nearby) are left out unless `others` asks for them; `others` in the answer says how
+    many there are, so the page can offer them. When shown they always come last.
 
     The person's rows number in the low thousands at most, so the posting-text facts
     (work mode, level, type) are read from the first part of each text here, after the
@@ -838,7 +845,10 @@ async def browse(
             .all()
         )
     out: list[tuple[DiscoveryMatch, MatchOut]] = []
+    unrelated = 0
     for row in rows:
+        if listing_page(row.title):
+            continue
         shown = match_out(row)
         if work_mode and shown.facts["workMode"] != work_mode:
             continue
@@ -846,13 +856,18 @@ async def browse(
             continue
         if job_type and shown.facts["jobType"] != job_type:
             continue
+        if row.score <= 0:
+            unrelated += 1
+            if not others:
+                continue
         out.append((row, shown))
+    # A job that fits the person's roles always comes before one that does not.
     if sort == "foryou":
-        out.sort(key=lambda p: (p[0].reach, -p[0].score, -_when(p[0])))
+        out.sort(key=lambda p: (p[0].score <= 0, p[0].reach, -p[0].score, -_when(p[0])))
     elif sort == "fit":
         out.sort(key=lambda p: (-p[0].score, p[0].reach, -_when(p[0])))
     else:
-        out.sort(key=lambda p: (-_when(p[0]), p[0].reach, -p[0].score))
+        out.sort(key=lambda p: (p[0].score <= 0, -_when(p[0]), p[0].reach, -p[0].score))
     pages = max(1, -(-len(out) // size))
     at = min(page, pages)
     start = (at - 1) * size
@@ -861,6 +876,7 @@ async def browse(
         total=len(out),
         page=at,
         pages=pages,
+        others=unrelated,
     )
 
 
