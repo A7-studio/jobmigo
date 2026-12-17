@@ -159,6 +159,8 @@ export type BrowseQuery = {
   sort?: 'foryou' | 'fit' | 'newest'
   page?: number
   size?: number
+  /** Also the jobs nearby that fit none of your roles. */
+  others?: boolean
 }
 
 export type BrowseResult = {
@@ -166,6 +168,8 @@ export type BrowseResult = {
   total: number
   page: number
   pages: number
+  /** How many jobs nearby fit none of your roles: left out unless asked for. */
+  others: number
 }
 
 /** The address for a browse request: only the filters that are set. */
@@ -173,10 +177,10 @@ export function browsePath(query: BrowseQuery): string {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query) as [
     string,
-    string | number | undefined,
+    string | number | boolean | undefined,
   ][]) {
     // 0 is a real choice for `reach` (where you are) and means "any" for `days`.
-    if (value === undefined || value === '') continue
+    if (value === undefined || value === '' || value === false) continue
     if (key === 'days' && value === 0) continue
     params.set(key, String(value))
   }

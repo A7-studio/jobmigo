@@ -219,6 +219,8 @@ class BrowseOut(BaseModel):
     total: int
     page: int
     pages: int
+    # Jobs nearby that fit none of the person's roles, shown only when asked for.
+    others: int = 0
 
 
 class MatchPatch(BaseModel):

@@ -126,5 +126,9 @@ describe('Kenya first', () => {
       '/api/discovery/browse?reach=0&sort=foryou',
     )
     expect(browsePath({})).toBe('/api/discovery/browse')
+    expect(browsePath({ others: false })).toBe('/api/discovery/browse')
+    expect(browsePath({ others: true })).toBe(
+      '/api/discovery/browse?others=true',
+    )
   })
 })

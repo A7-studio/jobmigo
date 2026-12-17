@@ -68,6 +68,7 @@ describe('discovery view', () => {
     expect(fitWords(80)).toBe('Strong match')
     expect(fitWords(55)).toBe('Good match')
     expect(fitWords(35)).toBe('Possible match')
+    expect(fitWords(0)).toBe('Not in your roles')
   })
 
   it('puts what was found today first, best fit first, in your own day', () => {
