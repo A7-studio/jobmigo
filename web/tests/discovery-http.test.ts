@@ -104,13 +104,15 @@ describe('browse handler', () => {
       request(
         'GET',
         undefined,
-        'http://app.test/api/discovery/browse?reach=0&evil=1&q=nairobi',
+        'http://app.test/api/discovery/browse?reach=0&evil=1&q=nairobi&others=true',
       ),
       { fetchFn, env, requireUser: signedIn },
     )
     expect(response.status).toBe(200)
     const url = String(fetchFn.mock.calls[0]?.[0])
-    expect(url).toContain('/internal/discovery/browse?q=nairobi&reach=0')
+    expect(url).toContain(
+      '/internal/discovery/browse?q=nairobi&reach=0&others=true',
+    )
     expect(url).not.toContain('evil')
   })
 

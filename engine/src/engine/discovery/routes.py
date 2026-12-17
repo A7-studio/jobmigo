@@ -74,6 +74,7 @@ async def browse(
     sort: Annotated[str, Query()] = "foryou",
     page: Annotated[int, Query()] = 1,
     size: Annotated[int, Query()] = 25,
+    others: Annotated[bool, Query()] = False,
 ) -> BrowseOut:
     return await service.browse(
         user_id=user_id,
@@ -89,6 +90,7 @@ async def browse(
         sort=sort,
         page=page,
         size=size,
+        others=others,
     )
 
 

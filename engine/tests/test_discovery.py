@@ -14,6 +14,7 @@ from engine.discovery import scheduler, service, sources
 from engine.discovery.matching import (
     TrackQuery,
     best_verdict,
+    listing_page,
     score_for,
     search_terms,
 )
@@ -66,6 +67,31 @@ def test_a_title_that_matches_the_role_scores_well_with_reasons() -> None:
     assert v is not None and v.score >= 60 and v.removed is None
     assert any("target role" in r for r in v.reasons)
     assert any("Flutter" in r for r in v.reasons)
+
+
+def test_a_job_boards_page_of_many_jobs_is_not_a_job() -> None:
+    for title in (
+        "Latest Vacancies",
+        "Fresh Jobs",
+        "Ongoing Recruitment",
+        "Jobs at Kinangop Dairy",
+        "Current Job Openings",
+        "We\u2019re hiring!",
+    ):
+        assert listing_page(title), title
+    for title in (
+        "Recruitment Officer",
+        "Sales Coordinator",
+        "Jobs Coordinator",
+        "Software Engineer, Careers Site",
+    ):
+        assert not listing_page(title), title
+
+
+def test_sales_jobs_are_not_a_software_engineers_work() -> None:
+    swe = query(roles=["Software Engineer"], skills=["TypeScript", "React"])
+    for title in ("Sales Coordinator", "Sales Account Manager", "Sales Person"):
+        assert score_for(posting(title), LONG, swe, []) is None, title
 
 
 def test_unrelated_work_is_dropped_without_a_trace() -> None:
@@ -1355,6 +1381,17 @@ async def kenya_get(url: str) -> Any:
                 "candidate_required_location": "Nairobi, Kenya",
             }
         )
+        # A job board's page of many jobs, not a job.
+        jobs.append(
+            {
+                "title": "Latest Vacancies",
+                "company_name": "Sote Hub",
+                "url": "https://remotive.com/remote-jobs/x/lv",
+                "description": f"<p>{LONG}</p>",
+                "publication_date": feed_date(1),
+                "candidate_required_location": "Nairobi, Kenya",
+            }
+        )
         return {"jobs": jobs}
     raise sources.FeedError("answered with status 500")
 
@@ -1390,21 +1427,26 @@ async def test_kenya_comes_first_and_the_rest_can_be_browsed(
         # The cap of new matches leaves fitting jobs to browse, never Kenya out.
         b = await client.get("/internal/discovery/browse?size=10", headers=auth(USER_A))
         body = b.json()
-        assert body["total"] == 62 and body["pages"] == 7 and len(body["items"]) == 10
-        companies = [m["company"] for m in body["items"]]
-        assert companies[:2] == ["Nairobi Stores", "Nairobi Bank"] or companies[0] in (
-            "Nairobi Stores",
-            "Nairobi Bank",
-        )
+        # The job that is not this person's work waits behind the others switch.
+        assert body["total"] == 61 and body["others"] == 1 and body["pages"] == 7
+        assert body["items"][0]["company"] == "Nairobi Bank"
+        names = {m["company"] for m in body["items"]}
+        assert "Nairobi Stores" not in names and "Sote Hub" not in names
         kenya = await client.get(
             "/internal/discovery/browse?reach=0", headers=auth(USER_A)
         )
-        assert {m["company"] for m in kenya.json()["items"]} == {
-            "Nairobi Bank",
-            "Nairobi Stores",
-        }
-        stores = [m for m in kenya.json()["items"] if m["company"] == "Nairobi Stores"]
-        assert stores[0]["state"] == "listed" and stores[0]["score"] == 0
+        assert {m["company"] for m in kenya.json()["items"]} == {"Nairobi Bank"}
+        everything = await client.get(
+            "/internal/discovery/browse?reach=0&others=true", headers=auth(USER_A)
+        )
+        items = everything.json()["items"]
+        # Shown on request, and after every job that fits, though it is nearer.
+        assert [m["company"] for m in items] == ["Nairobi Bank", "Nairobi Stores"]
+        assert items[1]["state"] == "listed" and items[1]["score"] == 0
+        possible = await client.get(
+            "/internal/discovery/browse?fit=possible&others=true", headers=auth(USER_A)
+        )
+        assert all(m["score"] > 0 for m in possible.json()["items"])
 
 
 async def test_browse_filters_sorts_pages_and_refuses_bad_values(

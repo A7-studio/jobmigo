@@ -68,6 +68,17 @@ _PLACE_POINTS = {REACH_HERE: 17, REACH_OPEN: 15, REACH_AFRICA: 10, REACH_OUT: 0}
 _PLACE_UNCLEAR = 4
 _LEVELS = ("entry", "mid", "senior", "lead")
 _WORD = re.compile(r"[a-z0-9][a-z0-9+#.]*", re.I)
+# A job board's page of many jobs posted as if it were one job: "Latest Vacancies",
+# "Fresh Jobs", "Ongoing Recruitment", "Jobs at Acme". The whole title must be such
+# words, so a real role such as "Recruitment Officer" is never caught.
+_LISTING_PAGE = re.compile(
+    r"^(?:(?:latest|current|new|fresh|ongoing|open|multiple|various|several|other"
+    r"|daily|top|hot)\s+)*(?:job\s+|career\s+)?"
+    r"(?:vacancies|vacancy|openings|jobs|positions|opportunities|recruitment|careers"
+    r"|hiring)(?:\s+(?:at|in|with|for)\s.*)?[\s.!:]*$"
+    r"|^we(?:'|\u2019)?re\s+hiring\b|^we\s+are\s+hiring\b",
+    re.I,
+)
 
 
 @dataclass(frozen=True)
@@ -119,6 +130,11 @@ def _role_fit(title: str, roles: Sequence[str]) -> tuple[float, str | None]:
         if fit > best:
             best, which = fit, role
     return best, which
+
+
+def listing_page(title: str) -> bool:
+    """Whether a title names a page of many jobs rather than one job."""
+    return _LISTING_PAGE.search(title.strip()) is not None
 
 
 def score_for(
