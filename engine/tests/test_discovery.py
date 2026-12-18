@@ -88,6 +88,13 @@ def test_a_job_boards_page_of_many_jobs_is_not_a_job() -> None:
         assert not listing_page(title), title
 
 
+def test_a_development_role_fits_developer_and_engineer_titles() -> None:
+    role = query(roles=["Full Stack Development"], skills=[])
+    for title in ("Full Stack Developer", "Full-Stack Engineer", "Full Stack Dev"):
+        v = score_for(posting(title), LONG, role, [])
+        assert v is not None and v.parts["role"] == 40, title
+
+
 def test_sales_jobs_are_not_a_software_engineers_work() -> None:
     swe = query(roles=["Software Engineer"], skills=["TypeScript", "React"])
     for title in ("Sales Coordinator", "Sales Account Manager", "Sales Person"):
@@ -1447,6 +1454,15 @@ async def test_kenya_comes_first_and_the_rest_can_be_browsed(
             "/internal/discovery/browse?fit=possible&others=true", headers=auth(USER_A)
         )
         assert all(m["score"] > 0 for m in possible.json()["items"])
+        kenya_place = await client.get(
+            "/internal/discovery/browse?place=kenya", headers=auth(USER_A)
+        )
+        assert all(m["facts"]["place"] == "kenya" for m in kenya_place.json()["items"])
+        assert kenya_place.json()["total"] >= 1
+        paid = await client.get(
+            "/internal/discovery/browse?paid=true", headers=auth(USER_A)
+        )
+        assert paid.json()["total"] == 0  # none of these postings shows a salary
 
 
 async def test_browse_filters_sorts_pages_and_refuses_bad_values(

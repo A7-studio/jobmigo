@@ -96,12 +96,14 @@ describe('discovery view', () => {
 
   it('summarises a run in a sentence', () => {
     expect(runSummary(run())).toBe(
-      'Looked at 120 postings and found 6 new matches, 2 filtered out by your rules.',
+      'Checked 120 postings: 6 new matches and 2 hidden by your rules.',
     )
     expect(runSummary(run({ added: 1, filtered: 0 }))).toBe(
-      'Looked at 120 postings and found 1 new match.',
+      'Checked 120 postings: 1 new match.',
     )
-    expect(runSummary(run({ added: 0, filtered: 0 }))).toContain('nothing new')
+    expect(runSummary(run({ added: 0, filtered: 0 }))).toContain(
+      'no new matches',
+    )
     expect(runSummary(run({ status: 'failed' }))).toBe(
       'The last search did not finish.',
     )

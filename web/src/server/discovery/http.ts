@@ -22,6 +22,8 @@ const BROWSE_PARAMS = [
   'page',
   'size',
   'others',
+  'place',
+  'paid',
 ]
 
 export const handleDiscovery = (
