@@ -52,7 +52,10 @@ _WEAK = {
     "specialist",
     "manager",
 }
-_SAME = {"developer": "engineer", "engineer": "developer"}
+# Words for the same kind of work: a "Full Stack Development" role fits a
+# "Full Stack Developer" or "Full Stack Engineer" title.
+_MAKER = frozenset({"developer", "engineer", "development", "programmer", "dev"})
+_SAME: dict[str, frozenset[str]] = {w: _MAKER for w in _MAKER}
 # An entry-level job for someone who is not looking for one is never more than a
 # "possible" fit, whatever else it matches.
 ENTRY_CAP = 49
@@ -125,7 +128,9 @@ def _role_fit(title: str, roles: Sequence[str]) -> tuple[float, str | None]:
         strong = [w for w in words if w not in _WEAK] or words
         if not strong:
             continue
-        hit = sum(1 for w in strong if w in title_words or _SAME.get(w) in title_words)
+        hit = sum(
+            1 for w in strong if w in title_words or title_words & _SAME.get(w, set())
+        )
         fit = hit / len(strong)
         if fit > best:
             best, which = fit, role

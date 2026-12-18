@@ -5,7 +5,14 @@ from decimal import Decimal
 
 import pytest
 
-from engine.ai.config import ModelSetting, Price, cost_usd, create_provider, read_tier
+from engine.ai.config import (
+    ModelSetting,
+    Price,
+    cost_usd,
+    create_provider,
+    read_tier,
+    request_options,
+)
 from engine.ai.errors import AiNotConfiguredError
 
 
@@ -125,3 +132,22 @@ def test_cloudflare_needs_an_account_id_that_goes_into_the_url() -> None:
     assert provider._url == (
         "https://api.cloudflare.com/client/v4/accounts/abc123/ai/v1/chat/completions"
     )
+
+
+def test_groq_answers_in_json_mode_with_room_for_a_whole_cv() -> None:
+    setting = read_tier("cheap", {"AI_CHEAP_MODEL": "groq/openai/gpt-oss-20b"})
+    provider = create_provider(setting, {"GROQ_API_KEY": "k"})
+    assert provider._json_mode is True
+    assert provider._options == {
+        "max_completion_tokens": 4096,
+        "reasoning_effort": "low",
+        "include_reasoning": False,
+    }
+
+
+def test_reasoning_options_go_only_to_groq_gpt_oss_models() -> None:
+    assert request_options("groq", "qwen/qwen3.8-27b") == {
+        "max_completion_tokens": 4096
+    }
+    assert request_options("openrouter", "openai/gpt-oss-20b") == {}
+    assert request_options("deepseek", "deepseek-chat") == {}

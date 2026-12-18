@@ -34,12 +34,17 @@ class Recorder:
         return await result if isinstance(result, Awaitable) else result
 
 
-def provider(recorder: Recorder, json_mode: bool = True) -> OpenAiCompatibleProvider:
+def provider(
+    recorder: Recorder,
+    json_mode: bool = True,
+    options: dict[str, object] | None = None,
+) -> OpenAiCompatibleProvider:
     return OpenAiCompatibleProvider(
         name="test",
         url="https://example.test/chat/completions",
         api_key="secret-key",
         json_mode=json_mode,
+        options=options,
         client=httpx.AsyncClient(transport=httpx.MockTransport(recorder)),
         retry_delay_s=0,
     )
@@ -82,6 +87,38 @@ async def test_retries_once_after_a_429_and_then_succeeds() -> None:
     result = await provider(recorder).complete(REQUEST)
     assert result.text == '{"a":1}'
     assert len(recorder.requests) == 2
+
+
+async def test_sends_the_provider_options_in_the_body() -> None:
+    recorder = Recorder(reply(OK))
+    await provider(
+        recorder, options={"max_completion_tokens": 4096, "include_reasoning": False}
+    ).complete(REQUEST)
+    body = json.loads(recorder.requests[0].content)
+    assert body["max_completion_tokens"] == 4096
+    assert body["include_reasoning"] is False
+    assert body["model"] == "m1"
+
+
+async def test_waits_the_short_retry_after_of_a_429_then_retries() -> None:
+    answers = iter(
+        [
+            httpx.Response(429, headers={"retry-after": "0"}, json={}),
+            httpx.Response(200, json=OK),
+        ]
+    )
+    recorder = Recorder(lambda _: next(answers))
+    assert (await provider(recorder).complete(REQUEST)).text == '{"a":1}'
+    assert len(recorder.requests) == 2
+
+
+async def test_does_not_retry_a_429_that_asks_for_a_long_wait() -> None:
+    recorder = Recorder(
+        lambda _: httpx.Response(429, headers={"retry-after": "40"}, json={})
+    )
+    with pytest.raises(AiUnavailableError):
+        await provider(recorder).complete(REQUEST)
+    assert len(recorder.requests) == 1
 
 
 async def test_fails_after_a_persistent_500_with_a_generic_error() -> None:

@@ -127,10 +127,10 @@ async def test_a_paid_plan_raises_the_limit_until_it_ends(
 async def test_the_report_says_used_against_the_limit_in_whole_things(
     db_url: str, database: Database
 ) -> None:
-    await put(db_url, USER, 3)
+    await put(db_url, USER, 1)
     out = await quota.report(database, USER)
     parse = next(i for i in out.items if i.workflow == "parse")
-    assert (out.plan, parse.used, parse.limit) == ("free", 3, 5)
+    assert (out.plan, parse.used, parse.limit) == ("free", 1, 2)
     evaluate = next(i for i in out.items if i.workflow == "evaluate")
     assert (evaluate.limit, evaluate.limit_whole) == (4, 2)
     assert out.month == quota.month_start().strftime("%Y-%m")
