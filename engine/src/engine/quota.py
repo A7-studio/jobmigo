@@ -39,7 +39,7 @@ def _limits(
 
 
 PLANS: dict[str, dict[str, int]] = {
-    "free": _limits(5, 100, 4, 2, 0, 0),
+    "free": _limits(2, 30, 4, 2, 0, 0),
     "starter": _limits(10, 100, 10, 4, 2, 0),
     "plus": _limits(20, 200, 30, 12, 5, 0),
     "week": _limits(20, 200, 40, 20, 6, 90),
