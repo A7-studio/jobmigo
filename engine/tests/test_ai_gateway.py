@@ -210,16 +210,18 @@ async def test_misses_when_the_prompt_version_or_the_model_changes(
     database: Database,
 ) -> None:
     # 'misses when the prompt version or the model changes'
+    # Three paid calls: more than the free plan's two CV reads, so use quick checks.
+    task = replace(TASK, workflow="screen")
     user = uuid.uuid4()
     await run_task(
-        TASK,
+        task,
         {"text": "x"},
         user_id=user,
         database=database,
         env=ENV,
         provider=Fake(reply('{"name":"A"}')),
     )
-    bumped = replace(TASK, prompt_version="v2")
+    bumped = replace(task, prompt_version="v2")
     second = await run_task(
         bumped,
         {"text": "x"},
@@ -231,7 +233,7 @@ async def test_misses_when_the_prompt_version_or_the_model_changes(
     assert second.cache_hit is False
     third_provider = Fake(reply('{"name":"C"}'))
     third = await run_task(
-        TASK,
+        task,
         {"text": "x"},
         user_id=user,
         database=database,
