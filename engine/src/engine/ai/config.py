@@ -55,8 +55,10 @@ PROVIDERS: dict[str, ProviderInfo] = {
         "GEMINI_API_KEY",
         False,
     ),
+    # Groq documents `response_format: json_object` for its chat models (checked
+    # 2026-12-18), and its gpt-oss models need it to answer in JSON reliably.
     "groq": ProviderInfo(
-        "https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", False
+        "https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", True
     ),
     "cloudflare": ProviderInfo(
         "https://api.cloudflare.com/client/v4/accounts/{account}/ai/v1/chat/completions",
@@ -149,6 +151,25 @@ def read_paid_tier(tier: Tier, env: Env | None = None) -> ModelSetting | None:
     return _setting(_PAID_MODEL_VAR[tier], _PAID_PRICE_VAR[tier], raw, source)
 
 
+# Groq caps a reply at 1024 tokens unless told otherwise, which cuts a CV's JSON short.
+_GROQ_MAX_TOKENS = 4096
+
+
+def request_options(provider: str, model: str) -> dict[str, object]:
+    """Extra body fields a provider needs, from its public docs (checked 2026-12-18).
+
+    Groq's gpt-oss models think before answering. Low effort with the reasoning left
+    out of the reply keeps the answer inside the token cap and the free rate limit.
+    """
+    if provider != "groq":
+        return {}
+    options: dict[str, object] = {"max_completion_tokens": _GROQ_MAX_TOKENS}
+    if model.startswith("openai/gpt-oss"):
+        options["reasoning_effort"] = "low"
+        options["include_reasoning"] = False
+    return options
+
+
 def create_provider(
     setting: ModelSetting,
     env: Env | None = None,
@@ -179,6 +200,7 @@ def create_provider(
         url=url,
         api_key=api_key,
         json_mode=info.json_mode,
+        options=request_options(setting.provider, setting.model),
         client=client,
     )
 
