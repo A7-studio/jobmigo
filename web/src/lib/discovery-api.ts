@@ -161,6 +161,9 @@ export type BrowseQuery = {
   size?: number
   /** Also the jobs nearby that fit none of your roles. */
   others?: boolean
+  place?: string
+  /** Only jobs that show a salary. */
+  paid?: boolean
 }
 
 export type BrowseResult = {

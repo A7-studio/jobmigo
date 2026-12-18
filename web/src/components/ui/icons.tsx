@@ -21,6 +21,8 @@ export type IconName =
   | 'user-plus'
   | 'chevron-left'
   | 'chevron-right'
+  | 'chevron-down'
+  | 'bookmark'
   | 'bell'
   | 'plus'
   | 'pin'
@@ -79,6 +81,8 @@ const PATHS: Record<IconName, ReactNode> = {
   file: <path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 15h5" />,
   'chevron-left': <path d="M15 5l-7 7 7 7" />,
   'chevron-right': <path d="M9 5l7 7-7 7" />,
+  'chevron-down': <path d="M6 9l6 6 6-6" />,
+  bookmark: <path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" />,
   pin: (
     <>
       <path d="M12 21s-6-5.5-6-11a6 6 0 0 1 12 0c0 5.5-6 11-6 11z" />

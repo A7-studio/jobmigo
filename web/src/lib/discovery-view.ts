@@ -155,11 +155,11 @@ export function runSummary(run: DiscoveryRun): string {
   if (run.status === 'failed') return 'The last search did not finish.'
   const found =
     run.added === 0
-      ? 'nothing new'
+      ? 'no new matches since the last search'
       : `${run.added} new ${run.added === 1 ? 'match' : 'matches'}`
   const out =
-    run.filtered > 0 ? `, ${run.filtered} filtered out by your rules` : ''
-  return `Looked at ${run.fetched} postings and found ${found}${out}.`
+    run.filtered > 0 ? ` and ${run.filtered} hidden by your rules` : ''
+  return `Checked ${run.fetched} postings: ${found}${out}.`
 }
 
 /**

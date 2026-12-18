@@ -618,7 +618,7 @@ NO_LONGER_FITS = "No longer matches your tracks"
 
 
 async def rescore_open(*, user_id: uuid.UUID, database: Database) -> dict[str, int]:
-    """Score the jobs still to decide again with today's rules.
+    """Score the jobs still to decide, and the ones to browse, again with today's rules.
 
     A search skips jobs it already holds, so without this a job found before a rule
     changed keeps its old score and place. One that a rule now removes moves to the
@@ -633,7 +633,8 @@ async def rescore_open(*, user_id: uuid.UUID, database: Database) -> dict[str, i
         rows = (
             await session.scalars(
                 select(DiscoveryMatch).where(
-                    DiscoveryMatch.user_id == user_id, DiscoveryMatch.state == "new"
+                    DiscoveryMatch.user_id == user_id,
+                    DiscoveryMatch.state.in_(("new", "listed")),
                 )
             )
         ).all()
@@ -653,6 +654,15 @@ async def rescore_open(*, user_id: uuid.UUID, database: Database) -> dict[str, i
                 posting, row.description, queries, setting.extra_terms
             )
             counts["rescored"] += 1
+            if row.state == "listed":
+                # A job to browse stays one: only its score and reasons change.
+                if verdict is None:
+                    row.score, row.reasons, row.parts = 0, [], {}
+                else:
+                    row.track_id = uuid.UUID(verdict.track_id)
+                    row.score, row.reasons = verdict.score, verdict.reasons
+                    row.parts = verdict.parts
+                continue
             if verdict is None:
                 row.state, row.filter_reason = "filtered", NO_LONGER_FITS
                 counts["filtered"] += 1
@@ -786,6 +796,8 @@ async def browse(
     page: int = 1,
     size: int = 25,
     others: bool = False,
+    place: str | None = None,
+    paid: bool = False,
 ) -> BrowseOut:
     """Every job found and not yet decided on, filtered, ordered and paged.
 
@@ -855,6 +867,10 @@ async def browse(
         if level and shown.facts["level"] != level:
             continue
         if job_type and shown.facts["jobType"] != job_type:
+            continue
+        if place and shown.facts["place"] != place:
+            continue
+        if paid and not row.salary:
             continue
         if row.score <= 0:
             unrelated += 1
