@@ -1,7 +1,8 @@
 """An adapter for any OpenAI-compatible chat-completions API, using plain httpx.
 
-Retries once on a timeout, network error, 429 or 5xx. Never logs prompts, replies,
-headers or keys: only the provider, status and duration.
+Retries once on a timeout, network error, 429 or 5xx. A 429 that asks for a wait
+longer than a few seconds is not retried: a second call would only be refused too.
+Never logs prompts, replies, headers or keys: only the provider, status and duration.
 """
 
 import asyncio
@@ -19,12 +20,15 @@ from engine.ai.provider import AiRequest, AiResponse
 log = logging.getLogger("engine")
 
 DEFAULT_TIMEOUT_S = 60.0
+# The longest `retry-after` worth waiting for inside one request.
+MAX_RETRY_WAIT_S = 5.0
 
 
 @dataclass(frozen=True)
 class _Failed:
     status: int | str
     transient: bool
+    wait_s: float | None = None
 
 
 def _count(value: object) -> int:
@@ -35,6 +39,18 @@ def _count(value: object) -> int:
     return int(value)
 
 
+def _retry_after(response: httpx.Response) -> float | None:
+    """Seconds a 429 asks to wait, when it says so in plain seconds."""
+    raw = response.headers.get("retry-after", "").strip()
+    try:
+        wait = float(raw)
+    except ValueError:
+        return None
+    if not math.isfinite(wait) or wait < 0:
+        return None
+    return wait
+
+
 class OpenAiCompatibleProvider:
     def __init__(
         self,
@@ -43,6 +59,7 @@ class OpenAiCompatibleProvider:
         url: str,
         api_key: str,
         json_mode: bool,
+        options: dict[str, object] | None = None,
         client: httpx.AsyncClient | None = None,
         retry_delay_s: float = 0.5,
     ) -> None:
@@ -50,6 +67,7 @@ class OpenAiCompatibleProvider:
         self._url = url
         self._api_key = api_key
         self._json_mode = json_mode
+        self._options = dict(options or {})
         self._client = client
         self._retry_delay_s = retry_delay_s
 
@@ -70,7 +88,9 @@ class OpenAiCompatibleProvider:
             )
             if not outcome.transient or attempt == 2:
                 break
-            await asyncio.sleep(self._retry_delay_s)
+            await asyncio.sleep(
+                outcome.wait_s if outcome.wait_s is not None else self._retry_delay_s
+            )
         raise AiUnavailableError
 
     async def _attempt(self, request: AiRequest) -> AiResponse | _Failed:
@@ -83,6 +103,8 @@ class OpenAiCompatibleProvider:
         }
         if self._json_mode:
             body["response_format"] = {"type": "json_object"}
+        for key, value in self._options.items():
+            body.setdefault(key, value)
 
         limit = (
             request.timeout_s if request.timeout_s is not None else DEFAULT_TIMEOUT_S
@@ -104,7 +126,12 @@ class OpenAiCompatibleProvider:
 
         if not response.is_success:
             status = response.status_code
-            return _Failed(status, status == 429 or status >= 500)
+            if status == 429:
+                wait = _retry_after(response)
+                if wait is None:
+                    return _Failed(status, True)
+                return _Failed(status, wait <= MAX_RETRY_WAIT_S, wait)
+            return _Failed(status, status >= 500)
 
         try:
             payload = response.json()
