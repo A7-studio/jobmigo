@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { track } from '../analytics'
+import { requireApplyQueue } from '../apply-queue'
 import { readBody } from '../body'
 import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
@@ -62,7 +63,14 @@ const exchangeBody = z.object({
   // A label that is not text is just left blank.
   label: z.string().optional().catch(undefined),
 })
-const fillBody = z.object({ host: z.string().regex(HOST) })
+const fillBody = z.object({
+  host: z.string().regex(HOST),
+  jobId: z.string().regex(UUID).optional(),
+})
+const linkBody = z.object({
+  jobId: z.string().regex(UUID),
+  url: z.string().max(2000),
+})
 const urlBody = z.object({ url: z.string().max(2000) })
 const answerBody = z.object({
   url: z.string().max(2000),
@@ -230,10 +238,14 @@ export async function handleFill(
   try {
     const who = await (deps.authenticate ?? authenticate)(request.headers)
     const body = await readBody(request, fillBody, MAX_BODY)
+    // Counting a job once belongs to the apply queue, so it needs the same access.
+    if (body.jobId) await requireApplyQueue(who.id)
     const result = await callEngine('/internal/autofill/fills', {
       ...engineFor(who, deps),
       method: 'POST',
-      body: { host: body.host },
+      body: body.jobId
+        ? { host: body.host, jobId: body.jobId }
+        : { host: body.host },
     })
     track(who.id, 'form_filled', { host: body.host })
     return json(result, 201)
@@ -329,6 +341,43 @@ export async function handleAnswer(
       body: { url: body.url, question: body.question.trim() },
     })
     return json(result)
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/** The jobs ready to apply to. Private: anyone without access gets "not found". */
+export async function handleExtensionQueue(
+  request: Request,
+  deps: ExtensionDeps = {},
+): Promise<Response> {
+  try {
+    const who = await (deps.authenticate ?? authenticate)(request.headers)
+    await requireApplyQueue(who.id)
+    return json(
+      await callEngine('/internal/jobs/apply-queue', engineFor(who, deps)),
+    )
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/** Remember the form the person confirmed is for a queued job. Private, as above. */
+export async function handleApplyLink(
+  request: Request,
+  deps: ExtensionDeps = {},
+): Promise<Response> {
+  try {
+    const who = await (deps.authenticate ?? authenticate)(request.headers)
+    await requireApplyQueue(who.id)
+    const body = await readBody(request, linkBody, MAX_BODY)
+    return json(
+      await callEngine(`/internal/jobs/${body.jobId}/apply-link`, {
+        ...engineFor(who, deps),
+        method: 'PUT',
+        body: { url: body.url },
+      }),
+    )
   } catch (error) {
     return failure(error)
   }

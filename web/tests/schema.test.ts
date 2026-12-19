@@ -162,11 +162,14 @@ describe('seed data', () => {
     }
   })
 
-  it('gives owner all thirteen and admin all but refund and pricing', async () => {
+  it('gives owner all fourteen, and admin all but refund, pricing and the apply queue', async () => {
     const owner = await permissionsOf('owner')
-    expect(owner).toHaveLength(13)
+    expect(owner).toHaveLength(14)
     expect(await permissionsOf('admin')).toEqual(
-      owner.filter((p) => p !== 'billing.refund' && p !== 'pricing.write'),
+      owner.filter(
+        (p) =>
+          !['billing.refund', 'pricing.write', 'apply_queue.use'].includes(p),
+      ),
     )
   })
 })

@@ -1,9 +1,25 @@
 import { problemText } from './api'
-import type { Answer, Applied, Send, Start } from './messages'
+import type { Answer, Applied, Reply, Send, Start } from './messages'
 import { RESUME_TEXT, SKIP_TEXT } from './types'
 import type { FillData, FillReport, OpenQuestion, ResumeOutcome } from './types'
 
+/** A job this form is already known, or thought, to be for. */
+export type KnownJob = {
+  jobId: string
+  /** The page plainly names the job, so there is nothing to ask. */
+  certain: boolean
+  /** Runs before anything is filled; a refusal stops the fill. */
+  confirm: () => Promise<Reply<unknown>>
+  problem: (code: string) => string
+  filling: () => Node[]
+  ask: (yes: Node, no: Node, note?: string) => Node[]
+  heading: () => Node
+  /** The last part of the panel after filling, in place of "mark as applied". */
+  finish: (box: Box) => Node[]
+}
+
 export type PanelDeps = {
+  known?: KnownJob
   send: Send
   host: string
   url: string
@@ -34,7 +50,7 @@ function answerProblem(code: string): string {
 }
 
 /** Make an element with text; text goes in as text, never as markup. */
-function el<K extends keyof HTMLElementTagNameMap>(
+export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   text = '',
   className = '',
@@ -45,11 +61,14 @@ function el<K extends keyof HTMLElementTagNameMap>(
   return node
 }
 
-/**
- * The small panel on an application form. It offers one action, Fill, and then shows
- * exactly what was filled and what was left for the person. It never submits anything.
- */
-export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
+export type Box = {
+  hostEl: HTMLElement
+  show: (...nodes: Node[]) => void
+  close: () => void
+}
+
+/** The panel's own corner of the page, closed off from the page's styles and scripts. */
+export function makeBox(doc: Document): Box {
   const hostEl = doc.createElement('div')
   hostEl.id = 'jobmigo-autofill'
   const root = hostEl.attachShadow({ mode: 'closed' })
@@ -58,11 +77,34 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
   const box = el('div', '', 'box')
   root.append(style, box)
   doc.body.appendChild(hostEl)
-
   const show = (...nodes: Node[]) => {
     box.replaceChildren(...nodes)
   }
   const close = () => hostEl.remove()
+  return { hostEl, show, close }
+}
+
+/**
+ * The small panel on an application form. It offers one action, Fill, and then shows
+ * exactly what was filled and what was left for the person. It never submits anything.
+ */
+export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
+  const box = makeBox(doc)
+  const { hostEl, show, close } = box
+  // Dropped when the person says this form is for another job.
+  let known = deps.known
+
+  /** Nothing is filled until the person says this form is for the known job. */
+  function ask(job: KnownJob, note?: string) {
+    const yes = el('button', 'Yes, fill it')
+    yes.addEventListener('click', () => void run(yes))
+    const no = el('button', 'No, another job', 'quiet')
+    no.addEventListener('click', () => {
+      known = undefined
+      home()
+    })
+    show(...job.ask(yes, no, note))
+  }
 
   function home(note?: string) {
     const fill = el('button', 'Fill this form')
@@ -83,11 +125,24 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
     )
   }
 
-  async function run(button: HTMLButtonElement) {
-    button.disabled = true
-    button.textContent = 'Filling…'
-    const started = await deps.send<Start>({ type: 'start', host: deps.host })
-    if (!started.ok) return home(problemText(started.code))
+  async function run(button?: HTMLButtonElement) {
+    if (button) {
+      button.disabled = true
+      button.textContent = 'Filling…'
+    }
+    const job = known
+    const stopped = (code: string) =>
+      job ? ask(job, job.problem(code)) : home(problemText(code))
+    if (job) {
+      const confirmed = await job.confirm()
+      if (!confirmed.ok) return stopped(confirmed.code)
+    }
+    const started = await deps.send<Start>({
+      type: 'start',
+      host: deps.host,
+      ...(job ? { jobId: job.jobId } : {}),
+    })
+    if (!started.ok) return stopped(started.code)
     const report = await deps.fill({
       account: started.data.account,
       details: started.data.details,
@@ -187,6 +242,7 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
 
   function done(report: FillReport, left: number) {
     const items: Node[] = [
+      ...(known ? [known.heading()] : []),
       el('h2', `Filled ${report.filled.length} fields`),
       el('p', 'Check every field, then submit the form yourself.', 'muted'),
     ]
@@ -215,6 +271,7 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
       for (const question of open) items.push(questionBlock(question))
     }
     items.push(el('p', `${left} autofills left this period.`, 'muted'))
+    if (known) return show(...items, ...known.finish(box))
     const status = el('p', '', 'muted')
     const mark = el('button', 'I submitted it: mark as applied')
     mark.addEventListener('click', () => void markApplied(mark, status))
@@ -227,6 +284,10 @@ export function mountPanel(doc: Document, deps: PanelDeps): HTMLElement {
     show(...items)
   }
 
-  home()
+  if (!known) home()
+  else if (known.certain) {
+    show(...known.filling())
+    void run()
+  } else ask(known)
   return hostEl
 }

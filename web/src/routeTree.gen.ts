@@ -22,6 +22,7 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TryRouteImport } from './routes/try'
+import { Route as AppApplyRouteImport } from './routes/_app/apply'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
@@ -29,6 +30,7 @@ import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AppTodayRouteImport } from './routes/_app/today'
+import { Route as ApiApplyQueueRouteImport } from './routes/api/apply-queue'
 import { Route as ApiPreparationsRouteImport } from './routes/api/preparations'
 import { Route as ApiSupportRouteImport } from './routes/api/support'
 import { Route as ApiUsageRouteImport } from './routes/api/usage'
@@ -74,6 +76,8 @@ import { Route as ApiDiscoverySettingsRouteImport } from './routes/api/discovery
 import { Route as ApiEmailUnsubscribeRouteImport } from './routes/api/email/unsubscribe'
 import { Route as ApiExtensionAnswerRouteImport } from './routes/api/extension/answer'
 import { Route as ApiExtensionAppliedRouteImport } from './routes/api/extension/applied'
+import { Route as ApiExtensionApplyLinkRouteImport } from './routes/api/extension/apply-link'
+import { Route as ApiExtensionApplyQueueRouteImport } from './routes/api/extension/apply-queue'
 import { Route as ApiExtensionFillsRouteImport } from './routes/api/extension/fills'
 import { Route as ApiExtensionPairingRouteImport } from './routes/api/extension/pairing'
 import { Route as ApiExtensionProfileRouteImport } from './routes/api/extension/profile'
@@ -192,6 +196,11 @@ const TryRoute = TryRouteImport.update({
   path: '/try',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppApplyRoute = AppApplyRouteImport.update({
+  id: '/apply',
+  path: '/apply',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -226,6 +235,11 @@ const AppTodayRoute = AppTodayRouteImport.update({
   id: '/today',
   path: '/today',
   getParentRoute: () => AppRoute,
+} as any)
+const ApiApplyQueueRoute = ApiApplyQueueRouteImport.update({
+  id: '/api/apply-queue',
+  path: '/api/apply-queue',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPreparationsRoute = ApiPreparationsRouteImport.update({
   id: '/api/preparations',
@@ -450,6 +464,16 @@ const ApiExtensionAnswerRoute = ApiExtensionAnswerRouteImport.update({
 const ApiExtensionAppliedRoute = ApiExtensionAppliedRouteImport.update({
   id: '/api/extension/applied',
   path: '/api/extension/applied',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionApplyLinkRoute = ApiExtensionApplyLinkRouteImport.update({
+  id: '/api/extension/apply-link',
+  path: '/api/extension/apply-link',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiExtensionApplyQueueRoute = ApiExtensionApplyQueueRouteImport.update({
+  id: '/api/extension/apply-queue',
+  path: '/api/extension/apply-queue',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiExtensionFillsRoute = ApiExtensionFillsRouteImport.update({
@@ -740,6 +764,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/apply': typeof AppApplyRoute
   '/dashboard': typeof AppDashboardRoute
   '/jobs': typeof AppJobsRoute
   '/onboarding': typeof AppOnboardingRoute
@@ -747,6 +772,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof AppSettingsRoute
   '/support': typeof AppSupportRoute
   '/today': typeof AppTodayRoute
+  '/api/apply-queue': typeof ApiApplyQueueRoute
   '/api/preparations': typeof ApiPreparationsRoute
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
@@ -788,6 +814,8 @@ export interface FileRoutesByFullPath {
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
+  '/api/extension/apply-link': typeof ApiExtensionApplyLinkRoute
+  '/api/extension/apply-queue': typeof ApiExtensionApplyQueueRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
   '/api/extension/profile': typeof ApiExtensionProfileRoute
@@ -859,6 +887,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/apply': typeof AppApplyRoute
   '/dashboard': typeof AppDashboardRoute
   '/jobs': typeof AppJobsRoute
   '/onboarding': typeof AppOnboardingRoute
@@ -866,6 +895,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AppSettingsRoute
   '/support': typeof AppSupportRoute
   '/today': typeof AppTodayRoute
+  '/api/apply-queue': typeof ApiApplyQueueRoute
   '/api/preparations': typeof ApiPreparationsRoute
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
@@ -907,6 +937,8 @@ export interface FileRoutesByTo {
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
+  '/api/extension/apply-link': typeof ApiExtensionApplyLinkRoute
+  '/api/extension/apply-queue': typeof ApiExtensionApplyQueueRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
   '/api/extension/profile': typeof ApiExtensionProfileRoute
@@ -980,6 +1012,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/_app/apply': typeof AppApplyRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/jobs': typeof AppJobsRoute
   '/_app/onboarding': typeof AppOnboardingRoute
@@ -987,6 +1020,7 @@ export interface FileRoutesById {
   '/_app/settings': typeof AppSettingsRoute
   '/_app/support': typeof AppSupportRoute
   '/_app/today': typeof AppTodayRoute
+  '/api/apply-queue': typeof ApiApplyQueueRoute
   '/api/preparations': typeof ApiPreparationsRoute
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
@@ -1028,6 +1062,8 @@ export interface FileRoutesById {
   '/api/email/unsubscribe': typeof ApiEmailUnsubscribeRoute
   '/api/extension/answer': typeof ApiExtensionAnswerRoute
   '/api/extension/applied': typeof ApiExtensionAppliedRoute
+  '/api/extension/apply-link': typeof ApiExtensionApplyLinkRoute
+  '/api/extension/apply-queue': typeof ApiExtensionApplyQueueRoute
   '/api/extension/fills': typeof ApiExtensionFillsRoute
   '/api/extension/pairing': typeof ApiExtensionPairingRoute
   '/api/extension/profile': typeof ApiExtensionProfileRoute
@@ -1101,6 +1137,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/try'
+    | '/apply'
     | '/dashboard'
     | '/jobs'
     | '/onboarding'
@@ -1108,6 +1145,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/today'
+    | '/api/apply-queue'
     | '/api/preparations'
     | '/api/support'
     | '/api/usage'
@@ -1149,6 +1187,8 @@ export interface FileRouteTypes {
     | '/api/email/unsubscribe'
     | '/api/extension/answer'
     | '/api/extension/applied'
+    | '/api/extension/apply-link'
+    | '/api/extension/apply-queue'
     | '/api/extension/fills'
     | '/api/extension/pairing'
     | '/api/extension/profile'
@@ -1220,6 +1260,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/try'
+    | '/apply'
     | '/dashboard'
     | '/jobs'
     | '/onboarding'
@@ -1227,6 +1268,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/support'
     | '/today'
+    | '/api/apply-queue'
     | '/api/preparations'
     | '/api/support'
     | '/api/usage'
@@ -1268,6 +1310,8 @@ export interface FileRouteTypes {
     | '/api/email/unsubscribe'
     | '/api/extension/answer'
     | '/api/extension/applied'
+    | '/api/extension/apply-link'
+    | '/api/extension/apply-queue'
     | '/api/extension/fills'
     | '/api/extension/pairing'
     | '/api/extension/profile'
@@ -1340,6 +1384,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/try'
+    | '/_app/apply'
     | '/_app/dashboard'
     | '/_app/jobs'
     | '/_app/onboarding'
@@ -1347,6 +1392,7 @@ export interface FileRouteTypes {
     | '/_app/settings'
     | '/_app/support'
     | '/_app/today'
+    | '/api/apply-queue'
     | '/api/preparations'
     | '/api/support'
     | '/api/usage'
@@ -1388,6 +1434,8 @@ export interface FileRouteTypes {
     | '/api/email/unsubscribe'
     | '/api/extension/answer'
     | '/api/extension/applied'
+    | '/api/extension/apply-link'
+    | '/api/extension/apply-queue'
     | '/api/extension/fills'
     | '/api/extension/pairing'
     | '/api/extension/profile'
@@ -1461,6 +1509,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   TryRoute: typeof TryRoute
+  ApiApplyQueueRoute: typeof ApiApplyQueueRoute
   ApiPreparationsRoute: typeof ApiPreparationsRoute
   ApiSupportRoute: typeof ApiSupportRoute
   ApiUsageRoute: typeof ApiUsageRoute
@@ -1493,6 +1542,8 @@ export interface RootRouteChildren {
   ApiEmailUnsubscribeRoute: typeof ApiEmailUnsubscribeRoute
   ApiExtensionAnswerRoute: typeof ApiExtensionAnswerRoute
   ApiExtensionAppliedRoute: typeof ApiExtensionAppliedRoute
+  ApiExtensionApplyLinkRoute: typeof ApiExtensionApplyLinkRoute
+  ApiExtensionApplyQueueRoute: typeof ApiExtensionApplyQueueRoute
   ApiExtensionFillsRoute: typeof ApiExtensionFillsRoute
   ApiExtensionPairingRoute: typeof ApiExtensionPairingRoute
   ApiExtensionProfileRoute: typeof ApiExtensionProfileRoute
@@ -1644,6 +1695,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/apply': {
+      id: '/_app/apply'
+      path: '/apply'
+      fullPath: '/apply'
+      preLoaderRoute: typeof AppApplyRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -1692,6 +1750,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/today'
       preLoaderRoute: typeof AppTodayRouteImport
       parentRoute: typeof AppRoute
+    }
+    '/api/apply-queue': {
+      id: '/api/apply-queue'
+      path: '/api/apply-queue'
+      fullPath: '/api/apply-queue'
+      preLoaderRoute: typeof ApiApplyQueueRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/preparations': {
       id: '/api/preparations'
@@ -2006,6 +2071,20 @@ declare module '@tanstack/react-router' {
       path: '/api/extension/applied'
       fullPath: '/api/extension/applied'
       preLoaderRoute: typeof ApiExtensionAppliedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/apply-link': {
+      id: '/api/extension/apply-link'
+      path: '/api/extension/apply-link'
+      fullPath: '/api/extension/apply-link'
+      preLoaderRoute: typeof ApiExtensionApplyLinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/extension/apply-queue': {
+      id: '/api/extension/apply-queue'
+      path: '/api/extension/apply-queue'
+      fullPath: '/api/extension/apply-queue'
+      preLoaderRoute: typeof ApiExtensionApplyQueueRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/extension/fills': {
@@ -2383,6 +2462,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppApplyRoute: typeof AppApplyRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppJobsRoute: typeof AppJobsRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
@@ -2403,6 +2483,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppApplyRoute: AppApplyRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppJobsRoute: AppJobsRoute,
   AppOnboardingRoute: AppOnboardingRoute,
@@ -2438,6 +2519,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   TryRoute: TryRoute,
+  ApiApplyQueueRoute: ApiApplyQueueRoute,
   ApiPreparationsRoute: ApiPreparationsRoute,
   ApiSupportRoute: ApiSupportRoute,
   ApiUsageRoute: ApiUsageRoute,
@@ -2470,6 +2552,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiEmailUnsubscribeRoute: ApiEmailUnsubscribeRoute,
   ApiExtensionAnswerRoute: ApiExtensionAnswerRoute,
   ApiExtensionAppliedRoute: ApiExtensionAppliedRoute,
+  ApiExtensionApplyLinkRoute: ApiExtensionApplyLinkRoute,
+  ApiExtensionApplyQueueRoute: ApiExtensionApplyQueueRoute,
   ApiExtensionFillsRoute: ApiExtensionFillsRoute,
   ApiExtensionPairingRoute: ApiExtensionPairingRoute,
   ApiExtensionProfileRoute: ApiExtensionProfileRoute,

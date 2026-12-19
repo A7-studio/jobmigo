@@ -8,6 +8,7 @@ from engine.auth import CurrentUser
 from engine.guest import forbid_guest, spend
 from engine.jobs import evaluating, kitting, preparing, screening, service, targets
 from engine.jobs.applied_for_url import AppliedOut, applied_for_url
+from engine.jobs.apply_queue import ApplyLinkOut, QueueItem, apply_queue, link_form
 from engine.jobs.form_answer import FormAnswerOut, form_answer
 from engine.jobs.models import MAX_BODY_BYTES, FetchOut, JobFull, JobOut
 from engine.jobs.resume_for_url import ResumeOut, resume_for_url
@@ -82,6 +83,12 @@ async def recent_preparations(
     )
 
 
+@router.get("/apply-queue", dependencies=[Depends(forbid_guest)])
+async def apply_queue_route(request: Request, user_id: CurrentUser) -> list[QueueItem]:
+    """Jobs with a CV made for them and not applied to yet, best first."""
+    return await apply_queue(user_id=user_id, database=_database(request))
+
+
 @router.get("/outreach-summary")
 async def outreach_summary(request: Request, user_id: CurrentUser) -> OutreachSummary:
     return await outreach_service.summary(user_id=user_id, database=_database(request))
@@ -110,6 +117,19 @@ async def sent_messages(
 async def get_job(request: Request, job_id: str, user_id: CurrentUser) -> JobFull:
     return await service.get_job(
         user_id=user_id, job_id=job_id, database=_database(request)
+    )
+
+
+@router.put("/{job_id}/apply-link", dependencies=[Depends(forbid_guest)])
+async def apply_link_route(
+    request: Request, job_id: str, user_id: CurrentUser
+) -> ApplyLinkOut:
+    """Remember the application form the person confirmed is for this job."""
+    return await link_form(
+        user_id=user_id,
+        job_id=job_id,
+        body=await _body(request, 8 * 1024),
+        database=_database(request),
     )
 
 

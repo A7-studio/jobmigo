@@ -42,7 +42,16 @@ class ResumeOut(BaseModel):
 
 
 async def _find_job(session: AsyncSession, user_id: uuid.UUID, key: str) -> Job | None:
-    """The saved job at this address; a page may add query parameters of its own."""
+    """The saved job at this address; a page may add query parameters of its own.
+
+    A form the person confirmed for a job wins, and only its exact address counts: some
+    forms tell jobs apart by a query parameter alone.
+    """
+    confirmed = await session.scalar(
+        select(Job).where(Job.user_id == user_id, Job.apply_url_key == key)
+    )
+    if confirmed is not None:
+        return confirmed
     path_only = key.split("?", 1)[0]
     return await session.scalar(
         select(Job)

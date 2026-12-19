@@ -1,11 +1,14 @@
 import { problemText } from './api'
 import type { Reply, Request, Status } from './messages'
+import { queuePopup } from './queue-popup'
 
 const send = <T>(request: Request): Promise<Reply<T>> =>
   chrome.runtime.sendMessage(request) as Promise<Reply<T>>
 
 const $ = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T
+
+const refreshQueue = APPLY_QUEUE ? queuePopup(send) : null
 
 function render(status: Status) {
   $('connected').hidden = !status.connected
@@ -20,6 +23,7 @@ function render(status: Status) {
 async function refresh() {
   const result = await send<Status>({ type: 'status' })
   render(result.ok ? result.data : { connected: false, usage: null })
+  if (APPLY_QUEUE) await refreshQueue?.()
 }
 
 $('connect-form').addEventListener('submit', async (event) => {

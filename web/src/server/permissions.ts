@@ -18,11 +18,13 @@ export const PERMISSIONS = [
   'flags.write',
   'ops.write',
   'audit.read',
+  // Private while it is tried out: the owner only.
+  'apply_queue.use',
 ] as const
 
 export type Permission = (typeof PERMISSIONS)[number]
 
-/** Must equal the rows the baseline migration seeds into `role_permission`. */
+/** Must equal the rows the migrations seed into `role_permission`. */
 export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
   support: ['overview.read', 'users.read', 'tickets.read', 'tickets.reply'],
   finance: [
@@ -33,7 +35,10 @@ export const ROLE_PERMISSIONS: Record<string, readonly Permission[]> = {
     'pricing.write',
   ],
   admin: PERMISSIONS.filter(
-    (p) => p !== 'billing.refund' && p !== 'pricing.write',
+    (p) =>
+      p !== 'billing.refund' &&
+      p !== 'pricing.write' &&
+      p !== 'apply_queue.use',
   ),
   owner: PERMISSIONS,
 }
