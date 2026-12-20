@@ -1,6 +1,7 @@
 import { createApi } from './api'
 import { BASE_URL } from './config'
-import type { Reply, Request, Start, Status } from './messages'
+import type { QueueRequest, Reply, Request, Start, Status } from './messages'
+import { queueHandler } from './queue-background'
 
 const KEY = 'token'
 const getToken = async (): Promise<string | null> => {
@@ -9,9 +10,20 @@ const getToken = async (): Promise<string | null> => {
 }
 const api = createApi(BASE_URL, getToken)
 
-const fail = (code: string): Reply<never> => ({ ok: false, code })
+const queue = APPLY_QUEUE ? queueHandler(api) : null
 
-export async function handle(request: Request): Promise<Reply<unknown>> {
+const fail = (code: string): Reply<never> => ({ ok: false, code })
+const isQueue = (request: Request): request is QueueRequest =>
+  request.type.startsWith('queue')
+
+export async function handle(
+  request: Request,
+  tabId: number | null = null,
+): Promise<Reply<unknown>> {
+  if (APPLY_QUEUE && queue && isQueue(request)) {
+    const result = await queue(request, tabId)
+    return result.ok ? { ok: true, data: result.data } : fail(result.code)
+  }
   switch (request.type) {
     case 'status': {
       if (!(await getToken())) {
@@ -42,6 +54,7 @@ export async function handle(request: Request): Promise<Reply<unknown>> {
     }
     case 'disconnect':
       await chrome.storage.local.remove(KEY)
+      if (APPLY_QUEUE) await queue?.({ type: 'queue-stop' }, null)
       return { ok: true, data: { connected: false } }
     case 'resume': {
       const result = await api.resume(request.url)
@@ -57,7 +70,7 @@ export async function handle(request: Request): Promise<Reply<unknown>> {
     }
     case 'start': {
       // Count first: a refusal at the limit must stop the fill, not follow it.
-      const counted = await api.countFill(request.host)
+      const counted = await api.countFill(request.host, request.jobId)
       if (!counted.ok) return fail(counted.code)
       const profile = await api.profile()
       if (!profile.ok) return fail(profile.code)
@@ -67,13 +80,14 @@ export async function handle(request: Request): Promise<Reply<unknown>> {
       }
     }
   }
+  return fail('unexpected')
 }
 
 // Only this extension's own pages and content scripts can message the worker.
 chrome.runtime.onMessage.addListener(
   (request: Request, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id) return false
-    void handle(request)
+    void handle(request, sender.tab?.id ?? null)
       .catch((): Reply<never> => fail('unexpected'))
       .then(sendResponse)
     return true

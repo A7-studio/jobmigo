@@ -44,6 +44,7 @@ Phase 0 as built:
   presses "Use this answer". Nothing is stored, nothing is filled without that click.
 - Phase 3, store: icons, `npm run release` (zip for the store), listing and privacy
   answers in `chrome-store-listing.md`, "Browser extension" section in the privacy notice.
+- Apply queue (private, owner only): see `apply-queue.md`. Not in the store build.
 - Not yet: saved-job detection on open (the match is used only by resume and applied).
 
 ## Goal

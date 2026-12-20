@@ -1,8 +1,10 @@
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { ApplyQueueCard } from '#/components/apply/apply-queue-card'
 import { TodayMatches } from '#/components/discovery/today-matches'
 import { TodayQueue } from '#/components/discovery/today-queue'
+import { mayUseApplyQueue } from '#/lib/apply-queue'
 import { listCvs } from '#/lib/cv-api'
 import { useMe } from '#/lib/useMe'
 import { greetingName } from '#/lib/auth-copy'
@@ -81,6 +83,7 @@ function Today() {
         {name ? `Hi, ${name}` : 'Welcome to Jobmigo'}
       </h1>
       {guest && askForCv ? <GuestStart /> : null}
+      {mayUseApplyQueue(result.me) ? <ApplyQueueCard /> : null}
       <TodayQueue />
       <TodayMatches />
       {guest ? null : (

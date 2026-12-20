@@ -76,6 +76,7 @@ export function createApi(
   }
 
   return {
+    call,
     exchange: (code: string, label: string) =>
       call<{ token: string }>(
         '/api/extension/token',
@@ -99,13 +100,15 @@ export function createApi(
         method: 'POST',
         body: JSON.stringify({ url, question }),
       }),
-    countFill: (host: string) =>
+    countFill: (host: string, jobId?: string) =>
       call<Usage>('/api/extension/fills', {
         method: 'POST',
-        body: JSON.stringify({ host }),
+        body: JSON.stringify(jobId ? { host, jobId } : { host }),
       }),
   }
 }
+
+export type Api = ReturnType<typeof createApi>
 
 /** What to tell the person for each failure. */
 export function problemText(code: string): string {
