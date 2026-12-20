@@ -358,6 +358,13 @@ class Job(Base):
             unique=True,
             postgresql_where=text("url_key is not null"),
         ),
+        Index(
+            "job_user_apply_url_uniq",
+            "user_id",
+            "apply_url_key",
+            unique=True,
+            postgresql_where=text("apply_url_key is not null"),
+        ),
         Index("job_user_created_idx", "user_id", text("created_at desc")),
     )
 
@@ -370,6 +377,8 @@ class Job(Base):
     location: Mapped[str | None] = mapped_column(Text)
     source_url: Mapped[str | None] = mapped_column(Text)
     url_key: Mapped[str | None] = mapped_column(Text)
+    # The application form's address, once the person has confirmed it is this job's.
+    apply_url_key: Mapped[str | None] = mapped_column(Text)
     dedupe_key: Mapped[str] = mapped_column(Text)
     description: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default=text("'saved'"))
@@ -1007,6 +1016,10 @@ class AutofillEvent(Base):
     )
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))
     host: Mapped[str] = mapped_column(Text)
+    # Set only for a form filled from the apply queue, where a job counts once.
+    job_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("engine.job.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

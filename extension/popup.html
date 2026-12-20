@@ -25,6 +25,15 @@
     <section id="connected" hidden>
       <p>Connected to your account.</p>
       <p id="usage" class="muted"></p>
+      <!-- queue -->
+      <section id="queue" hidden>
+        <p>Applying to <b id="queue-job"></b></p>
+        <button id="queue-applied" type="button">I submitted it, next job</button>
+        <button id="queue-skip" class="quiet" type="button">Skip for now</button>
+        <button id="queue-stop" class="quiet" type="button">Stop the queue</button>
+        <p id="queue-problem" class="problem" role="alert"></p>
+      </section>
+      <!-- /queue -->
       <p class="muted">Open a Greenhouse application form to fill it.</p>
       <button id="disconnect" class="quiet" type="button">Disconnect this browser</button>
     </section>

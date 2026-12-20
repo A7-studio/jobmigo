@@ -10,7 +10,10 @@ if (!base?.startsWith('https://')) {
   )
   process.exit(1)
 }
-execFileSync('node', ['build.mjs'], { stdio: 'inherit', env: process.env })
+execFileSync('node', ['build.mjs'], {
+  stdio: 'inherit',
+  env: { ...process.env, APPLY_QUEUE: '' }, // the store build never has the queue
+})
 const { version } = JSON.parse(readFileSync('dist/manifest.json', 'utf8'))
 const out = `jobmigo-extension-${version}.zip`
 rmSync(out, { force: true })

@@ -10,6 +10,12 @@ const LEVER = [
   'https://jobs.eu.lever.co/*/apply*',
 ]
 
+// Where Lever goes after a form is submitted.
+const LEVER_THANKS = [
+  'https://jobs.lever.co/*/thanks*',
+  'https://jobs.eu.lever.co/*/thanks*',
+]
+
 // Ashby's form lives on the /application page of a posting.
 const ASHBY = ['https://jobs.ashbyhq.com/*/application*']
 
@@ -20,10 +26,13 @@ const ICONS = {
   128: 'icons/icon-128.png',
 }
 
-/** @param {string} base the Jobmigo site this build talks to, without a trailing slash */
-export const makeManifest = (base) => ({
+/**
+ * @param {string} base the Jobmigo site this build talks to, without a trailing slash
+ * @param {boolean} queue the private build with the apply queue; never sent to the store
+ */
+export const makeManifest = (base, queue = false) => ({
   manifest_version: 3,
-  name: 'Jobmigo autofill',
+  name: queue ? 'Jobmigo autofill (private)' : 'Jobmigo autofill',
   version: '0.1.0',
   description:
     'Fill job application forms from your confirmed Jobmigo profile. You review and submit.',
@@ -39,9 +48,24 @@ export const makeManifest = (base) => ({
   },
   content_scripts: [
     {
-      matches: [...GREENHOUSE, ...LEVER, ...ASHBY],
+      matches: [
+        ...GREENHOUSE,
+        ...LEVER,
+        ...ASHBY,
+        ...(queue ? LEVER_THANKS : []),
+      ],
       js: ['content.js'],
       run_at: 'document_idle',
     },
+    // Lets the Apply page on our own site start the queue.
+    ...(queue
+      ? [
+          {
+            matches: [`${base}/*`],
+            js: ['bridge.js'],
+            run_at: 'document_idle',
+          },
+        ]
+      : []),
   ],
 })
