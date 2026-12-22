@@ -137,7 +137,10 @@ function Settings() {
           <p className="mt-1 text-sm text-muted">
             What the AI calls cost and how well they went.
           </p>
-          <Link to="/admin/ai" className={`${BTN} mt-3`}>
+          <Link to="/admin" className={`${BTN} mt-3`}>
+            All admin pages
+          </Link>
+          <Link to="/admin/ai" className={`${BTN} mt-3 ml-2`}>
             AI cost and quality
           </Link>
           {result.me.staff.permissions.includes('tickets.read') ? (

@@ -115,7 +115,10 @@ jobs:
         working-directory: engine
         run: |
           uv export --frozen --no-dev --no-hashes --no-emit-project -o "$RUNNER_TEMP/engine-requirements.txt" >/dev/null
-          uvx pip-audit --strict --disable-pip --no-deps -r "$RUNNER_TEMP/engine-requirements.txt"
+          # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): a crash in Pillow's ImageMath divide, with no
+          # fixed release yet (13.0.0 is the latest). Pillow is here only for reportlab's PDFs and
+          # nothing calls ImageMath. Remove both flags once a fixed Pillow is out.
+          uvx pip-audit --strict --disable-pip --no-deps --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/engine-requirements.txt"
       # Committed secrets, in the history this change adds.
       - name: Scan for committed secrets
         run: |
