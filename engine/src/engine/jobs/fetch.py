@@ -273,6 +273,8 @@ class Page:
     title: str | None
     final_url: str
     truncated: bool
+    # The page as sent, for readers that need its links. Untrusted, like the text.
+    markup: str = ""
 
 
 async def fetch_page(
@@ -323,5 +325,6 @@ async def _fetch(client: httpx.AsyncClient, url: str, resolver: Resolver) -> Pag
             title=_title(markup),
             final_url=current,
             truncated=truncated,
+            markup=markup,
         )
     raise _blocked("That link redirects too many times.")
