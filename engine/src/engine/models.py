@@ -712,6 +712,37 @@ class FoundBoard(Base):
     )
 
 
+class CatalogueCompany(Base):
+    """A company for the shared job catalogue, and the public job board it uses.
+
+    It belongs to no one. `board` is written "greenhouse:acme" and is set only after its
+    public job list answered; `problem` says why a company has none.
+    """
+
+    __tablename__ = "catalogue_company"
+    __table_args__ = (
+        CheckConstraint(
+            "source in ('remoteintech', 'found')", name="ck_catalogue_company_source"
+        ),
+    )
+
+    slug: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text)
+    website: Mapped[str | None] = mapped_column(Text)
+    careers_url: Mapped[str | None] = mapped_column(Text)
+    region: Mapped[str | None] = mapped_column(Text)
+    remote_policy: Mapped[str | None] = mapped_column(Text)
+    # Where the company came from: the open remote companies list, or a found board.
+    source: Mapped[str] = mapped_column(Text)
+    board: Mapped[str | None] = mapped_column(Text)
+    open_jobs: Mapped[int | None] = mapped_column(Integer)
+    problem: Mapped[str | None] = mapped_column(Text)
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class BoardSearch(Base):
     """When role words were last searched on one board host."""
 
