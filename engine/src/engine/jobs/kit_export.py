@@ -1,7 +1,10 @@
 """Turn a checked kit document into a plain PDF or DOCX, in memory.
 
-A CV has a centred name, headline and contact line split by a rule, then summary,
-skills, experience, projects and education. A job is kept on one page where it fits.
+A CV has a centred name, headline and contact line ruled off, then summary, skills,
+experience, projects and education, each under a ruled heading in one accent colour.
+Each job shows its role in bold with company and dates in grey below, newest first, and
+is kept on one page where it fits. A headline that only repeats the name is dropped, and
+a summary that is only a title line becomes the headline.
 
 The layout is one column of text for the sake of applicant tracking systems: no
 tables, images or text boxes, real headings and bullets, text that extracts in reading
@@ -45,6 +48,7 @@ Kind = Literal[
     "contact",
     "heading",
     "subheading",
+    "meta",
     "paragraph",
     "bullet",
     "bold",
@@ -102,20 +106,52 @@ _DATES = re.compile(r"\(([^()]*\d{4}[^()]*)\)$")
 _MONTH = re.compile(r"\b(\d{4})-(0[1-9]|1[0-2])\b")
 
 
-def _entry_heading(heading: str) -> str:
-    """`Role at Company (dates)` becomes `Role | Company (Jan 2025-May 2026)`."""
+def _split_heading(heading: str) -> tuple[str, str, str]:
+    """`Role at Company (2025-01 - 2026-05)` as role, company and readable dates."""
     dates = ""
     found = _DATES.search(heading)
     if found:
-        span = _MONTH.sub(
+        dates = _MONTH.sub(
             lambda m: f"{_MONTHS[int(m.group(2)) - 1]} {m.group(1)}", found.group(1)
-        )
-        dates = f" ({span.replace(' \u2013 ', ' - ')})"
+        ).replace(" \u2013 ", " - ")
         heading = heading[: found.start()].rstrip()
     role, at, company = heading.rpartition(" at ")
-    if at:
-        heading = f"{role} | {company}"
-    return heading + dates
+    if not at:
+        return heading, "", dates
+    return role, company, dates
+
+
+_PRESENT = re.compile(r"\b(present|current|now|today)\b", re.I)
+
+
+def _recency(heading: str) -> tuple[int, int]:
+    """A sort key, newest first: (end, start) as year*12+month, present is highest.
+
+    An entry with no dates sorts after every dated one.
+    """
+    found = _DATES.search(heading)
+    if not found:
+        return (-1, -1)
+    span = found.group(1)
+    months = [int(y) * 12 + int(m) for y, m in _MONTH.findall(span)]
+    years = [int(y) * 12 + 12 for y in re.findall(r"\b(\d{4})\b", span)]
+    points = months or years
+    if not points:
+        return (-1, -1)
+    end = 10**6 if _PRESENT.search(span) else max(points)
+    return (end, min(points))
+
+
+def _same_name(headline: str, name: str) -> bool:
+    """Whether a headline only repeats a name, such as the person's other name."""
+    words = set(re.findall(r"\w+", headline.casefold()))
+    named = set(re.findall(r"\w+", name.casefold()))
+    return not words or words <= named or (len(words) <= 3 and bool(words & named))
+
+
+def _title_like(text: str) -> bool:
+    """A short line with no sentence in it, such as `Web Engineer - React`."""
+    return len(text) <= 90 and not re.search(r"[.!?](\s|$)", text)
 
 
 def _text(value: object) -> str:
@@ -140,9 +176,17 @@ def build_doc(
     """
     name, contact = _text(name), _text(contact)
     kind = content.get("docType")
-    lines = _header(name, contact, _text(headline) if kind == "cv" else "")
+    lines = _header(name, contact)
     if kind == "cv":
+        headline = _text(headline)
+        if _same_name(headline, name):
+            headline = ""
         summary = _text(content.get("summary", {}).get("text"))
+        # A summary that is only a title line reads better as the headline.
+        if summary and _title_like(summary):
+            headline = headline or summary
+            summary = ""
+        lines = _header(name, contact, headline)
         if summary:
             lines += [
                 Line("heading", "Professional Summary"),
@@ -153,7 +197,7 @@ def build_doc(
         if skills:
             lines += [
                 Line("heading", "Technical Skills"),
-                Line("bullet", ", ".join(skills)),
+                Line("paragraph", ", ".join(skills)),
             ]
         for kind_name, heading in _SECTIONS.items():
             entries = [
@@ -161,13 +205,15 @@ def build_doc(
             ]
             if not entries:
                 continue
+            entries.sort(key=lambda e: _recency(_text(e.get("heading"))), reverse=True)
             lines.append(Line("heading", heading))
             for entry in entries:
-                title = _entry_heading(_text(entry.get("heading")))
-                if kind_name == "education":
-                    lines.append(Line("paragraph", title))
-                    continue
-                lines.append(Line("subheading", title))
+                raw = _text(entry.get("heading"))
+                role, company, dates = _split_heading(raw)
+                lines.append(Line("subheading", role))
+                meta = " · ".join(p for p in (company, dates) if p)
+                if meta:
+                    lines.append(Line("meta", meta))
                 for bullet in entry.get("bullets", []):
                     if _text(bullet.get("text")):
                         lines.append(Line("bullet", _text(bullet.get("text"))))
@@ -197,7 +243,9 @@ def build_doc(
 # Inter (SIL Open Font License, see fonts/Inter-LICENSE.txt), embedded in every PDF.
 _FONTS = os.path.join(os.path.dirname(__file__), "fonts")
 _REGULAR, _BOLD = "JobmigoInter", "JobmigoInterBold"
-_INK, _RULE = "#0a0a0a", "#e5e5e5"
+_INK, _RULE = "#0a0a0a", "#d4d4d4"
+# A CV's name and section headings; the muted grey is for company, dates, contact.
+_ACCENT, _MUTED = "#1e3a5f", "#525252"
 # Page edges in points. The PDF frame adds its own 6pt padding inside its margins.
 _SIDE, _END, _PADDING = 31, 36, 6
 _registered = False
@@ -235,12 +283,16 @@ def count_undrawable(doc: Doc) -> int:
 
 
 def _styles(centred: bool) -> dict[str, ParagraphStyle]:
+    """A CV is set tighter, with an accent colour; a letter keeps its plain look."""
     head = TA_CENTER if centred else TA_LEFT
+    size, leading = (10.5, 14.5) if centred else (11, 16)
+    accent = HexColor(_ACCENT if centred else _INK)
+    muted = HexColor(_MUTED if centred else _INK)
     base = ParagraphStyle(
         "base",
         fontName=_REGULAR,
-        fontSize=11,
-        leading=16,
+        fontSize=size,
+        leading=leading,
         alignment=TA_LEFT,
         textColor=HexColor(_INK),
     )
@@ -251,24 +303,50 @@ def _styles(centred: bool) -> dict[str, ParagraphStyle]:
     bold = {"fontName": _BOLD, "keepWithNext": 1}
     return {
         "title": style(
-            "title", fontName=_BOLD, fontSize=18, leading=22, alignment=head
+            "title",
+            fontName=_BOLD,
+            fontSize=22 if centred else 18,
+            leading=27 if centred else 22,
+            alignment=head,
+            textColor=accent,
         ),
-        "headline": style("headline", fontSize=12, spaceBefore=2, alignment=head),
-        "contact": style("contact", fontSize=10, leading=15, alignment=head),
+        "headline": style(
+            "headline", fontSize=12, leading=16, spaceBefore=1, alignment=head
+        ),
+        "contact": style(
+            "contact",
+            fontSize=9.5,
+            leading=14,
+            spaceBefore=2,
+            alignment=head,
+            textColor=muted,
+        ),
         "heading": style(
-            "heading", fontSize=13, leading=17, spaceBefore=12, spaceAfter=2, **bold
+            "heading",
+            fontSize=12,
+            leading=15,
+            spaceBefore=12,
+            spaceAfter=0 if centred else 2,
+            textColor=accent,
+            **bold,
         ),
-        "subheading": style("subheading", spaceBefore=8, spaceAfter=3, **bold),
+        "subheading": style(
+            "subheading", spaceBefore=7 if centred else 8, spaceAfter=0, **bold
+        ),
+        "meta": style(
+            "meta", fontSize=size - 0.5, spaceAfter=2, textColor=muted, keepWithNext=1
+        ),
         # A letter needs air between its paragraphs; a CV summary does not.
         "paragraph": style("paragraph", spaceAfter=0 if centred else 12),
         "bold": style("bold", spaceBefore=6, **bold),
         "bullet": style(
             "bullet",
-            leftIndent=15,
+            leftIndent=13,
             firstLineIndent=0,
-            bulletIndent=3,
+            bulletIndent=2,
+            spaceBefore=1,
             bulletFontName=_REGULAR,
-            bulletFontSize=11,
+            bulletFontSize=size,
         ),
     }
 
@@ -280,7 +358,11 @@ def render_pdf(doc: Doc) -> bytes:
     story: list[Any] = []
     entry: list[Any] = []  # the job being gathered, so it stays on one page
     header_end = max(
-        (i for i, x in enumerate(doc.lines) if x.kind in ("title", "headline")),
+        (
+            i
+            for i, x in enumerate(doc.lines)
+            if x.kind in ("title", "headline", "contact")
+        ),
         default=-1,
     )
     for index, line in enumerate(doc.lines):
@@ -297,14 +379,32 @@ def render_pdf(doc: Doc) -> bytes:
         else:
             flow = Paragraph(text, styles[line.kind])
         if line.kind == "subheading":
-            # A heading right before the first job travels with it.
+            # A heading (and its rule) right before the first job travels with it.
+            moved: list[Any] = []
+            if doc.centred and story and isinstance(story[-1], HRFlowable):
+                moved.insert(0, story.pop())
             if story and getattr(story[-1], "style", None) is styles["heading"]:
-                entry.append(story.pop())
+                moved.insert(0, story.pop())
+            elif moved:
+                story.extend(moved)
+                moved = []
+            entry.extend(moved)
             entry.append(flow)
         elif entry:
             entry.append(flow)
         else:
             story.append(flow)
+        if doc.centred and line.kind == "heading":
+            # A thin rule under each CV section heading.
+            story.append(
+                HRFlowable(
+                    width="100%",
+                    thickness=0.6,
+                    color=HexColor(_RULE),
+                    spaceBefore=2,
+                    spaceAfter=3,
+                )
+            )
         if doc.centred and index == header_end:
             story.append(
                 HRFlowable(
@@ -346,10 +446,12 @@ def _plain_font(element: Any) -> None:
 def _rule_under(paragraph: Any) -> None:
     border = OxmlElement("w:pBdr")
     bottom = OxmlElement("w:bottom")
-    for key, value in (("val", "single"), ("sz", "6"), ("color", "E5E5E5")):
+    for key, value in (("val", "single"), ("sz", "6"), ("color", "D4D4D4")):
         bottom.set(qn(f"w:{key}"), value)
     border.append(bottom)
-    paragraph._p.get_or_add_pPr().insert_element_before(border, "w:spacing", "w:jc")
+    paragraph._p.get_or_add_pPr().insert_element_before(
+        border, "w:shd", "w:tabs", "w:spacing", "w:ind", "w:jc"
+    )
 
 
 def render_docx(doc: Doc) -> bytes:
@@ -393,9 +495,17 @@ def render_docx(doc: Doc) -> bytes:
             if line.kind == "contact":
                 header[-1].runs[0].font.size = Pt(10)
         elif line.kind == "heading":
-            document.add_heading(text, level=1)
+            heading = document.add_heading(text, level=1)
+            if doc.centred:
+                _rule_under(heading)
         elif line.kind == "subheading":
             document.add_heading(text, level=2)
+        elif line.kind == "meta":
+            meta = document.add_paragraph()
+            run = meta.add_run(text)
+            run.font.size = Pt(10)
+            run.font.color.rgb = RGBColor.from_string(_MUTED.lstrip("#").upper())
+            meta.paragraph_format.space_after = Pt(2)
         elif line.kind == "bullet":
             document.add_paragraph(text, style="List Bullet")
         elif line.kind == "bold":
@@ -405,9 +515,23 @@ def render_docx(doc: Doc) -> bytes:
     if doc.centred and header:
         for paragraph in header:
             paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        # The rule sits under the name and headline, above the contact line.
-        under = header[-2] if len(header) > 1 else header[-1]
-        _rule_under(under)
+        # The rule sits under the whole header, contact line included.
+        _rule_under(header[-1])
+        title = header[0].runs[0] if header[0].runs else None
+        if title is not None:
+            title.font.size = Pt(22)
+            title.font.color.rgb = RGBColor.from_string(_ACCENT.lstrip("#").upper())
+        for paragraph in header[1:]:
+            if paragraph.runs and paragraph.runs[0].font.size == Pt(10):
+                paragraph.runs[0].font.color.rgb = RGBColor.from_string(
+                    _MUTED.lstrip("#").upper()
+                )
+        for paragraph in document.paragraphs:
+            if paragraph.style is not None and paragraph.style.name == "Heading 1":
+                for run in paragraph.runs:
+                    run.font.color.rgb = RGBColor.from_string(
+                        _ACCENT.lstrip("#").upper()
+                    )
     if not doc.centred:
         document.styles["Normal"].paragraph_format.space_after = Pt(12)
     buffer = io.BytesIO()

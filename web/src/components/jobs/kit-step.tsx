@@ -5,6 +5,15 @@ import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import { editKit, exportKit, getKits, writeKit } from '#/lib/jobs-api'
 import { getUsage } from '#/lib/usage-api'
+import { getDetails } from '#/lib/extension-api'
+import {
+  CONTACT_MAX,
+  contactLine,
+  remember,
+  remembered,
+  thinCv,
+} from '#/lib/export-contact'
+import type { Remembered } from '#/lib/export-contact'
 import type { KitEdit, KitVersion } from '#/lib/jobs-api'
 import {
   blockLimit,
@@ -890,7 +899,6 @@ function saveFile(blob: Blob, filename: string) {
 }
 
 const NAME_MAX = 80
-const CONTACT_MAX = 200
 
 /** Cut to a number of characters (an emoji counts as one), as the engine counts. */
 const clip = (value: string, max: number) =>
@@ -921,8 +929,25 @@ function ExportSection({
     staleTime: 15_000,
   })
   const free = usage.data?.plan === 'free'
-  const nameValue = name ?? account?.displayName ?? ''
-  const contactValue = contact ?? account?.email ?? ''
+  const details = useQuery({
+    queryKey: ['application-details'],
+    queryFn: async () => {
+      const result = await getDetails()
+      if (!result.ok) throw new Error(result.code)
+      return result.data
+    },
+    retry: false,
+    staleTime: 60_000,
+  })
+  // What was used last time on this browser, read after the page is in the browser.
+  const [last, setLast] = useState<Remembered>({})
+  useEffect(() => {
+    setLast(remembered(window.localStorage))
+  }, [])
+  const nameValue = name ?? last.name ?? account?.displayName ?? ''
+  const contactValue =
+    contact ?? last.contact ?? contactLine(account?.email, details.data)
+  const thin = thinCv(version.content)
 
   const download = useMutation({
     mutationFn: async (format: 'pdf' | 'docx') => {
@@ -934,7 +959,12 @@ function ExportSection({
       if (!result.ok) throw new StepError(result.code)
       return result.data
     },
-    onSuccess: (file) => saveFile(file.blob, file.filename),
+    onSuccess: (file) => {
+      saveFile(file.blob, file.filename)
+      const kept = { name: nameValue.trim(), contact: contactValue.trim() }
+      remember(window.localStorage, kept)
+      setLast(kept)
+    },
   })
 
   function start(format: 'pdf' | 'docx') {
@@ -1015,6 +1045,16 @@ function ExportSection({
           }}
         />
       </label>
+      {thin.length ? (
+        <div className="rounded-md bg-warn-bg px-3 py-2 text-xs text-warn-ink">
+          <p className="font-bold">This CV may look thin</p>
+          <ul className="mt-1 list-disc pl-4">
+            {thin.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {fieldError ? (
         <p
           id="kit-download-err"
