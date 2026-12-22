@@ -12,6 +12,7 @@ export type SourceName =
   | 'reliefweb'
   | 'myjobmag'
   | 'careerpoint'
+  | 'weworkremotely'
 export type MatchState = 'new' | 'kept' | 'skipped' | 'filtered' | 'listed'
 
 export type DiscoverySettings = {

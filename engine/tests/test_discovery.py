@@ -440,6 +440,7 @@ async def test_every_source_the_app_offers_can_be_saved(app: FastAPI) -> None:
             "myjobmag",
             "careerpoint",
             "jobgether",
+            "weworkremotely",
             "remotive",
             "remoteok",
             "jobicy",
@@ -1542,6 +1543,51 @@ async def test_career_point_feed_is_read_with_its_employer_and_checked() -> None
 
     with pytest.raises(sources.FeedError):
         await sources.careerpoint(evil, [])
+
+
+WWR = b"""<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel>
+<item><title>Acme Inc.: Senior Flutter Developer: Payments</title>
+<region>Anywhere in the World</region>
+<link>https://weworkremotely.com/remote-jobs/acme-senior-flutter-developer</link>
+<pubDate>Mon, 21 Dec 2026 10:00:00 +0000</pubDate>
+<description>&lt;p&gt;Build our wallet app.&lt;/p&gt;</description></item>
+<item><title>Beta: Support Lead</title><region>USA Only</region>
+<link>https://weworkremotely.com/remote-jobs/beta-support-lead</link></item>
+<item><title>Evil: Role</title><region>Anywhere in the World</region>
+<link>https://evil.example/x</link></item>
+<item><title>No company here</title>
+<link>https://weworkremotely.com/remote-jobs/x</link></item>
+</channel></rss>"""
+
+
+async def test_we_work_remotely_feed_is_read_and_links_back() -> None:
+    async def get(url: str) -> Any:
+        assert url == sources.WWR_FEED
+        return WWR
+
+    found = await sources.weworkremotely(get, ["flutter"])
+    assert [(p.company, p.title, p.location) for p in found] == [
+        ("Acme Inc.", "Senior Flutter Developer: Payments", "Anywhere in the World"),
+        ("Beta", "Support Lead", "USA"),
+    ]
+    assert all(p.url.startswith("https://weworkremotely.com/") for p in found)
+    assert "wallet app" in found[0].html and found[0].posted_at is not None
+    assert found[1].posted_at is None
+
+    async def evil(url: str) -> Any:
+        return b'<!DOCTYPE x [<!ENTITY a "b">]><rss/>'
+
+    with pytest.raises(sources.FeedError):
+        await sources.weworkremotely(evil, [])
+
+
+def test_every_feed_has_a_name_and_can_be_chosen() -> None:
+    from typing import get_args
+
+    from engine.discovery.models import SourceName
+
+    assert set(sources.FEEDS) <= set(sources.SOURCE_NAMES)
+    assert set(sources.FEEDS) <= set(get_args(SourceName))
 
 
 # --- location first: rings ----------------------------------------------------
