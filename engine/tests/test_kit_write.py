@@ -137,7 +137,47 @@ def test_an_entry_the_facts_do_not_back_is_left_out_not_invented() -> None:
         ),
         FACTS,
     )
-    assert [e["source"]["label"] for e in content["entries"]] == ["E1"]
+    assert [e["source"]["label"] for e in content["entries"]] == ["E1", "D1"]
+
+
+def test_an_entry_named_with_extra_words_or_by_its_heading_is_still_found() -> None:
+    content, check = verify_cv(
+        cv(
+            entries=[
+                {"fact": "[E1] Mobile Team Lead at BeatBnk", "bullets": []},
+                {"fact": "e2", "bullets": []},
+                {"fact": "Kakitoo", "bullets": []},  # too short to match on its own
+                {"fact": "BSc Computer Science at Meru", "bullets": []},
+            ]
+        ),
+        FACTS,
+    )
+    assert [e["source"]["label"] for e in content["entries"]] == ["E1", "E2", "D1"]
+    assert check["omitted"] == 1
+
+
+def test_a_cv_is_never_saved_without_experience_or_education() -> None:
+    content, check = verify_cv(
+        cv(entries=[{"fact": "Z9", "bullets": []}]),  # nothing the facts back
+        FACTS,
+    )
+    first, second, degree = content["entries"]
+    assert first["heading"] == "Mobile Team Lead at BeatBnk (2025-01 to 2026-05)"
+    assert [b["text"] for b in first["bullets"]] == ["Cut bugs by 60%.", "Led Flutter."]
+    assert first["bullets"][0]["sources"][0]["label"] == "E1"
+    assert first["bullets"][0]["flags"] == []
+    assert [b["text"] for b in second["bullets"]] == ["85% test coverage."]
+    assert degree["kind"] == "education"
+    assert degree["bullets"] == []
+    assert check["omitted"] == 1
+
+
+def test_a_fact_cut_at_its_size_limit_loses_only_its_last_piece() -> None:
+    text = "Lead at A (2024-2025): built apps; shipped a pay\u2026"
+    long = fact("E5", "experience", text)
+    summary = {"text": "Lead.", "sources": ["E5"]}
+    content, _ = verify_cv(cv(summary=summary, entries=[]), [long, *FACTS[2:]])
+    assert [b["text"] for b in content["entries"][0]["bullets"]] == ["Built apps."]
 
 
 def test_skills_are_only_real_skill_facts_once() -> None:

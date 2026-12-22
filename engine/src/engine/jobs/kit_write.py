@@ -336,6 +336,42 @@ def heading_of(fact: Fact) -> str:
     return head.strip()[:HEADING_CHARS]
 
 
+_ENTRY_KINDS = ("experience", "project", "education")
+# How many experiences the fallback brings in, and bullets for each.
+_FALLBACK_JOBS, _FALLBACK_BULLETS = 4, 4
+_LEADING_LABEL = re.compile(r"^\W*([A-Za-z]\d{1,3})\b")
+
+
+def _entry_fact(by_label: dict[str, Fact], named: str) -> Fact | None:
+    """The fact an entry names. Models often add the fact's text or brackets to the
+    label ("[E1] Lead at BeatBnk"), or give the heading alone, so both are accepted.
+    """
+    named = named.strip()
+    if named in by_label:
+        return by_label[named]
+    lead = _LEADING_LABEL.match(named)
+    if lead and lead.group(1).upper() in by_label:
+        return by_label[lead.group(1).upper()]
+    key = named.casefold()
+    if len(key) < 8:
+        return None
+    for fact in by_label.values():
+        if fact.kind in _ENTRY_KINDS and (
+            heading_of(fact).casefold() == key or fact.text.casefold().startswith(key)
+        ):
+            return fact
+    return None
+
+
+def _own_bullets(fact: Fact) -> list[str]:
+    """An experience's own bullets, as the person wrote them in the profile."""
+    _, _, body = fact.text.partition(": ")
+    parts = [p.strip().rstrip(".") for p in body.split("; ")]
+    # A fact cut at its size limit ends in an ellipsis; that last piece is left out.
+    whole = [p for p in parts if p and not p.endswith("\u2026")]
+    return [f"{p[0].upper()}{p[1:]}." for p in whole][:_FALLBACK_BULLETS]
+
+
 def _source(fact: Fact) -> dict[str, str]:
     return {"label": fact.label, "kind": fact.kind, "id": str(fact.id)}
 
@@ -410,8 +446,8 @@ def verify_cv(
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     for entry in output.entries:
-        fact = check.by_label.get(entry.fact.strip())
-        if fact is None or fact.kind not in ("experience", "project", "education"):
+        fact = _entry_fact(check.by_label, entry.fact)
+        if fact is None or fact.kind not in _ENTRY_KINDS:
             check.omitted += 1  # an entry the facts do not back is left out, counted
             continue
         if fact.label in seen:
@@ -437,6 +473,43 @@ def verify_cv(
                 ],
             }
         )
+    if not check.any_sourced:  # judged on the model's own wording, before any fallback
+        raise AiOutputInvalidError
+    # A CV is never saved without the person's work: when no entry the model named
+    # could be traced, each experience comes in with its own wording, cited to itself.
+    if not any(e["kind"] in ("experience", "project") for e in entries):
+        for fact in [f for f in facts if f.kind == "experience"][:_FALLBACK_JOBS]:
+            at = len(entries) + 1
+            entries.append(
+                {
+                    "heading": heading_of(fact),
+                    "kind": fact.kind,
+                    "source": _source(fact),
+                    "bullets": [
+                        check.block(
+                            f"entries.{at}.bullets.{n}",
+                            text,
+                            [fact.label],
+                            BULLET_CHARS,
+                            check.anchors(fact),
+                        )
+                        for n, text in enumerate(_own_bullets(fact), start=1)
+                    ],
+                }
+            )
+            seen.add(fact.label)
+    # Education takes no bullets, so every degree is shown even if the model left it.
+    for fact in facts:
+        if fact.kind == "education" and fact.label not in seen:
+            seen.add(fact.label)
+            entries.append(
+                {
+                    "heading": heading_of(fact),
+                    "kind": fact.kind,
+                    "source": _source(fact),
+                    "bullets": [],
+                }
+            )
     skills: list[dict[str, str]] = []
     for label in output.skills:
         fact = check.by_label.get(label.strip())
@@ -448,8 +521,6 @@ def verify_cv(
             skills.append({**_source(fact), "name": fact.text})
         else:
             check.omitted += 1
-    if not check.any_sourced:
-        raise AiOutputInvalidError
     content = {
         "docType": "cv",
         "summary": summary,

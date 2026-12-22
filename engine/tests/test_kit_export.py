@@ -32,6 +32,7 @@ def test_a_cv_has_a_header_then_the_standard_sections_in_order() -> None:
         "Professional Summary",
         "Technical Skills",
         "Professional Experience",
+        "Education",
     ]
     assert any(k == "subheading" and t.startswith("Lead | BeatBnk") for k, t in kinds)
     bullets = [text for kind, text in kinds if kind == "bullet"]
