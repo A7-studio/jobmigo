@@ -37,6 +37,7 @@ import { Route as ApiUsageRouteImport } from './routes/api/usage'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin.index'
 import { Route as AppAdminAiRouteImport } from './routes/_app/admin.ai'
 import { Route as AppAdminAiTrainingRouteImport } from './routes/_app/admin.ai-training'
 import { Route as AppAdminAnalyticsRouteImport } from './routes/_app/admin.analytics'
@@ -270,6 +271,11 @@ const WaitlistUnsubscribeRoute = WaitlistUnsubscribeRouteImport.update({
   id: '/waitlist/unsubscribe',
   path: '/waitlist/unsubscribe',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppAdminAiRoute = AppAdminAiRouteImport.update({
   id: '/admin/ai',
@@ -830,6 +836,7 @@ export interface FileRoutesByFullPath {
   '/api/whatsapp/resume': typeof ApiWhatsappResumeRoute
   '/api/whatsapp/stop': typeof ApiWhatsappStopRoute
   '/api/whatsapp/verify': typeof ApiWhatsappVerifyRoute
+  '/admin/': typeof AppAdminIndexRoute
   '/billing/': typeof AppBillingIndexRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
@@ -953,6 +960,7 @@ export interface FileRoutesByTo {
   '/api/whatsapp/resume': typeof ApiWhatsappResumeRoute
   '/api/whatsapp/stop': typeof ApiWhatsappStopRoute
   '/api/whatsapp/verify': typeof ApiWhatsappVerifyRoute
+  '/admin': typeof AppAdminIndexRoute
   '/billing': typeof AppBillingIndexRoute
   '/api/account': typeof ApiAccountIndexRoute
   '/api/cv': typeof ApiCvIndexRoute
@@ -1078,6 +1086,7 @@ export interface FileRoutesById {
   '/api/whatsapp/resume': typeof ApiWhatsappResumeRoute
   '/api/whatsapp/stop': typeof ApiWhatsappStopRoute
   '/api/whatsapp/verify': typeof ApiWhatsappVerifyRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
   '/_app/billing/': typeof AppBillingIndexRoute
   '/api/account/': typeof ApiAccountIndexRoute
   '/api/cv/': typeof ApiCvIndexRoute
@@ -1203,6 +1212,7 @@ export interface FileRouteTypes {
     | '/api/whatsapp/resume'
     | '/api/whatsapp/stop'
     | '/api/whatsapp/verify'
+    | '/admin/'
     | '/billing/'
     | '/api/account/'
     | '/api/cv/'
@@ -1326,6 +1336,7 @@ export interface FileRouteTypes {
     | '/api/whatsapp/resume'
     | '/api/whatsapp/stop'
     | '/api/whatsapp/verify'
+    | '/admin'
     | '/billing'
     | '/api/account'
     | '/api/cv'
@@ -1450,6 +1461,7 @@ export interface FileRouteTypes {
     | '/api/whatsapp/resume'
     | '/api/whatsapp/stop'
     | '/api/whatsapp/verify'
+    | '/_app/admin/'
     | '/_app/billing/'
     | '/api/account/'
     | '/api/cv/'
@@ -1799,6 +1811,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/waitlist/unsubscribe'
       preLoaderRoute: typeof WaitlistUnsubscribeRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/admin/ai': {
       id: '/_app/admin/ai'
@@ -2479,6 +2498,7 @@ interface AppRouteChildren {
   AppAdminTelegramRoute: typeof AppAdminTelegramRoute
   AppBillingReturnRoute: typeof AppBillingReturnRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppBillingIndexRoute: typeof AppBillingIndexRoute
 }
 
@@ -2500,6 +2520,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminTelegramRoute: AppAdminTelegramRoute,
   AppBillingReturnRoute: AppBillingReturnRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
   AppBillingIndexRoute: AppBillingIndexRoute,
 }
 
