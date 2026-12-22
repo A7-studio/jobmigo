@@ -40,6 +40,7 @@ SOURCE_NAMES = {
     "jobgether": "Jobgether",
     "myjobmag": "MyJobMag",
     "careerpoint": "Career Point Kenya",
+    "weworkremotely": "We Work Remotely",
 }
 _TOKEN = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}", re.I)
 
@@ -636,6 +637,53 @@ async def careerpoint(get: Getter, terms: Sequence[str]) -> list[Posting]:
     return out
 
 
+WWR_FEED = "https://weworkremotely.com/remote-jobs.rss"
+# "Acme Inc.: Senior PHP Developer": the employer, then the role after the first ": ".
+_COMPANY_ROLE = re.compile(r"^(?P<company>[^:]+?):\s+(?P<title>\S.*)$")
+
+
+async def weworkremotely(get: Getter, terms: Sequence[str]) -> list[Posting]:
+    """We Work Remotely's public RSS feed of its newest remote jobs.
+
+    Anyone may use the feed if each job links back to We Work Remotely, which every
+    posting here does: its link is the job's page there. The feed cannot be searched,
+    so the matching rules decide which jobs fit. `region` says who may apply, for
+    example "Anywhere in the World" or "USA Only", and is kept as the place.
+    """
+    del terms  # one feed for everyone
+    data = await get(WWR_FEED)
+    if not isinstance(data, bytes):
+        raise FeedError("did not send its RSS feed")
+    if b"<!DOCTYPE" in data[:2048] or b"<!ENTITY" in data:
+        raise FeedError("sent a feed we will not read")
+    try:
+        root = ElementTree.fromstring(data)
+    except ElementTree.ParseError:
+        raise FeedError("sent a feed we could not read") from None
+    out: list[Posting] = []
+    for item in root.iter("item"):
+        link = _text(item.findtext("link"))
+        found = _COMPANY_ROLE.match(_text(item.findtext("title")))
+        if not (found and link.startswith("https://weworkremotely.com/")):
+            continue
+        # "USA Only" reads as "USA": the matching rules say who it is open to.
+        region = re.sub(r"\s+only$", "", _text(item.findtext("region")), flags=re.I)
+        out.append(
+            Posting(
+                "weworkremotely",
+                found.group("company").strip(),
+                found.group("title").strip(),
+                region or "Remote",
+                link,
+                _text(item.findtext("description")),
+                _rss_when(item.findtext("pubDate")),
+            )
+        )
+        if len(out) >= PER_FEED_LIMIT:
+            break
+    return out
+
+
 FEEDS = {
     "remotive": remotive,
     "remoteok": remoteok,
@@ -644,6 +692,7 @@ FEEDS = {
     "jobgether": jobgether,
     "myjobmag": myjobmag,
     "careerpoint": careerpoint,
+    "weworkremotely": weworkremotely,
 }
 BOARDS = {"greenhouse": greenhouse, "lever": lever, "ashby": ashby}
 
