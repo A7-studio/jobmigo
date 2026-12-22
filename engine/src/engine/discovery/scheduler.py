@@ -14,6 +14,7 @@ from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine import alerts
+from engine.catalogue import jobs as catalogue_jobs
 from engine.db import Database
 from engine.discovery import found, service, sources
 from engine.discovery.models import DEFAULTS
@@ -117,6 +118,16 @@ async def tick(
     return started
 
 
+async def refresh_catalogue(database: Database, now: datetime | None = None) -> None:
+    """Read the shared job catalogue once a day. A failure is logged, never raised."""
+    try:
+        if await catalogue_jobs.is_due(database, now or datetime.now(UTC)):
+            summary = await catalogue_jobs.refresh(database)
+            log.info("job catalogue refreshed: %s", summary)
+    except Exception as error:
+        log.warning("job catalogue refresh failed: %s", type(error).__name__)
+
+
 async def loop(
     database: Database,
     serpapi_key: str | None = None,
@@ -135,4 +146,6 @@ async def loop(
         except Exception as error:
             log.warning("discovery tick failed")
             alerts.capture(error)
+        # After the searches, so a slow board never delays anyone's.
+        await refresh_catalogue(database)
         await asyncio.sleep(TICK_SECONDS)
