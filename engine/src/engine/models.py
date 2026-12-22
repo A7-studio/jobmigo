@@ -746,6 +746,49 @@ class CatalogueCompany(Base):
     )
 
 
+class CatalogueJob(Base):
+    """One open job in the shared catalogue. It belongs to no one.
+
+    `origin` is where it was read: a company board ("greenhouse:acme") or a feed
+    ("weworkremotely"). The url is the job's own page, where people apply, and is
+    unique. A job no longer in its origin's latest list is removed.
+    """
+
+    __tablename__ = "catalogue_job"
+    __table_args__ = (Index("catalogue_job_origin", "origin"),)
+
+    url: Mapped[str] = mapped_column(Text, primary_key=True)
+    origin: Mapped[str] = mapped_column(Text)
+    source: Mapped[str] = mapped_column(Text)
+    company: Mapped[str] = mapped_column(Text)
+    company_slug: Mapped[str | None] = mapped_column(Text)
+    title: Mapped[str] = mapped_column(Text)
+    location: Mapped[str | None] = mapped_column(Text)
+    remote: Mapped[bool] = mapped_column(Boolean)
+    salary: Mapped[str | None] = mapped_column(Text)
+    posted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    description: Mapped[str] = mapped_column(Text)
+    markup: Mapped[bool] = mapped_column(Boolean)
+    first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class CatalogueRefresh(Base):
+    """One daily read of every board and feed into the catalogue."""
+
+    __tablename__ = "catalogue_refresh"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    read: Mapped[int | None] = mapped_column(Integer)
+    failed: Mapped[int | None] = mapped_column(Integer)
+    jobs: Mapped[int | None] = mapped_column(Integer)
+    removed: Mapped[int | None] = mapped_column(Integer)
+
+
 class BoardSearch(Base):
     """When role words were last searched on one board host."""
 

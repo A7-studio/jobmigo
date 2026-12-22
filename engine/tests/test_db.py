@@ -54,6 +54,8 @@ async def test_upgrade_creates_the_engine_schema_and_only_that(db_url: str) -> N
         "autofill_event",
         "board_search",
         "catalogue_company",
+        "catalogue_job",
+        "catalogue_refresh",
         "company_brief",
         "contact",
         "cv_file",
