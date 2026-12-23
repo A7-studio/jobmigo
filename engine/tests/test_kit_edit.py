@@ -113,7 +113,7 @@ def test_removing_a_bullet_renumbers_the_paths() -> None:
 def test_removing_an_entry_and_a_paragraph() -> None:
     content, _ = cv_content()
     gone = apply_edit(content, "entries.2", "remove", None)
-    assert [e["source"]["label"] for e in gone["entries"]] == ["E1"]
+    assert [e["source"]["label"] for e in gone["entries"]] == ["E1", "D1"]
     letter = apply_edit(letter_content(), "paragraphs.1", "remove", None)
     assert [p["text"] for p in letter["paragraphs"]] == ["I cut bugs by 60%."]
 
