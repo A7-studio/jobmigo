@@ -34,9 +34,11 @@ def test_a_cv_has_a_header_then_the_standard_sections_in_order() -> None:
         "Professional Experience",
         "Education",
     ]
-    assert any(k == "subheading" and t.startswith("Lead | BeatBnk") for k, t in kinds)
+    assert ("subheading", "Lead") in kinds
+    assert any(k == "meta" and t.startswith("BeatBnk") for k, t in kinds)
+    assert ("paragraph", "Flutter") in kinds  # skills are one plain line
     bullets = [text for kind, text in kinds if kind == "bullet"]
-    assert bullets[:3] == ["Flutter", "Cut bugs by 60%.", "Won 3 awards."]
+    assert bullets[:2] == ["Cut bugs by 60%.", "Won 3 awards."]
     assert doc.title == "Sam Gichu - CV" and doc.author == "Sam Gichu"
 
 
@@ -62,7 +64,7 @@ def test_projects_education_and_empty_bullets() -> None:
         "Education",
     ]
     assert [t for k, t in kinds if k == "bullet"] == ["M-PESA."]
-    assert ("paragraph", "BSc | Meru") in kinds  # education is a plain line
+    assert ("subheading", "BSc") in kinds and ("meta", "Meru") in kinds
     assert not any(k == "contact" for k, _ in kinds)  # no contact line given
 
 
@@ -157,9 +159,10 @@ def test_the_docx_has_real_styles_and_the_same_text() -> None:
     assert rows[1] == ("Normal", "sam@example.com")
     assert ("Heading 1", "Professional Summary") in rows
     assert ("Heading 1", "Professional Experience") in rows
-    assert any(s == "Heading 2" and t.startswith("Lead | BeatBnk") for s, t in rows)
+    assert ("Heading 2", "Lead") in rows
+    assert any(s == "Normal" and t.startswith("BeatBnk") for s, t in rows)
     assert ("List Bullet", "Cut bugs by 60%.") in rows
-    assert ("List Bullet", "Flutter") in rows
+    assert ("Normal", "Flutter") in rows
     assert document.core_properties.author == "Sam Gichu"
     assert document.core_properties.title == "Sam Gichu - CV"
     assert not document.tables and not document.inline_shapes
@@ -251,9 +254,66 @@ def test_a_cv_header_is_centred_with_the_headline_and_dates_read_as_months() -> 
     }
     doc = build_doc(content, "Sam", "sam@example.com", "CV", "Senior engineer")
     assert lines_of(doc)[1] == ("headline", "Senior engineer")
-    assert ("subheading", "Engineer | Boya (May 2026 - present)") in lines_of(doc)
+    assert ("subheading", "Engineer") in lines_of(doc)
+    assert ("meta", "Boya \u00b7 May 2026 - present") in lines_of(doc)
     assert doc.centred and "Senior engineer" in pdf_text(render_pdf(doc))
     first = Document(io.BytesIO(render_docx(doc))).paragraphs[0]
     assert first.alignment is not None
     letter = build_doc(letter_content(), "Sam", "", "Cover letter", "Senior engineer")
     assert not letter.centred and "headline" not in [k for k, _ in lines_of(letter)]
+
+
+def test_a_headline_that_repeats_the_name_is_dropped() -> None:
+    content: dict[str, Any] = {"docType": "cv", "summary": {"text": ""}}
+    doc = build_doc(content, "Samuel Kibocha", "s@example.com", "CV", "Samuel Gichu")
+    assert "headline" not in [k for k, _ in lines_of(doc)]
+    kept = build_doc(content, "Sam", "", "CV", "Full-stack engineer")
+    assert ("headline", "Full-stack engineer") in lines_of(kept)
+
+
+def test_a_title_line_summary_becomes_the_headline() -> None:
+    content: dict[str, Any] = {
+        "docType": "cv",
+        "summary": {"text": "Web Engineer \u2013 JS, TS, Flutter and React"},
+    }
+    kinds = lines_of(build_doc(content, "Sam Kibocha", "", "CV", "Sam Gichu"))
+    assert kinds[1] == ("headline", "Web Engineer \u2013 JS, TS, Flutter and React")
+    assert "Professional Summary" not in [t for _, t in kinds]
+    sentences = {"docType": "cv", "summary": {"text": "I build apps. I ship."}}
+    kinds = lines_of(build_doc(sentences, "Sam", "", "CV"))
+    assert ("heading", "Professional Summary") in kinds
+
+
+def test_jobs_are_newest_first_with_current_ones_on_top() -> None:
+    def job(heading: str) -> dict[str, Any]:
+        return {"kind": "experience", "heading": heading, "bullets": []}
+
+    content: dict[str, Any] = {
+        "docType": "cv",
+        "entries": [
+            job("A at Old (2019-09 \u2013 2021-04)"),
+            job("B at Undated"),
+            job("C at Mid (2022-03 \u2013 2024-12)"),
+            job("D at Now (2025-01 \u2013 present)"),
+            job("E at Recent (2026-05 \u2013 2026-10)"),
+        ],
+    }
+    roles = [
+        t for k, t in lines_of(build_doc(content, "S", "", "CV")) if k == "subheading"
+    ]
+    assert roles == ["D", "E", "C", "A", "B"]
+
+
+def test_the_cv_pdf_keeps_reading_order_with_the_new_job_lines() -> None:
+    content: dict[str, Any] = {
+        "docType": "cv",
+        "entries": [
+            {
+                "kind": "experience",
+                "heading": "Engineer at Boya (2026-05 \u2013 2026-10)",
+                "bullets": [{"text": "Fixed ledgers."}],
+            }
+        ],
+    }
+    text = pdf_text(render_pdf(build_doc(content, "Sam", "s@example.com", "CV")))
+    assert text.index("Engineer") < text.index("Boya") < text.index("Fixed ledgers.")
