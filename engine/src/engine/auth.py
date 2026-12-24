@@ -21,8 +21,8 @@ def _unauthorized() -> ApiError:
     return ApiError(401, "unauthorized", "Unauthorized.")
 
 
-def require_user(request: Request) -> UUID:
-    """Check the token, then return the user id the web server supplied."""
+def require_web(request: Request) -> None:
+    """Check the token only: for public data the web server shows to anyone."""
     settings: Settings = request.app.state.settings
     scheme, _, supplied = request.headers.get("authorization", "").partition(" ")
     # Always compare, so a wrong scheme costs the same as a wrong token.
@@ -30,6 +30,10 @@ def require_user(request: Request) -> UUID:
     if not (token_ok and scheme.lower() == "bearer"):
         raise _unauthorized()
 
+
+def require_user(request: Request) -> UUID:
+    """Check the token, then return the user id the web server supplied."""
+    require_web(request)
     raw = request.headers.get("x-user-id", "")
     try:
         return UUID(raw)

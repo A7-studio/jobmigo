@@ -170,3 +170,58 @@ export async function callEngine<TResult = unknown>(
   void response.body?.cancel().catch(() => undefined)
   throw new EngineUnavailableError()
 }
+
+/**
+ * Read the public job catalogue: data anyone may see, so no user id is sent. Only GET,
+ * only `/catalogue/` paths. A 404 comes back as a `DomainError`; anything else that
+ * fails is `EngineUnavailableError`.
+ */
+export async function readCatalogue<TResult = unknown>(
+  path: string,
+  options: {
+    env?: Record<string, string | undefined>
+    fetchFn?: FetchLike
+    timeoutMs?: number
+  } = {},
+): Promise<TResult> {
+  const { base, token } = engineConfig(options.env ?? process.env)
+  if (!path.startsWith('/catalogue/') || path.includes('..')) {
+    throw new Error('readCatalogue only reads /catalogue/ paths.')
+  }
+  const target = new URL(path, base)
+  if (
+    target.origin !== base.origin ||
+    !target.pathname.startsWith('/catalogue/')
+  ) {
+    throw new Error('readCatalogue only reads /catalogue/ paths.')
+  }
+  const headers: Record<string, string> = { authorization: `Bearer ${token}` }
+  const requestId = currentRequestId()
+  if (requestId) headers['x-request-id'] = requestId
+  let response: Response
+  try {
+    response = await (options.fetchFn ?? fetch)(target.toString(), {
+      method: 'GET',
+      headers,
+      redirect: 'error',
+      signal: AbortSignal.timeout(options.timeoutMs ?? 10_000),
+    })
+  } catch {
+    logger.warn('catalogue read failed', { status: 'network' })
+    throw new EngineUnavailableError()
+  }
+  if (response.ok) {
+    try {
+      return (await response.json()) as TResult
+    } catch {
+      throw new EngineUnavailableError()
+    }
+  }
+  if (response.status === 404) {
+    void response.body?.cancel().catch(() => undefined)
+    throw new DomainError(404, 'not_found', 'Not found.')
+  }
+  logger.warn('catalogue read failed', { status: response.status })
+  void response.body?.cancel().catch(() => undefined)
+  throw new EngineUnavailableError()
+}
