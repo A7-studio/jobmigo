@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
+import { PdfPages } from '#/components/jobs/pdf-pages'
 import { editKit, exportKit, getKits, writeKit } from '#/lib/jobs-api'
 import { getUsage } from '#/lib/usage-api'
 import { getDetails } from '#/lib/extension-api'
@@ -904,7 +905,14 @@ const NAME_MAX = 80
 const clip = (value: string, max: number) =>
   codePoints(value) > max ? Array.from(value).slice(0, max).join('') : value
 
-/** Download the shown version as a PDF or a DOCX. The file is made now and not stored. */
+type Made = { blob: Blob; filename: string; replaced: number }
+type Preview = Made & { url: string; name: string; contact: string }
+
+/**
+ * Preview, then download, the shown version. The PDF is made now, shown in the page
+ * exactly as it will be saved, and only saved to the device when the person says so.
+ * Nothing is stored on the server.
+ */
 function ExportSection({
   jobId,
   version,
@@ -918,6 +926,9 @@ function ExportSection({
   const [name, setName] = useState<string | null>(null)
   const [contact, setContact] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
+  const [shown, setShown] = useState<Preview | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const previewRef = useRef<HTMLDivElement>(null)
   const usage = useQuery({
     queryKey: ['usage'],
     queryFn: async () => {
@@ -949,8 +960,20 @@ function ExportSection({
     contact ?? last.contact ?? contactLine(account?.email, details.data)
   const thin = thinCv(version.content)
 
-  const download = useMutation({
-    mutationFn: async (format: 'pdf' | 'docx') => {
+  // A preview's address holds the file in memory: let it go when it is replaced.
+  useEffect(() => {
+    if (!shown) return
+    const url = shown.url
+    return () => URL.revokeObjectURL(url)
+  }, [shown])
+  // Another version shown means another document: the old preview no longer applies.
+  useEffect(() => {
+    setShown(null)
+    setSaved(null)
+  }, [version.id])
+
+  const make = useMutation({
+    mutationFn: async (format: 'pdf' | 'docx'): Promise<Made> => {
       const result = await exportKit(jobId, version.id, {
         format,
         name: nameValue.trim(),
@@ -959,19 +982,19 @@ function ExportSection({
       if (!result.ok) throw new StepError(result.code)
       return result.data
     },
-    onSuccess: (file) => {
-      saveFile(file.blob, file.filename)
-      const kept = { name: nameValue.trim(), contact: contactValue.trim() }
-      remember(window.localStorage, kept)
-      setLast(kept)
-    },
   })
 
-  function start(format: 'pdf' | 'docx') {
+  function keep() {
+    const kept = { name: nameValue.trim(), contact: contactValue.trim() }
+    remember(window.localStorage, kept)
+    setLast(kept)
+  }
+
+  function valid(): boolean {
     const trimmed = nameValue.trim()
     if (trimmed === '') {
       setFieldError('Add the name for the document.')
-      return
+      return false
     }
     if (
       codePoints(trimmed) > NAME_MAX ||
@@ -980,18 +1003,54 @@ function ExportSection({
       setFieldError(
         `Keep the name to ${NAME_MAX} characters and the contact line to ${CONTACT_MAX}.`,
       )
-      return
+      return false
     }
     setFieldError(null)
-    download.mutate(format)
+    return true
   }
 
-  const refusal = download.error
-    ? kitCopy(
-        download.error instanceof StepError
-          ? download.error.code
-          : 'unexpected',
-      )
+  function showPreview() {
+    if (!valid()) return
+    setSaved(null)
+    make.mutate('pdf', {
+      onSuccess: (file) => {
+        setShown({
+          ...file,
+          url: URL.createObjectURL(file.blob),
+          name: nameValue.trim(),
+          contact: contactValue.trim(),
+        })
+        requestAnimationFrame(() => previewRef.current?.focus())
+      },
+    })
+  }
+
+  function savePdf() {
+    if (!shown) return
+    saveFile(shown.blob, shown.filename)
+    keep()
+    setSaved(shown.filename)
+  }
+
+  function saveWord() {
+    if (!valid()) return
+    make.mutate('docx', {
+      onSuccess: (file) => {
+        saveFile(file.blob, file.filename)
+        keep()
+        setSaved(file.filename)
+      },
+    })
+  }
+
+  // The fields changed since the preview was made: it no longer shows what is saved.
+  const stale =
+    shown !== null &&
+    (shown.name !== nameValue.trim() || shown.contact !== contactValue.trim())
+  const label = docLabel(version.content.docType)
+
+  const refusal = make.error
+    ? kitCopy(make.error instanceof StepError ? make.error.code : 'unexpected')
     : null
 
   return (
@@ -1004,15 +1063,16 @@ function ExportSection({
           id="kit-download"
           className="font-display text-base font-bold text-ink"
         >
-          Download
+          Preview and download
         </h3>
         <p className="mt-1 text-xs text-muted">
           {free
-            ? 'Reading and editing are free. Downloading is part of a paid pass. '
+            ? 'Reading and editing are free. Previewing and downloading are part of a paid pass. '
             : ''}
-          The file is made when you ask and is not stored. The name and contact
-          line are yours: they are not checked. It is checked against your
-          confirmed facts again first.
+          See the file exactly as it will be saved before you download it. It is
+          made when you ask and is not stored, and it is checked against your
+          confirmed facts again first. The name and contact line are yours: they
+          are not checked.
         </p>
       </div>
       <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
@@ -1047,7 +1107,7 @@ function ExportSection({
       </label>
       {thin.length ? (
         <div className="rounded-md bg-warn-bg px-3 py-2 text-xs text-warn-ink">
-          <p className="font-bold">This CV may look thin</p>
+          <p className="font-bold">Check this CV before you send it</p>
           <ul className="mt-1 list-disc pl-4">
             {thin.map((note) => (
               <li key={note}>{note}</li>
@@ -1064,38 +1124,87 @@ function ExportSection({
           {fieldError}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={BTN_PRIMARY}
-          disabled={download.isPending}
-          onClick={() => start('pdf')}
+      {shown === null || stale ? (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={make.isPending}
+            onClick={showPreview}
+          >
+            {make.isPending && make.variables === 'pdf'
+              ? 'Making the preview…'
+              : stale
+                ? 'Update the preview'
+                : `Preview ${label}`}
+          </button>
+        </div>
+      ) : null}
+      {shown ? (
+        <div
+          ref={previewRef}
+          tabIndex={-1}
+          aria-label={`Preview of ${shown.filename}`}
+          className="flex flex-col gap-3 outline-none"
         >
-          {download.isPending && download.variables === 'pdf'
-            ? 'Making the PDF…'
-            : 'Download PDF'}
-        </button>
-        <IconButton
-          icon="download"
-          label="Download as a Word file (DOCX)"
-          tip={
-            download.isPending && download.variables === 'docx'
-              ? 'Making the file…'
-              : 'Word file (DOCX)'
-          }
-          disabled={download.isPending}
-          onClick={() => start('docx')}
-        />
-      </div>
-      {download.isSuccess ? (
-        <div role="status" className="text-sm text-ink">
-          <p className="font-bold">Downloaded {download.data.filename}.</p>
-          {replacedNote(download.data.replaced) ? (
-            <p className="mt-1 text-xs text-muted">
-              {replacedNote(download.data.replaced)}
+          {stale ? (
+            <p className="text-xs font-bold text-warn-ink">
+              You changed the name or contact line. Update the preview to see
+              them.
             </p>
           ) : null}
+          <PdfPages blob={shown.blob} label={`Preview of ${shown.filename}`} />
+          <p className="text-xs text-muted">
+            Preview not showing?{' '}
+            <a
+              href={shown.url}
+              target="_blank"
+              rel="noopener"
+              className="font-bold text-accent-soft-ink underline"
+            >
+              Open it in a new tab
+            </a>
+            .
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={BTN_PRIMARY}
+              disabled={stale || make.isPending}
+              onClick={savePdf}
+            >
+              Download PDF
+            </button>
+            <button
+              type="button"
+              className={BTN}
+              disabled={stale || make.isPending}
+              onClick={saveWord}
+            >
+              {make.isPending && make.variables === 'docx'
+                ? 'Making the Word file…'
+                : 'Download Word (DOCX)'}
+            </button>
+            <button
+              type="button"
+              className={BTN}
+              onClick={() => {
+                setShown(null)
+                setSaved(null)
+              }}
+            >
+              Back to edit
+            </button>
+          </div>
+          {replacedNote(shown.replaced) ? (
+            <p className="text-xs text-muted">{replacedNote(shown.replaced)}</p>
+          ) : null}
         </div>
+      ) : null}
+      {saved ? (
+        <p role="status" className="text-sm font-bold text-ink">
+          Downloaded {saved}.
+        </p>
       ) : null}
       {refusal ? (
         <div role="alert" className="text-sm text-ink">

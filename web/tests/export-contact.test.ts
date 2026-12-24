@@ -90,6 +90,14 @@ describe('thin CV', () => {
     expect(thinCv(cv('Web Engineer – React', ['experience']))).toHaveLength(2)
   })
 
+  it('warns when a CV has no work experience, as an empty CV once did', () => {
+    const notes = thinCv(
+      cv('I build apps. I led a team of five.', ['education']),
+    )
+    expect(notes).toHaveLength(1)
+    expect(notes[0]).toMatch(/no work experience/)
+  })
+
   it('is quiet for a full CV and for other documents', () => {
     expect(
       thinCv(

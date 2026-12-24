@@ -87,6 +87,11 @@ export function thinCv(content: KitContent): string[] {
       'The summary is short. Add two or three sentences about what you do and your best result.',
     )
   }
+  if (!content.entries.some((e) => e.kind !== 'education')) {
+    notes.push(
+      'There is no work experience. Write the CV again, or add your jobs to your profile first.',
+    )
+  }
   if (!content.entries.some((e) => e.kind === 'education')) {
     notes.push('There is no education. Add it to your profile to include it.')
   }
