@@ -96,10 +96,10 @@ def test_remote_is_read_from_the_feed_or_the_place(
     assert is_remote(posting(source=source, location=location)) is remote
 
 
-async def rows(db_url: str, query: str) -> list[Any]:
+async def rows(db_url: str, query: str, *args: object) -> list[Any]:
     connection = await asyncpg.connect(db_url)
     try:
-        return list(await connection.fetch(query))
+        return [dict(r) for r in await connection.fetch(query, *args)]
     finally:
         await connection.close()
 
@@ -178,10 +178,12 @@ async def test_refresh_stores_jobs_and_removes_closed_ones(db_url: str) -> None:
         assert second == {"read": 5, "failed": 1, "jobs": 2, "removed": 1}
         stored = await rows(
             db_url,
-            "select url, title, first_seen_at, last_seen_at "
+            "select url, title, first_seen_at, last_seen_at, closed_at "
             "from engine.catalogue_job order by url",
         )
-        by_url = {r["url"]: r for r in stored}
+        closed = {r["url"]: r["closed_at"] for r in stored if r["closed_at"]}
+        assert closed == {"https://boards.greenhouse.io/acme/jobs/1": later}
+        by_url = {r["url"]: r for r in stored if not r["closed_at"]}
         assert set(by_url) == {
             "https://boards.greenhouse.io/acme/jobs/2",
             "https://boards.greenhouse.io/acme/jobs/3",
@@ -211,7 +213,9 @@ async def test_a_list_that_keeps_failing_loses_its_jobs_in_time(db_url: str) -> 
         await refresh(database, get=lists([gh(1)]), now=AT)
         much_later = AT + timedelta(days=jobs.STALE_DAYS + 1)
         await refresh(database, get=lists([gh(1)], True), now=much_later)
-        stored = await rows(db_url, "select origin from engine.catalogue_job")
+        stored = await rows(
+            db_url, "select origin from engine.catalogue_job where closed_at is null"
+        )
         assert [r["origin"] for r in stored] == ["greenhouse:acme"]
     finally:
         await database.dispose()
@@ -231,8 +235,43 @@ async def test_a_board_no_longer_listed_loses_its_jobs(db_url: str) -> None:
         finally:
             await connection.close()
         await refresh(database, get=lists([gh(1)]), now=AT + timedelta(days=1))
-        stored = await rows(db_url, "select origin from engine.catalogue_job")
+        stored = await rows(
+            db_url, "select origin from engine.catalogue_job where closed_at is null"
+        )
         assert [r["origin"] for r in stored] == ["greenhouse:acme"]
+    finally:
+        await database.dispose()
+
+
+async def test_a_closed_job_opens_again_if_seen_and_is_forgotten_later(
+    db_url: str,
+) -> None:
+    await upgrade(db_url)
+    await add_companies(db_url)
+    database = Database(db_url)
+    url = "https://boards.greenhouse.io/acme/jobs/1"
+    try:
+        await refresh(database, get=lists([gh(1)]), now=AT)
+        found = await rows(db_url, "select key from engine.catalogue_job")
+        assert jobs.job_key(url) in {r["key"] for r in found}
+        assert len(jobs.job_key(url)) == 12
+
+        await refresh(database, get=lists([]), now=AT + timedelta(days=1))
+        await refresh(database, get=lists([gh(1)]), now=AT + timedelta(days=2))
+        back = await rows(
+            db_url,
+            "select closed_at from engine.catalogue_job where url = $1",
+            url,
+        )
+        assert back == [{"closed_at": None}]
+
+        await refresh(database, get=lists([]), now=AT + timedelta(days=3))
+        gone_at = AT + timedelta(days=3 + jobs.FORGET_CLOSED_DAYS + 1)
+        await refresh(database, get=lists([]), now=gone_at)
+        left = await rows(
+            db_url, "select url from engine.catalogue_job where url = $1", url
+        )
+        assert left == []
     finally:
         await database.dispose()
 

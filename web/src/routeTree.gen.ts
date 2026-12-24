@@ -35,6 +35,9 @@ import { Route as ApiPreparationsRouteImport } from './routes/api/preparations'
 import { Route as ApiSupportRouteImport } from './routes/api/support'
 import { Route as ApiUsageRouteImport } from './routes/api/usage'
 import { Route as EmailUnsubscribeRouteImport } from './routes/email/unsubscribe'
+import { Route as JobSlugRouteImport } from './routes/job.$slug'
+import { Route as OpenJobsIndexRouteImport } from './routes/open-jobs.index'
+import { Route as OpenJobsGroupRouteImport } from './routes/open-jobs.$group'
 import { Route as WaitlistConfirmRouteImport } from './routes/waitlist/confirm'
 import { Route as WaitlistUnsubscribeRouteImport } from './routes/waitlist/unsubscribe'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin.index'
@@ -260,6 +263,21 @@ const ApiUsageRoute = ApiUsageRouteImport.update({
 const EmailUnsubscribeRoute = EmailUnsubscribeRouteImport.update({
   id: '/email/unsubscribe',
   path: '/email/unsubscribe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JobSlugRoute = JobSlugRouteImport.update({
+  id: '/job/$slug',
+  path: '/job/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpenJobsIndexRoute = OpenJobsIndexRouteImport.update({
+  id: '/open-jobs/',
+  path: '/open-jobs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpenJobsGroupRoute = OpenJobsGroupRouteImport.update({
+  id: '/open-jobs/$group',
+  path: '/open-jobs/$group',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WaitlistConfirmRoute = WaitlistConfirmRouteImport.update({
@@ -783,8 +801,11 @@ export interface FileRoutesByFullPath {
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/job/$slug': typeof JobSlugRoute
+  '/open-jobs/$group': typeof OpenJobsGroupRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
+  '/open-jobs/': typeof OpenJobsIndexRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/ai-training': typeof AppAdminAiTrainingRoute
   '/admin/analytics': typeof AppAdminAnalyticsRoute
@@ -907,8 +928,11 @@ export interface FileRoutesByTo {
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/job/$slug': typeof JobSlugRoute
+  '/open-jobs/$group': typeof OpenJobsGroupRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
+  '/open-jobs': typeof OpenJobsIndexRoute
   '/admin/ai': typeof AppAdminAiRoute
   '/admin/ai-training': typeof AppAdminAiTrainingRoute
   '/admin/analytics': typeof AppAdminAnalyticsRoute
@@ -1033,8 +1057,11 @@ export interface FileRoutesById {
   '/api/support': typeof ApiSupportRoute
   '/api/usage': typeof ApiUsageRoute
   '/email/unsubscribe': typeof EmailUnsubscribeRoute
+  '/job/$slug': typeof JobSlugRoute
+  '/open-jobs/$group': typeof OpenJobsGroupRoute
   '/waitlist/confirm': typeof WaitlistConfirmRoute
   '/waitlist/unsubscribe': typeof WaitlistUnsubscribeRoute
+  '/open-jobs/': typeof OpenJobsIndexRoute
   '/_app/admin/ai': typeof AppAdminAiRoute
   '/_app/admin/ai-training': typeof AppAdminAiTrainingRoute
   '/_app/admin/analytics': typeof AppAdminAnalyticsRoute
@@ -1159,8 +1186,11 @@ export interface FileRouteTypes {
     | '/api/support'
     | '/api/usage'
     | '/email/unsubscribe'
+    | '/job/$slug'
+    | '/open-jobs/$group'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
+    | '/open-jobs/'
     | '/admin/ai'
     | '/admin/ai-training'
     | '/admin/analytics'
@@ -1283,8 +1313,11 @@ export interface FileRouteTypes {
     | '/api/support'
     | '/api/usage'
     | '/email/unsubscribe'
+    | '/job/$slug'
+    | '/open-jobs/$group'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
+    | '/open-jobs'
     | '/admin/ai'
     | '/admin/ai-training'
     | '/admin/analytics'
@@ -1408,8 +1441,11 @@ export interface FileRouteTypes {
     | '/api/support'
     | '/api/usage'
     | '/email/unsubscribe'
+    | '/job/$slug'
+    | '/open-jobs/$group'
     | '/waitlist/confirm'
     | '/waitlist/unsubscribe'
+    | '/open-jobs/'
     | '/_app/admin/ai'
     | '/_app/admin/ai-training'
     | '/_app/admin/analytics'
@@ -1526,8 +1562,11 @@ export interface RootRouteChildren {
   ApiSupportRoute: typeof ApiSupportRoute
   ApiUsageRoute: typeof ApiUsageRoute
   EmailUnsubscribeRoute: typeof EmailUnsubscribeRoute
+  JobSlugRoute: typeof JobSlugRoute
+  OpenJobsGroupRoute: typeof OpenJobsGroupRoute
   WaitlistConfirmRoute: typeof WaitlistConfirmRoute
   WaitlistUnsubscribeRoute: typeof WaitlistUnsubscribeRoute
+  OpenJobsIndexRoute: typeof OpenJobsIndexRoute
   ApiAccountExportRoute: typeof ApiAccountExportRoute
   ApiAdminAiTrainingRoute: typeof ApiAdminAiTrainingRoute
   ApiAdminAiUsageRoute: typeof ApiAdminAiUsageRoute
@@ -1796,6 +1835,27 @@ declare module '@tanstack/react-router' {
       path: '/email/unsubscribe'
       fullPath: '/email/unsubscribe'
       preLoaderRoute: typeof EmailUnsubscribeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/job/$slug': {
+      id: '/job/$slug'
+      path: '/job/$slug'
+      fullPath: '/job/$slug'
+      preLoaderRoute: typeof JobSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/open-jobs/': {
+      id: '/open-jobs/'
+      path: '/open-jobs'
+      fullPath: '/open-jobs/'
+      preLoaderRoute: typeof OpenJobsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/open-jobs/$group': {
+      id: '/open-jobs/$group'
+      path: '/open-jobs/$group'
+      fullPath: '/open-jobs/$group'
+      preLoaderRoute: typeof OpenJobsGroupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/waitlist/confirm': {
@@ -2545,8 +2605,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSupportRoute: ApiSupportRoute,
   ApiUsageRoute: ApiUsageRoute,
   EmailUnsubscribeRoute: EmailUnsubscribeRoute,
+  JobSlugRoute: JobSlugRoute,
+  OpenJobsGroupRoute: OpenJobsGroupRoute,
   WaitlistConfirmRoute: WaitlistConfirmRoute,
   WaitlistUnsubscribeRoute: WaitlistUnsubscribeRoute,
+  OpenJobsIndexRoute: OpenJobsIndexRoute,
   ApiAccountExportRoute: ApiAccountExportRoute,
   ApiAdminAiTrainingRoute: ApiAdminAiTrainingRoute,
   ApiAdminAiUsageRoute: ApiAdminAiUsageRoute,
