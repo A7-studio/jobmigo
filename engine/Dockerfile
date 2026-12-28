@@ -1,5 +1,5 @@
 # Production image: build with uv, run on plain Python as a non-root user.
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
@@ -10,7 +10,7 @@ COPY alembic.ini ./
 COPY migrations ./migrations
 RUN uv sync --frozen --no-dev
 
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 # Take the security fixes Debian released since the base image was built, and drop pip:
 # nothing uses it at runtime and it carries old copies of some libraries.
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
