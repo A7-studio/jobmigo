@@ -10,6 +10,7 @@ export const DEFAULT_DESCRIPTION =
 export const PUBLIC_PATHS = [
   '/',
   '/pricing',
+  '/open-jobs',
   '/try',
   '/sign-up',
   '/privacy',
@@ -127,13 +128,24 @@ const escapeXml = (text: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
 
-export function sitemapXml(publicUrl: string | undefined): string {
+export function sitemapXml(
+  publicUrl: string | undefined,
+  extra: { loc: string; lastmod?: string }[] = [],
+): string {
   const urls = PUBLIC_PATHS.map(
     (p) =>
       `  <url><loc>${escapeXml(pageUrl(publicUrl, p))}</loc>${
         p === '/' ? '<priority>1.0</priority>' : ''
       }</url>`,
   )
+  // Pages made from data, such as job pages.
+  for (const page of extra) {
+    urls.push(
+      `  <url><loc>${escapeXml(page.loc)}</loc>${
+        page.lastmod ? `<lastmod>${escapeXml(page.lastmod)}</lastmod>` : ''
+      }</url>`,
+    )
+  }
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

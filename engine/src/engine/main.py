@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from engine import alerts
+from engine.catalogue import public as catalogue_public
 from engine.config import Settings, load_settings
 from engine.cv.parse_service import ParseJobs, sweep_interrupted
 from engine.db import Database
@@ -104,4 +105,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(internal.router)
+    app.include_router(catalogue_public.router)
     return app

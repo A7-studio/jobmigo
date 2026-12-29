@@ -7,8 +7,9 @@ Run once a day by the scheduler, or by hand: `python -m engine.catalogue.jobs`.
    (Remote OK, We Work Remotely, MyJobMag, Career Point Kenya).
 2. Keeps one row per job page: title, company, place, remote or not, salary if given,
    posted date, description and the link where people apply.
-3. Removes a job once the list it came from answers without it. A list that fails keeps
-   its jobs, but no job is kept more than `STALE_DAYS` after it was last seen.
+3. Marks a job closed once the list it came from answers without it. A list that fails
+   keeps its jobs, but no job stays open more than `STALE_DAYS` after it was last seen.
+   A closed job's public page says so for `FORGET_CLOSED_DAYS`, then the job is gone.
 
 Every read goes through the same guarded getter as the personal searches: a timeout,
 a size cap, no redirects. Nothing here holds a user id, and nothing reads LinkedIn or
@@ -17,6 +18,7 @@ Indeed.
 
 import argparse
 import asyncio
+import hashlib
 import sys
 from collections.abc import Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
@@ -24,6 +26,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from sqlalchemy import CursorResult, delete, select, update
+from sqlalchemy import true as sa_true
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +44,8 @@ REMOTE_FEEDS = frozenset({"remoteok", "weworkremotely"})
 REMOTE_WORDS = ("remote", "anywhere", "worldwide", "work from home")
 AT_ONCE = 6
 STALE_DAYS = 7
+# How long a closed job's page still says it has closed before it is gone.
+FORGET_CLOSED_DAYS = 30
 MAX_DESCRIPTION = 100_000
 # A refresh started this recently counts as today's.
 EVERY = timedelta(hours=20)
@@ -127,6 +132,7 @@ def _row(posting: Posting, origin: Origin, at: datetime) -> dict[str, Any] | Non
         company = origin.company_name
     return {
         "url": url,
+        "key": job_key(url),
         "origin": origin.key,
         "source": posting.source,
         "company": company or "Unknown",
@@ -174,6 +180,21 @@ async def _read_all(
     return list(await asyncio.gather(*(one(origin) for origin in work)))
 
 
+def job_key(url: str) -> str:
+    """A job's short id in public addresses: the start of its url's MD5."""
+    return hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()[:12]
+
+
+async def _close(session: AsyncSession, at: datetime, where: Any) -> int:
+    """Mark the open jobs that match as closed now; how many were."""
+    done = await session.execute(
+        update(CatalogueJob)
+        .where(where, CatalogueJob.closed_at.is_(None))
+        .values(closed_at=at)
+    )
+    return cast(CursorResult[Any], done).rowcount or 0
+
+
 async def refresh(
     database: Database,
     *,
@@ -207,36 +228,39 @@ async def refresh(
                     continue
                 stored.add(row["url"])
                 urls.append(row["url"])
-                statement = insert(CatalogueJob).values(**row)
+                # Seen again: a job marked closed by mistake opens again.
+                statement = insert(CatalogueJob).values(**row, closed_at=None)
                 await session.execute(
                     statement.on_conflict_do_update(
                         index_elements=["url"],
                         set_={
                             k: v
-                            for k, v in row.items()
+                            for k, v in {**row, "closed_at": None}.items()
                             if k not in ("url", "first_seen_at")
                         },
                     )
                 )
             # Closed: this list answered and no longer holds them.
-            gone = await session.execute(
-                delete(CatalogueJob).where(
-                    CatalogueJob.origin == origin.key,
-                    CatalogueJob.url.not_in(urls)
-                    if urls
-                    else CatalogueJob.url.is_not(None),
-                )
+            removed += await _close(
+                session,
+                at,
+                (CatalogueJob.origin == origin.key)
+                & (CatalogueJob.url.not_in(urls) if urls else sa_true()),
             )
-            removed += cast(CursorResult[Any], gone).rowcount or 0
         # Lists that are no longer read, and jobs not seen for too long.
         keys = [origin.key for origin in work]
-        gone = await session.execute(
+        removed += await _close(
+            session,
+            at,
+            CatalogueJob.origin.not_in(keys)
+            | (CatalogueJob.last_seen_at < at - timedelta(days=STALE_DAYS)),
+        )
+        # A closed job's page says so for a while, then the job is forgotten.
+        await session.execute(
             delete(CatalogueJob).where(
-                (CatalogueJob.origin.not_in(keys))
-                | (CatalogueJob.last_seen_at < at - timedelta(days=STALE_DAYS))
+                CatalogueJob.closed_at < at - timedelta(days=FORGET_CLOSED_DAYS)
             )
         )
-        removed += cast(CursorResult[Any], gone).rowcount or 0
         summary = {
             "read": read_ok,
             "failed": failed,
