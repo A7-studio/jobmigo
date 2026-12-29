@@ -751,13 +751,18 @@ class CatalogueJob(Base):
 
     `origin` is where it was read: a company board ("greenhouse:acme") or a feed
     ("weworkremotely"). The url is the job's own page, where people apply, and is
-    unique. A job no longer in its origin's latest list is removed.
+    unique. `key` is the start of the url's MD5, the job's id in public addresses. A
+    job no longer in its origin's latest list is marked closed, then removed later.
     """
 
     __tablename__ = "catalogue_job"
-    __table_args__ = (Index("catalogue_job_origin", "origin"),)
+    __table_args__ = (
+        Index("catalogue_job_origin", "origin"),
+        Index("catalogue_job_key", "key", unique=True),
+    )
 
     url: Mapped[str] = mapped_column(Text, primary_key=True)
+    key: Mapped[str] = mapped_column(Text)
     origin: Mapped[str] = mapped_column(Text)
     source: Mapped[str] = mapped_column(Text)
     company: Mapped[str] = mapped_column(Text)
@@ -771,6 +776,7 @@ class CatalogueJob(Base):
     markup: Mapped[bool] = mapped_column(Boolean)
     first_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CatalogueRefresh(Base):
