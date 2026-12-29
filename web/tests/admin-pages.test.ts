@@ -27,7 +27,11 @@ describe('the admin page', () => {
   it('has every staff page, with the permission that page checks', () => {
     const dir = new URL('../src/routes/_app/', import.meta.url)
     const files = readdirSync(dir).filter(
-      (name) => name.startsWith('admin.') && name !== 'admin.index.tsx',
+      (name) =>
+        name.startsWith('admin.') &&
+        name !== 'admin.index.tsx' &&
+        // The tab row every admin page shares, not a page of its own.
+        name !== 'admin.tsx',
     )
     const listed = ADMIN_PAGES.filter((page) => page.to !== '/apply')
     expect(listed.map((page) => page.to).sort()).toEqual(

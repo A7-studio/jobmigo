@@ -393,6 +393,10 @@ export const aiOpportunity = pgTable(
     appliedOn: date('applied_on'),
     interviewedOn: date('interviewed_on'),
     notes: text('notes').notNull().default(''),
+    tier: text('tier'),
+    kenya: text('kenya').notNull().default('unknown'),
+    lastContactOn: date('last_contact_on'),
+    assessmentDueOn: date('assessment_due_on'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -401,6 +405,11 @@ export const aiOpportunity = pgTable(
     check(
       'ck_ai_opportunity_status',
       sql`${t.status} in ('not_applied', 'applied', 'assessment_pending', 'assessment_passed', 'assessment_failed', 'interview_invited', 'interviewed', 'waiting_for_work', 'working', 'closed')`,
+    ),
+    check('ck_ai_opportunity_tier', sql`${t.tier} in ('A', 'B', 'C', 'D')`),
+    check(
+      'ck_ai_opportunity_kenya',
+      sql`${t.kenya} in ('yes', 'no', 'unknown')`,
     ),
   ],
 )
