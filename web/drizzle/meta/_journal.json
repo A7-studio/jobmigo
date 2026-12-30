@@ -99,6 +99,13 @@
       "when": 1798557095170,
       "tag": "0013_ai_training_tiers",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798620854920,
+      "tag": "0014_sign_up_kit",
+      "breakpoints": true
     }
   ]
 }
