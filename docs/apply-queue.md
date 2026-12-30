@@ -16,7 +16,7 @@ To open it to more people later: give the permission to more roles, or remove th
 
 ## Set up
 
-1. The account needs the `owner` role, and a paid pass (attaching a CV is part of a pass).
+1. The account needs the `owner` role.
 2. Build the private extension:
 
    ```bash

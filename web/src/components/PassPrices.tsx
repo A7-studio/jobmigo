@@ -19,7 +19,7 @@ const FREE: Tier = {
   points: [
     'A daily list of jobs that match you',
     '2 fit checks a month',
-    'One CV and cover letter, on screen',
+    'One CV and cover letter a month, to download',
     'Track every application',
   ],
 }

@@ -169,15 +169,6 @@ async def check(
             raise QuotaReachedError
 
 
-async def require_paid(
-    database: Database, user_id: uuid.UUID, now: datetime | None = None
-) -> None:
-    """Downloading a CV or letter needs a paid pass; seeing it on screen is free."""
-    async with AsyncSession(database.engine) as session:
-        if await plan_of(session, user_id, now) == "free":
-            raise PlanRequiredError
-
-
 class _Camel(BaseModel):
     """Sent to the web app in camelCase, like every other engine answer."""
 

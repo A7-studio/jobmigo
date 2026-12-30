@@ -278,8 +278,8 @@ function Billing() {
               </>
             ) : (
               <span className="text-muted">
-                . A pass lets you download your CV and letters and gives you a
-                bigger allowance.
+                . It includes one CV and cover letter a month, to download. A
+                pass gives you more.
               </span>
             )}
           </p>

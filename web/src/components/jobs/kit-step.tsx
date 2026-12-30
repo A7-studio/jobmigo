@@ -5,7 +5,6 @@ import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
 import { PdfPages } from '#/components/jobs/pdf-pages'
 import { editKit, exportKit, getKits, writeKit } from '#/lib/jobs-api'
-import { getUsage } from '#/lib/usage-api'
 import { getDetails } from '#/lib/extension-api'
 import {
   CONTACT_MAX,
@@ -929,17 +928,6 @@ function ExportSection({
   const [shown, setShown] = useState<Preview | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const previewRef = useRef<HTMLDivElement>(null)
-  const usage = useQuery({
-    queryKey: ['usage'],
-    queryFn: async () => {
-      const result = await getUsage()
-      if (!result.ok) throw new Error(result.code)
-      return result.data
-    },
-    retry: false,
-    staleTime: 15_000,
-  })
-  const free = usage.data?.plan === 'free'
   const details = useQuery({
     queryKey: ['application-details'],
     queryFn: async () => {
@@ -1066,9 +1054,6 @@ function ExportSection({
           Preview and download
         </h3>
         <p className="mt-1 text-xs text-muted">
-          {free
-            ? 'Reading and editing are free. Previewing and downloading are part of a paid pass. '
-            : ''}
           See the file exactly as it will be saved before you download it. It is
           made when you ask and is not stored, and it is checked against your
           confirmed facts again first. The name and contact line are yours: they
