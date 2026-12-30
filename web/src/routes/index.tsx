@@ -1,11 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Footer } from '#/components/home/Footer'
-import { Honest } from '#/components/home/Honest'
 import { Hero } from '#/components/home/Hero'
-import { HowItWorks } from '#/components/home/HowItWorks'
 import { Nav } from '#/components/home/Nav'
-import { Discover, Evaluate, Prepare } from '#/components/home/Sections'
-import { FinalCall, Pricing } from '#/components/home/Start'
+import { OpenNow } from '#/components/home/OpenNow'
+import { Prices } from '#/components/home/Prices'
+import { Questions } from '#/components/home/Questions'
+import { FinalCall } from '#/components/home/Start'
+import { WorthIt } from '#/components/home/WorthIt'
+import { orNull } from '#/lib/home-jobs'
+import { getOpenGroups, getOpenJobs } from '#/lib/open-jobs.functions'
 import { homeJsonLd, pageHead } from '#/lib/seo'
 import { getSiteConfig } from '#/lib/site.functions'
 
@@ -14,7 +17,15 @@ const DESCRIPTION =
   'Jobmigo finds jobs that match your experience in Kenya, across Africa and remote, shows honestly how well you fit, and writes a CV and cover letter for each one from facts you confirmed. Free to try, no account needed. It does not guarantee interviews or jobs.'
 
 export const Route = createFileRoute('/')({
-  loader: () => getSiteConfig(),
+  loader: async () => {
+    // The page never waits long for the jobs, and works without them.
+    const [site, list, groups] = await Promise.all([
+      getSiteConfig(),
+      orNull(getOpenJobs({ data: {} }), 2000),
+      orNull(getOpenGroups(), 2000),
+    ])
+    return { ...site, list, groups: groups ?? [] }
+  },
   head: ({ loaderData }) => {
     const publicUrl = loaderData?.publicUrl
     const head = pageHead({
@@ -34,18 +45,18 @@ export const Route = createFileRoute('/')({
 })
 
 function Home() {
-  const { contactEmail } = Route.useLoaderData()
+  const { contactEmail, list, groups } = Route.useLoaderData()
   return (
-    <div id="top" className="mx-auto max-w-[1200px] px-4 sm:px-6">
+    <div id="top">
       <Nav />
       <main>
         <Hero />
-        <HowItWorks />
-        <Discover />
-        <Evaluate />
-        <Prepare />
-        <Pricing />
-        <Honest />
+        {list && list.jobs.length > 0 ? (
+          <OpenNow list={list} groups={groups} />
+        ) : null}
+        <WorthIt />
+        <Prices />
+        <Questions />
         <FinalCall />
       </main>
       <Footer contactEmail={contactEmail} />

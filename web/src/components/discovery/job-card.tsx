@@ -12,7 +12,7 @@ const TILES = [
 ]
 
 /** The company's first letter. The same company always has the same colour. */
-function Tile({ company }: { company: string }) {
+export function Tile({ company }: { company: string }) {
   const sum = [...company].reduce((n, c) => n + c.charCodeAt(0), 0)
   return (
     <span
