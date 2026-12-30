@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ApplyQueueCard } from '#/components/apply/apply-queue-card'
-import { TodayMatches } from '#/components/discovery/today-matches'
+import { TodayCards } from '#/components/discovery/today-cards'
 import { TodayQueue } from '#/components/discovery/today-queue'
 import { mayUseApplyQueue } from '#/lib/apply-queue'
 import { listCvs } from '#/lib/cv-api'
@@ -84,8 +84,9 @@ function Today() {
       </h1>
       {guest && askForCv ? <GuestStart /> : null}
       {mayUseApplyQueue(result.me) ? <ApplyQueueCard /> : null}
+      {/* A guest has no daily list: pasting a link is their main thing to do. */}
+      {guest ? null : <TodayCards />}
       <TodayQueue />
-      <TodayMatches />
       {guest ? null : (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3">
           <div>

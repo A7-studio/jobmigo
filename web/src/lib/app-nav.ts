@@ -1,9 +1,10 @@
 /** Where a signed-in person lands: after sign-in, sign-up and the old `/dashboard` address. */
 export const LANDING_PATH = '/today'
 
-/** The four places of the signed-in app, in the order the sidebar shows them. */
+/** The five places of the signed-in app, in the order the sidebar shows them. */
 export const NAV_ITEMS = [
   { label: 'Today', to: '/today' },
+  { label: 'Find jobs', to: '/find' },
   { label: 'Jobs', to: '/jobs' },
   { label: 'Profile', to: '/profile' },
   { label: 'Settings', to: '/settings' },

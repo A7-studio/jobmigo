@@ -8,7 +8,7 @@ import { listTracks } from '#/lib/tracks-api'
 import { useGuest } from '#/lib/useMe'
 import { SetupCard } from './setup-card'
 
-/** Above the jobs on Today: first-time setup, and one quiet row to add a job by link. */
+/** On Today and Find jobs: first-time setup, and one quiet row to add a job by link. */
 export function TodayQueue() {
   const navigate = useNavigate()
   const guest = useGuest()
@@ -50,7 +50,7 @@ export function TodayQueue() {
         >
           {guest === true
             ? 'Saved. Next, add your CV, then paste a job link to see how well you fit.'
-            : 'All set. We are searching now. Jobs that fit will appear below in a minute.'}
+            : 'All set. We are searching now. Jobs that fit will appear in a minute.'}
         </p>
       ) : null}
       {/* A guest has no daily list, so pasting a link is their main thing to do. */}

@@ -36,6 +36,12 @@ const ICONS: Record<(typeof NAV_ITEMS)[number]['label'], React.ReactNode> = {
   Today: (
     <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
   ),
+  'Find jobs': (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
+    </>
+  ),
   Jobs: (
     <>
       <rect x="3" y="7" width="18" height="13" rx="2" />

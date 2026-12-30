@@ -5,12 +5,14 @@ describe('the app navigation', () => {
   it('has the four places in order', () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual([
       'Today',
+      'Find jobs',
       'Jobs',
       'Profile',
       'Settings',
     ])
     expect(NAV_ITEMS.map((item) => item.to)).toEqual([
       '/today',
+      '/find',
       '/jobs',
       '/profile',
       '/settings',
