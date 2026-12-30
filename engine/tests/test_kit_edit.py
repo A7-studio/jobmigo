@@ -8,7 +8,7 @@ import pytest
 
 from engine.errors import ApiError
 from engine.jobs.eval_evidence import Fact
-from engine.jobs.kit_edit import apply_edit, recheck
+from engine.jobs.kit_edit import apply_edit, recheck, take_out
 from engine.jobs.kit_write import (
     AnswersOut,
     CvOut,
@@ -307,3 +307,44 @@ def test_a_gone_fact_keeps_the_heading_and_flags_the_bullets() -> None:
     assert again["entries"][1]["heading"] == "Engineer at Alvin (2022 \u2013 2024)"
     assert again["entries"][1]["bullets"][0]["flags"] == ["no_source"]
     assert summary["flagged"] >= 2
+
+
+def test_unbacked_claims_are_taken_out_and_named_and_nothing_is_added() -> None:
+    content, check = cv_content()
+    content["summary"] = {**content["summary"], "text": "Flutter lead. Led 40 teams."}
+    content, check = recheck(content, FACTS)
+    assert check["flagged"] == 2
+    cleaned, summary = take_out(content, check, FACTS)
+    assert summary["flagged"] == 0
+    assert cleaned["summary"]["text"] == "Flutter lead."
+    assert [b["text"] for b in cleaned["entries"][0]["bullets"]] == [
+        "Cut bugs by 60%.",
+        "Won 3 awards.",
+    ]
+    assert summary["takenOut"] == [
+        {"text": "Led 40 teams.", "entryId": None},
+        {"text": "Led 12 people.", "entryId": str(E1.id)},
+    ]
+
+
+def test_what_would_leave_a_job_or_the_summary_empty_stays_for_the_person() -> None:
+    content, _ = cv_content()
+    content["summary"]["text"] = "Led 40 teams."
+    content["entries"][1]["bullets"][0]["text"] = "Led 77 people."
+    content["entries"][0]["bullets"].pop()
+    content, check = recheck(content, FACTS)
+    cleaned, summary = take_out(content, check, FACTS)
+    assert cleaned["summary"]["text"] == "Led 40 teams."
+    assert len(cleaned["entries"][1]["bullets"]) == 1
+    assert summary["flagged"] == 2 and "takenOut" not in summary
+
+
+def test_a_letter_loses_only_the_sentence_and_answers_are_left_alone() -> None:
+    letter = letter_content()
+    letter["paragraphs"][1]["text"] = "I cut bugs by 60%. I led 12 people."
+    letter, check = recheck(letter, FACTS)
+    cleaned, summary = take_out(letter, check, FACTS)
+    assert cleaned["paragraphs"][1]["text"] == "I cut bugs by 60%."
+    assert summary["flagged"] == 0 and len(summary["takenOut"]) == 1
+    answers = answers_content()
+    assert take_out(answers, {"flagged": 1}, FACTS)[0] == answers

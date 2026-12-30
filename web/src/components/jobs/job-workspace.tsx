@@ -12,7 +12,8 @@ import { JobPeople } from '#/components/jobs/job-people'
 import { PrepareBanner } from '#/components/jobs/prepare-banner'
 import { TrackStep } from '#/components/jobs/track-step'
 import { bestTrack, readyLine } from '#/lib/fit-view'
-import { getJob, setJobKind, setJobStatus } from '#/lib/jobs-api'
+import { deleteJob, getJob, setJobKind, setJobStatus } from '#/lib/jobs-api'
+import type { JobFull } from '#/lib/jobs-api'
 import { jobsCopy, safeHref, sourceHost } from '#/lib/jobs-view'
 import { OPPORTUNITY_KINDS, isKind, kindLabel } from '#/lib/opportunity'
 import { getPreparation, startPreparation } from '#/lib/prepare-api'
@@ -210,7 +211,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
     return (
       <div className="mx-auto flex max-w-[880px] flex-col gap-3">
         <Link to="/jobs" className={BACK}>
-          Back to jobs
+          Back to my jobs
         </Link>
         <Problem
           title={
@@ -280,7 +281,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
   return (
     <div className="mx-auto flex w-full max-w-[880px] flex-col gap-5">
       <Link to="/jobs" className={BACK}>
-        Back to jobs
+        Back to my jobs
       </Link>
 
       <header>
@@ -306,6 +307,13 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
           ) : null}
         </p>
       </header>
+
+      {job.flag === 'review' ? (
+        <p className="rounded-xl bg-warn-bg p-4 text-sm text-warn-ink">
+          <strong>Check this posting.</strong> Parts of its text looked like
+          instructions or were hidden, so we kept only what a reader sees.
+        </p>
+      ) : null}
 
       {prepared.isError ? (
         <Problem
@@ -408,6 +416,14 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
       <footer className="flex flex-col gap-2 border-t border-border pt-4">
         <details className="text-sm text-muted">
           <summary className="min-h-8 cursor-pointer font-semibold">
+            Read the posting text we saved
+          </summary>
+          <pre className="mt-2 max-h-96 overflow-auto rounded-2xl border border-border bg-bg p-4 font-sans text-sm leading-relaxed break-words whitespace-pre-wrap text-body">
+            {job.description}
+          </pre>
+        </details>
+        <details className="text-sm text-muted">
+          <summary className="min-h-8 cursor-pointer font-semibold">
             Wrong kind of work? It is saved as a{' '}
             {kindLabel(job.kind).toLowerCase()}.
           </summary>
@@ -447,7 +463,85 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
             <CouldDo jobId={jobId} kind={job.kind} />
           </details>
         ) : null}
+        <RemoveJob job={job} />
       </footer>
+    </div>
+  )
+}
+
+/** Hide a job, which can be undone under Finished, or delete it for good. */
+function RemoveJob({ job }: { job: JobFull }) {
+  const navigate = useNavigate()
+  const client = useQueryClient()
+  const [asking, setAsking] = useState(false)
+  const remove = useMutation({
+    mutationFn: async (how: 'hide' | 'delete') => {
+      const result = await (how === 'hide'
+        ? setJobStatus(job.id, 'dismissed')
+        : deleteJob(job.id))
+      if (!result.ok) throw new LoadError(result.code)
+    },
+    onSuccess: async () => {
+      await Promise.all(
+        ['jobs', 'preparations'].map((name) =>
+          client.invalidateQueries({ queryKey: [name] }),
+        ),
+      )
+      void navigate({ to: '/jobs' })
+    },
+  })
+  const button = 'min-h-11 text-sm font-bold text-muted underline'
+  return (
+    <div className="flex flex-wrap items-center gap-x-5">
+      {asking ? (
+        <>
+          <p className="text-sm font-bold text-bad-ink">
+            Delete this job, its CV and its notes for good?
+          </p>
+          <button
+            type="button"
+            className="min-h-11 text-sm font-bold text-bad-ink underline"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate('delete')}
+          >
+            Delete for good
+          </button>
+          <button
+            type="button"
+            className={button}
+            disabled={remove.isPending}
+            onClick={() => setAsking(false)}
+          >
+            Keep it
+          </button>
+        </>
+      ) : (
+        <>
+          {job.status === 'saved' ? (
+            <button
+              type="button"
+              className={button}
+              disabled={remove.isPending}
+              onClick={() => remove.mutate('hide')}
+            >
+              Hide this job
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={button}
+            disabled={remove.isPending}
+            onClick={() => setAsking(true)}
+          >
+            Delete
+          </button>
+        </>
+      )}
+      {remove.isError ? (
+        <p role="alert" className="text-sm font-bold text-bad-ink">
+          That did not work. Nothing changed.
+        </p>
+      ) : null}
     </div>
   )
 }

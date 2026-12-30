@@ -5,7 +5,7 @@ export const LANDING_PATH = '/today'
 export const NAV_ITEMS = [
   { label: 'Today', to: '/today' },
   { label: 'Find jobs', to: '/find' },
-  { label: 'Jobs', to: '/jobs' },
+  { label: 'My jobs', to: '/jobs' },
   { label: 'Profile', to: '/profile' },
   { label: 'Settings', to: '/settings' },
 ] as const

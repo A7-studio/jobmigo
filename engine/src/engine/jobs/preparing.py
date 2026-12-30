@@ -14,14 +14,15 @@ from collections.abc import Sequence
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import func, select, update
+from sqlalchemy import Integer, func, select, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from engine.cv.service import not_found
 from engine.db import Database
 from engine.errors import ApiError
 from engine.jobs import evaluating, kitting
-from engine.models import Job, Preparation, Track
+from engine.models import Job, KitVersion, Preparation, Track
 from engine.profile.service import _validated
 
 log = logging.getLogger("engine")
@@ -55,6 +56,8 @@ class PreparationOut(BaseModel):
 class PreparationItem(PreparationOut):
     title: str
     company: str
+    # Statements the person must fix before the documents can be downloaded.
+    to_fix: int = Field(default=0, serialization_alias="toFix")
     updated_at: str = Field(serialization_alias="updatedAt")
 
 
@@ -288,10 +291,37 @@ async def recent_preparations(
     *, user_id: uuid.UUID, database: Database
 ) -> list[PreparationItem]:
     """The person's latest preparations, for the notifications and the home list."""
+    newest = (
+        select(
+            KitVersion.job_id,
+            KitVersion.track_id,
+            func.coalesce(
+                KitVersion.fact_check["flagged"].astext.cast(Integer), 0
+            ).label("flagged"),
+        )
+        .ext(distinct_on(KitVersion.job_id, KitVersion.track_id, KitVersion.doc_type))
+        # The answers are not downloaded with the CV and letter.
+        .where(KitVersion.user_id == user_id, KitVersion.doc_type != "answers")
+        .order_by(
+            KitVersion.job_id,
+            KitVersion.track_id,
+            KitVersion.doc_type,
+            KitVersion.version.desc(),
+        )
+        .subquery()
+    )
+    to_fix = (
+        select(func.coalesce(func.sum(newest.c.flagged), 0))
+        .where(
+            newest.c.job_id == Preparation.job_id,
+            newest.c.track_id == Preparation.track_id,
+        )
+        .scalar_subquery()
+    )
     async with AsyncSession(database.engine) as session:
         rows = (
             await session.execute(
-                select(Preparation, Job.title, Job.company)
+                select(Preparation, Job.title, Job.company, to_fix)
                 .join(Job, Job.id == Preparation.job_id)
                 .where(Preparation.user_id == user_id, Job.user_id == user_id)
                 .order_by(Preparation.updated_at.desc())
@@ -303,9 +333,10 @@ async def recent_preparations(
                 **_out(p).model_dump(),
                 title=title,
                 company=company,
+                to_fix=flagged,
                 updated_at=p.updated_at.isoformat(),
             )
-            for p, title, company in rows
+            for p, title, company, flagged in rows
         ]
 
 

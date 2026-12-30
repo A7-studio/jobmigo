@@ -6,7 +6,7 @@ describe('the app navigation', () => {
     expect(NAV_ITEMS.map((item) => item.label)).toEqual([
       'Today',
       'Find jobs',
-      'Jobs',
+      'My jobs',
       'Profile',
       'Settings',
     ])

@@ -643,7 +643,7 @@ export function discoveryCopy(code: string): Copy {
     case 'already_kept':
       return {
         title: 'That job is already in your jobs',
-        body: 'Open it from the Jobs page.',
+        body: 'Open it under My jobs.',
       }
     case 'already_exists':
       return {

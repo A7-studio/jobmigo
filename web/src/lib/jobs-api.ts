@@ -326,6 +326,8 @@ export type KitVersion = {
     /** Paths of the statements you edited. Missing on a kit saved before edits existed. */
     edited?: string[]
     flags: { path: string; flags: KitFlag[]; numbers: string[] }[]
+    /** Claims left out because nothing confirmed backs them, and the job each was under. */
+    takenOut?: { text: string; entryId: string | null }[]
   }
   createdAt: string
 }

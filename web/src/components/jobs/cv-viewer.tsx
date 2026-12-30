@@ -1,22 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
-import { useCelebrations } from '#/lib/celebrations'
-import {
-  contactLine,
-  remember,
-  remembered,
-  WHO_CHANGED,
-} from '#/lib/export-contact'
-import type { Remembered } from '#/lib/export-contact'
-import { getDetails } from '#/lib/extension-api'
-import {
-  appliedCount,
-  exportKit,
-  getJobEvaluations,
-  previewKit,
-  trackJob,
-} from '#/lib/jobs-api'
+import { AnswerSheet } from '#/components/jobs/answer-sheet'
+import { remember } from '#/lib/export-contact'
+import { getJobEvaluations, previewKit } from '#/lib/jobs-api'
 import type {
   JobFull,
   KitEdit,
@@ -24,54 +11,22 @@ import type {
   KitVersion,
   LineBox,
 } from '#/lib/jobs-api'
-import { safeHref } from '#/lib/jobs-view'
 import {
   blockLimit,
   blocksOf,
   cleanedLength,
   docLabel,
   flagWords,
-  kitCopy,
 } from '#/lib/kit-view'
 import { jobsOn, LENS_WORDS, lensItems, numbersIn } from '#/lib/lens'
 import type { LensItem } from '#/lib/lens'
-import { momentFor } from '#/lib/moments'
-import { saveFile } from '#/lib/save-file'
-import { stageChange } from '#/lib/tracking-view'
-import { useMe } from '#/lib/useMe'
+import { fixLine } from '#/lib/today'
+import { applyFiles, applyNote, useApply } from '#/lib/use-apply'
+import { useWho } from '#/lib/use-who'
 
 const CARD = 'rounded-xl border border-border bg-surface p-4'
 const FIELD =
   'w-full rounded-lg border border-border bg-surface p-3 text-sm text-ink'
-
-/** The name and contact line the page is drawn with: as last used, else the account's. */
-function useWho() {
-  const me = useMe()
-  const account = me.data?.ok ? me.data.me : null
-  const details = useQuery({
-    queryKey: ['application-details'],
-    queryFn: async () => {
-      const result = await getDetails()
-      if (!result.ok) throw new Error(result.code)
-      return result.data
-    },
-    retry: false,
-    staleTime: 60_000,
-  })
-  const [last, setLast] = useState<Remembered | null>(null)
-  useEffect(() => {
-    const read = () => setLast(remembered(window.localStorage))
-    read()
-    window.addEventListener(WHO_CHANGED, read)
-    return () => window.removeEventListener(WHO_CHANGED, read)
-  }, [])
-  const name = (last?.name || account?.displayName || '').trim()
-  const contact = (
-    last?.contact || contactLine(account?.email, details.data)
-  ).trim()
-  const ready = last !== null && !me.isPending && !details.isPending
-  return { name, contact, ready }
-}
 
 /** The PDF's pages as pictures, so lines can be laid over them on any device. */
 function usePages(data: string | undefined) {
@@ -112,6 +67,67 @@ function usePages(data: string | undefined) {
     }
   }, [data])
   return { pages, failed }
+}
+
+/** The document drawn as pages. A saved version never changes, so it is drawn once. */
+function usePreview(
+  jobId: string,
+  version: KitVersion,
+  who: ReturnType<typeof useWho>,
+) {
+  return useQuery({
+    queryKey: ['kit-preview', version.id, who.name, who.contact],
+    enabled: who.ready && who.name !== '',
+    queryFn: async (): Promise<KitPreview> => {
+      const result = await previewKit(jobId, version.id, {
+        name: who.name,
+        ...(who.contact ? { contact: who.contact } : {}),
+      })
+      if (!result.ok) throw new Error(result.code)
+      return result.data
+    },
+    // A saved version never changes, so its page is drawn once.
+    staleTime: Infinity,
+    retry: false,
+    placeholderData: (before) => before,
+  })
+}
+
+/** The top of the first page, as a picture to press. */
+export function CvPeek({
+  jobId,
+  version,
+  onOpen,
+}: {
+  jobId: string
+  version: KitVersion
+  onOpen: () => void
+}) {
+  const who = useWho()
+  const preview = usePreview(jobId, version, who)
+  const { pages, failed } = usePages(preview.data?.data)
+  const page = pages?.at(0)
+  if (who.ready && who.name === '') return <NameForm contact={who.contact} />
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="relative block h-80 w-full overflow-hidden rounded-xl border border-border bg-white text-left"
+    >
+      {page ? (
+        <img src={page} alt="" className="block w-full" />
+      ) : (
+        <span role="status" className="block p-8 text-center text-[#4a4944]">
+          {preview.isError || failed
+            ? 'The page could not be drawn here.'
+            : 'Drawing your CV…'}
+        </span>
+      )}
+      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-white from-60% to-transparent pt-12 pb-3 text-center text-sm font-bold text-[#1a1a18]">
+        Tap to read or change
+      </span>
+    </button>
+  )
 }
 
 function Page({
@@ -181,6 +197,8 @@ export function CvViewer({
   saving,
   saveError,
   onSave,
+  plain = false,
+  fixNow = false,
 }: {
   jobId: string
   trackId: string | null
@@ -193,6 +211,10 @@ export function CvViewer({
   saveError: string | null
   /** Resolves to whether the change was saved. */
   onSave: (change: KitEdit) => Promise<boolean>
+  /** Without the list of what the job asks for. */
+  plain?: boolean
+  /** Open the first line that needs the person. */
+  fixNow?: boolean
 }) {
   const who = useWho()
   const [selected, setSelected] = useState<string | null>(null)
@@ -206,24 +228,10 @@ export function CvViewer({
   const box = useRef<HTMLTextAreaElement>(null)
   const client = useQueryClient()
 
-  const preview = useQuery({
-    queryKey: ['kit-preview', version.id, who.name, who.contact],
-    enabled: who.ready && who.name !== '',
-    queryFn: async (): Promise<KitPreview> => {
-      const result = await previewKit(jobId, version.id, {
-        name: who.name,
-        ...(who.contact ? { contact: who.contact } : {}),
-      })
-      if (!result.ok) throw new Error(result.code)
-      return result.data
-    },
-    // A saved version never changes, so its page is drawn once.
-    staleTime: Infinity,
-    retry: false,
-    placeholderData: (before) => before,
-  })
+  const preview = usePreview(jobId, version, who)
   const fit = useQuery({
     queryKey: ['fit-evaluations', jobId],
+    enabled: !plain,
     queryFn: async () => {
       const result = await getJobEvaluations(jobId)
       if (!result.ok) throw new Error(result.code)
@@ -237,7 +245,7 @@ export function CvViewer({
   const byPath = new Map(blocks.map((b) => [b.path, b]))
   const evaluation = fit.data?.find((e) => e.trackId === trackId)
   const items: LensItem[] =
-    version.content.docType === 'cv' && evaluation
+    !plain && version.content.docType === 'cv' && evaluation
       ? lensItems(evaluation.requirements, version.content, added)
       : []
   const chosen = items.find((i) => i.need === asked) ?? null
@@ -254,6 +262,13 @@ export function CvViewer({
   useEffect(() => {
     if (open) box.current?.focus()
   }, [open, selected])
+  const firstFlag = (
+    blocks.find((b) => b.block.flags.length > 0) ?? blocks.at(0)
+  )?.path
+  useEffect(() => {
+    if (fixNow && firstFlag) pick(firstFlag)
+    // Only when asked: a line fixed since must not open the next by itself.
+  }, [fixNow])
 
   function close() {
     setSelected(null)
@@ -298,11 +313,9 @@ export function CvViewer({
 
   return (
     <div className="flex flex-col gap-3">
-      {job ? (
-        <Apply jobId={jobId} job={job} documents={documents} who={who} />
-      ) : null}
+      {job ? <Apply job={job} documents={documents} /> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={`flex flex-wrap items-center justify-between gap-2`}>
         <p className="text-sm text-muted">
           Press a line to change it. Looking and changing are free.
         </p>
@@ -319,11 +332,11 @@ export function CvViewer({
       <div
         className={`grid gap-4 ${items.length > 0 || open ? 'lg:grid-cols-[minmax(0,1fr)_280px]' : ''}`}
       >
-        <div className="max-h-[80vh] overflow-auto rounded-xl border border-border bg-surface-sunken p-2">
+        <div
+          className={`${plain ? '' : 'max-h-[80vh]'} overflow-auto rounded-xl border border-border bg-surface-sunken p-2`}
+        >
           {who.ready && who.name === '' ? (
-            <p className="p-4 text-sm text-muted">
-              Add your name under “Download” below to see the page.
-            </p>
+            <NameForm contact={who.contact} />
           ) : preview.isError || failed ? (
             <p role="alert" className="p-4 text-sm text-muted">
               The page could not be drawn. The list of lines below still works.
@@ -515,111 +528,54 @@ export function CvViewer({
   )
 }
 
-/** Download both documents, open the posting, then ask whether it was sent. */
-function Apply({
-  jobId,
-  job,
-  documents,
-  who,
-}: {
-  jobId: string
-  job: JobFull
-  documents: KitVersion[]
-  who: { name: string; contact: string; ready: boolean }
-}) {
-  const client = useQueryClient()
-  const { celebrate } = useCelebrations()
-  const [step, setStep] = useState<'start' | 'working' | 'ask' | 'sent'>(
-    'start',
-  )
-  const [problem, setProblem] = useState<string | null>(null)
-  const posting = safeHref(job.sourceUrl)
-  const files = documents.filter((d) => d.docType !== 'answers')
-  const toFix = files.reduce((n, d) => n + d.factCheck.flagged, 0)
+/** One button to apply from the job page, then the question whether it was sent. */
+function Apply({ job, documents }: { job: JobFull; documents: KitVersion[] }) {
+  const { who, posting, busy, problem, asking, apply, sent, notYet } =
+    useApply(job)
+  const [done, setDone] = useState(false)
+  const files = applyFiles(documents)
+  const fix = fixLine(files.reduce((n, d) => n + d.factCheck.flagged, 0))
   const applied = job.stage !== 'saved' && job.stage !== 'preparing'
 
-  async function apply() {
-    setProblem(null)
-    // Opened at once: a window asked for after the downloads would be blocked.
-    if (posting) window.open(posting, '_blank', 'noopener,noreferrer')
-    setStep('working')
-    for (const doc of files) {
-      const result = await exportKit(jobId, doc.id, {
-        format: 'pdf',
-        name: who.name,
-        ...(who.contact ? { contact: who.contact } : {}),
-      })
-      if (!result.ok) {
-        setProblem(kitCopy(result.code).body)
-        setStep('start')
-        return
-      }
-      saveFile(result.data.blob, result.data.filename)
-    }
-    remember(window.localStorage, { name: who.name, contact: who.contact })
-    setStep('ask')
-  }
-
-  async function sent() {
-    setProblem(null)
-    const before = await appliedCount()
-    const result = await trackJob(job.id, stageChange('applied', job))
-    if (!result.ok) {
-      setProblem('That was not saved. Try again.')
-      return
-    }
-    client.setQueryData(['job-workspace', job.id], result.data)
-    const moment = momentFor(job, result.data, before ?? 1)
-    if (moment) celebrate(moment)
-    setStep('sent')
-    await client.invalidateQueries({ queryKey: ['jobs'] })
-  }
-
-  if (applied && step !== 'sent') return null
+  if (applied && !done) return null
   return (
     <section aria-label="Apply" className={`${CARD} flex flex-col gap-2`}>
-      {step === 'sent' ? (
+      {done ? (
         <p role="status" className="text-sm font-bold text-ink">
           Sent. We set a reminder to follow up in a week.
         </p>
-      ) : step === 'ask' ? (
+      ) : asking ? (
         <>
           <p className="text-sm font-bold text-ink">Did you send it?</p>
-          <p className="text-xs text-muted">
-            Your files are in your downloads.
-            {posting ? ' The posting opened in a new tab.' : ''}
-          </p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className={BTN_PRIMARY}
-              onClick={() => void sent()}
+              disabled={busy}
+              onClick={() => void sent().then((ok) => ok && setDone(true))}
             >
               Yes, I sent it
             </button>
-            <button
-              type="button"
-              className={BTN}
-              onClick={() => setStep('start')}
-            >
+            <button type="button" className={BTN} onClick={notYet}>
               Not yet
             </button>
           </div>
+          <AnswerSheet documents={files} />
         </>
       ) : (
         <>
           <button
             type="button"
             className={BTN_PRIMARY}
-            disabled={step === 'working' || toFix > 0 || who.name === ''}
-            onClick={() => void apply()}
+            disabled={busy || fix !== null || who.name === ''}
+            onClick={() => void apply(files)}
           >
-            {step === 'working' ? 'Getting your files…' : 'Apply'}
+            {busy ? 'Getting your files…' : 'Apply'}
           </button>
           <p className="text-xs text-muted">
-            {toFix > 0
-              ? `${toFix} ${toFix === 1 ? 'line needs' : 'lines need'} you first. They are marked on the page.`
-              : `Downloads your ${files.map((d) => docLabel(d.docType).toLowerCase()).join(' and ')}${posting ? ' and opens the posting' : ''}. Nothing is sent for you.`}
+            {fix !== null
+              ? `${fix} first. Look for the marked lines.`
+              : applyNote(files, posting)}
           </p>
         </>
       )}
@@ -629,5 +585,34 @@ function Apply({
         </p>
       ) : null}
     </section>
+  )
+}
+
+/** The page needs a name on it. Asked once, then remembered on this browser. */
+function NameForm({ contact }: { contact: string }) {
+  const [name, setName] = useState('')
+  return (
+    <form
+      className="flex flex-col gap-2 p-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (name.trim())
+          remember(window.localStorage, { name: name.trim(), contact })
+      }}
+    >
+      <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
+        Your name, as it should read on your CV
+        <input
+          className={`${FIELD} font-normal`}
+          value={name}
+          maxLength={80}
+          autoComplete="name"
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      <button type="submit" className={`${BTN_PRIMARY} self-start`}>
+        Save
+      </button>
+    </form>
   )
 }

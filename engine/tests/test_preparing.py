@@ -1,6 +1,7 @@
 """Getting a job ready in the background: fit check, then the CV and letter."""
 
 import asyncio
+import json
 import uuid
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
@@ -16,8 +17,10 @@ from engine.jobs import evaluating, kitting, preparing
 from engine.main import create_app
 from tests.conftest import TOKEN
 from tests.db import upgrade
+from tests.profile_seed import seed_profile
 from tests.test_cv_routes import USER_A, USER_B, auth, http
 from tests.test_jobs_routes import add
+from tests.test_kit_routes import run
 
 CALLS: dict[str, int] = {"fit": 0, "kit": 0}
 BAND = {"value": "strong"}
@@ -220,6 +223,43 @@ async def test_the_recent_list_names_the_job_for_the_notifications(
             await client.get("/internal/jobs/preparations", headers=auth(USER_A))
         ).json()
     assert listing[0]["title"] == job["title"] and listing[0]["status"] == "ready"
+
+
+async def test_the_recent_list_counts_the_lines_to_fix_in_the_newest_versions(
+    app: FastAPI, db_url: str
+) -> None:
+    seeded = await seed_profile(db_url, USER_A)
+
+    async def version(job: str, doc: str, number: int, flagged: int) -> None:
+        await run(
+            db_url,
+            "insert into engine.kit_version (user_id, job_id, track_id, profile_id,"
+            " profile_version, doc_type, version, cache_key, content, fact_check)"
+            " values ($1, $2, $3, $4, 1, $5, $6, 'k', '{}'::jsonb, $7::jsonb)",
+            USER_A,
+            uuid.UUID(job),
+            uuid.UUID(track_id),
+            seeded.profile_id,
+            doc,
+            number,
+            json.dumps({"flagged": flagged}),
+        )
+
+    async with http(app) as client:
+        track_id = await track(client)
+        job = await add(client)
+        await prepare(client, job)
+        await settle(app)
+        path = "/internal/jobs/preparations"
+        before = (await client.get(path, headers=auth(USER_A))).json()
+        await version(job["id"], "cv", 1, 5)
+        await version(job["id"], "cv", 2, 1)
+        await version(job["id"], "letter", 1, 2)
+        await version(job["id"], "answers", 1, 4)
+        after = (await client.get(path, headers=auth(USER_A))).json()
+    assert before[0]["toFix"] == 0
+    # The old CV and the answers are not what gets downloaded.
+    assert after[0]["toFix"] == 3
 
 
 async def test_a_bad_body_is_refused(app: FastAPI) -> None:

@@ -111,28 +111,6 @@ export function safeHref(value: string | null): string | null {
   return value !== null && readableLink(value) ? new URL(value).href : null
 }
 
-/** The letter for the tile: the first letter or digit of the company, else a dot. */
-export function initialOf(company: string): string {
-  const match = /[\p{L}\p{N}]/u.exec(company)
-  return match ? match[0].toUpperCase() : '·'
-}
-
-/** "Added today", "Added yesterday", "Added 3 days ago" or a date, from an ISO time. */
-export function addedLabel(iso: string, now: Date = new Date()): string {
-  const then = new Date(iso)
-  if (Number.isNaN(then.getTime())) return ''
-  const days = Math.floor(
-    (startOfDay(now).getTime() - startOfDay(then).getTime()) / 86_400_000,
-  )
-  if (days <= 0) return 'Added today'
-  if (days === 1) return 'Added yesterday'
-  if (days < 14) return `Added ${days} days ago`
-  return `Added ${then.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
-}
-
-const startOfDay = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth(), date.getDate())
-
 type Copy = { title: string; body: string }
 
 /** Calm wording for an error code; never shows a code or a raw server message. */
