@@ -98,44 +98,30 @@ export function googleJobsNote(serpapi: {
   return `Reaches Kenyan and local jobs, and finds company boards for your target roles. ${serpapi.used} of ${serpapi.limit} searches used this month, ${left} left.`
 }
 
-const LEVELS: { value: Level; label: string }[] = [
+export const LEVELS: { value: Level; label: string }[] = [
   { value: 'entry', label: 'Entry level' },
   { value: 'mid', label: 'Mid level' },
   { value: 'senior', label: 'Senior' },
   { value: 'lead', label: 'Lead or manager' },
 ]
-const JOB_TYPES: { value: JobType; label: string }[] = [
+export const JOB_TYPES: { value: JobType; label: string }[] = [
   { value: 'full_time', label: 'Full-time' },
   { value: 'part_time', label: 'Part-time' },
   { value: 'contract', label: 'Contract' },
   { value: 'internship', label: 'Internship' },
 ]
 
-const labelOf = (
+export const labelOf = (
   list: { value: string; label: string }[],
   value: string | null,
 ): string | null => list.find((o) => o.value === value)?.label ?? null
-
-/**
- * The facts worth a word next to the place: the level only when it is a warning (entry
- * level) or a lead role, and the job type only when it is not full time.
- */
-export const factLabels = (m: Pick<Match, 'facts'>): string[] =>
-  [
-    m.facts.level === 'entry' || m.facts.level === 'lead'
-      ? labelOf(LEVELS, m.facts.level)
-      : null,
-    m.facts.jobType && m.facts.jobType !== 'full_time'
-      ? labelOf(JOB_TYPES, m.facts.jobType)
-      : null,
-  ].filter((v): v is string => v !== null)
 
 /** Where the job is, in one short phrase: the ring, or the posting's own words. */
 export const placeText = (m: Match, country = ''): string =>
   reachLabel(m.reach, country) ?? m.location ?? 'Place not stated'
 
 /** Reasons that add to what the place label already says, at most `max`. */
-export function cardReasons(m: Match, max = 2): string[] {
+export function cardReasons(m: Pick<Match, 'reasons'>, max = 2): string[] {
   return m.reasons
     .filter((r) => !/, where you are$/.test(r) && !/^In East Africa\b/.test(r))
     .slice(0, max)

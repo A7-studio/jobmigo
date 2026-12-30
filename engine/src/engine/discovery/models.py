@@ -218,7 +218,7 @@ def match_out(row: DiscoveryMatch) -> MatchOut:
         reasons=list(row.reasons),
         filter_reason=row.filter_reason,
         found_at=row.found_at,
-        snippet=row.description[:320],
+        snippet=row.description[:600],
         facts=facts(row.title, row.location, row.description),
         parts=row.parts or {},
     )

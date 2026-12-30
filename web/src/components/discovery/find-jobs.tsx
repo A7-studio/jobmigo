@@ -16,19 +16,16 @@ import {
   runDiscovery,
 } from '#/lib/discovery-api'
 import type { Match } from '#/lib/discovery-api'
-import {
-  discoveryCopy,
-  fitWords,
-  placeText,
-  siteSearches,
-} from '#/lib/discovery-view'
+import { discoveryCopy, placeText, siteSearches } from '#/lib/discovery-view'
 import { asLink, wantedPlaces, wantedRoles } from '#/lib/find'
+import { plain } from '#/lib/job-card'
 import { startPreparation } from '#/lib/prepare-api'
 import type { Undo } from '#/lib/put-back'
 import { needsSetup } from '#/lib/setup-view'
 import { listTracks } from '#/lib/tracks-api'
 import { value } from '#/lib/use-today'
 import { BIG, Said } from './ask'
+import { JobCard } from './job-card'
 import { MatchAsk } from './match-ask'
 import { SetupCard } from './setup-card'
 import { WantsDialog } from './wants-dialog'
@@ -254,7 +251,7 @@ export function FindJobs({ look }: { look?: string }) {
     : 0
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-4">
+    <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <h1 className="font-display text-[28px] leading-tight font-bold text-ink">
         Find jobs
       </h1>
@@ -336,10 +333,10 @@ export function FindJobs({ look }: { look?: string }) {
                 <div
                   role="status"
                   aria-label="Loading jobs"
-                  className="flex animate-pulse flex-col gap-3"
+                  className="grid animate-pulse gap-4 xl:grid-cols-2"
                 >
-                  <div className="h-16 rounded-2xl bg-surface-sunken" />
-                  <div className="h-16 rounded-2xl bg-surface-sunken" />
+                  <div className="h-56 rounded-2xl bg-surface-sunken" />
+                  <div className="h-56 rounded-2xl bg-surface-sunken" />
                 </div>
               ) : found.isError ? (
                 <Problem
@@ -355,12 +352,13 @@ export function FindJobs({ look }: { look?: string }) {
                   </button>
                 </Problem>
               ) : jobs.length > 0 ? (
-                <Rows
-                  jobs={jobs}
-                  country={country}
-                  onOpen={hush}
-                  say={(m) => fitWords(m.score)}
-                />
+                <ul className="grid gap-4 xl:grid-cols-2">
+                  {jobs.map((m) => (
+                    <li key={m.id} className="min-w-0">
+                      <JobCard match={m} country={country} onOpen={hush} />
+                    </li>
+                  ))}
+                </ul>
               ) : words ? (
                 <NothingFound words={words} />
               ) : running ? null : (
@@ -423,7 +421,7 @@ export function FindJobs({ look }: { look?: string }) {
   )
 }
 
-/** Each job is one thing to press. Its question opens on its own screen. */
+/** Jobs that were hidden, one short line each, with the reason. */
 function Rows({
   jobs,
   country,
@@ -446,9 +444,9 @@ function Rows({
             className="flex min-h-16 w-full items-center justify-between gap-4 py-2 hover:bg-surface-muted"
           >
             <span className="min-w-0 break-words">
-              <span className="block font-bold text-ink">{m.title}</span>
+              <span className="block font-bold text-ink">{plain(m.title)}</span>
               <span className="text-sm text-muted">
-                {[m.company, placeText(m, country), m.salary]
+                {[plain(m.company), plain(placeText(m, country))]
                   .filter(Boolean)
                   .join(' · ')}
               </span>

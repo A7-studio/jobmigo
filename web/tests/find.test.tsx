@@ -2,12 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { MatchAsk } from '#/components/discovery/match-ask'
 import type { Match } from '#/lib/discovery-api'
-import {
-  cardReasons,
-  factLabels,
-  placeText,
-  sortMatches,
-} from '#/lib/discovery-view'
+import { cardReasons, placeText, sortMatches } from '#/lib/discovery-view'
 import {
   asLink,
   checkWant,
@@ -15,6 +10,7 @@ import {
   wantedPlaces,
   wantedRoles,
 } from '#/lib/find'
+import { aboutJob, jobFacts, payText, plain, topReason } from '#/lib/job-card'
 import type { Preferences, Track } from '#/lib/tracks-view'
 
 const m = (over: Partial<Match>): Match => ({
@@ -163,15 +159,6 @@ describe('one job', () => {
     expect(placeText(m({ reach: 3, location: null }))).toBe('Place not stated')
   })
 
-  it('warns about the level and type only when it matters', () => {
-    expect(factLabels(m({}))).toEqual([])
-    expect(
-      factLabels({
-        facts: { ...m({}).facts, level: 'entry', jobType: 'contract' },
-      }),
-    ).toEqual(['Entry level', 'Contract'])
-  })
-
   it('sorts nearest first, then best fit, then newest', () => {
     const list = [
       m({ id: 'far', reach: 1, score: 99 }),
@@ -205,7 +192,7 @@ describe('one job', () => {
       expect(html).toContain(text)
     }
     expect(html.match(/In Kenya/g)).toHaveLength(1)
-    expect(html).not.toContain('getting filtered out')
+    expect(html).toContain('getting filtered out')
   })
 
   it('says why a job was hidden, and offers only to take it', () => {
@@ -217,5 +204,74 @@ describe('one job', () => {
 
   it('never links to an address that is not a web page', () => {
     expect(ask({ url: 'javascript:alert(1)' })).not.toContain('href')
+  })
+})
+
+describe('what a card says', () => {
+  it('reads broken text the way a person would', () => {
+    expect(plain('hims &#038; hers')).toBe('hims & hers')
+    expect(plain('It\u00e2\u0080\u0099s &ldquo;ours&rdquo;')).toBe(
+      'It’s “ours”',
+    )
+    // Cut short, so it cannot be put right.
+    expect(plain('growth\u00e2\u0080')).toBe('growth')
+    // Real accents stay.
+    expect(plain('Café à Genève, São Paulo')).toBe('Café à Genève, São Paulo')
+  })
+
+  it('takes the repeated title and the industry off the description', () => {
+    const job = {
+      title: 'Accountant',
+      source: 'myjobmag',
+      snippet: 'Accountant\nNGO / Non-Profit\nWe run clinics in 32 countries.',
+    }
+    expect(aboutJob(job)).toEqual({
+      industry: 'NGO / Non-Profit',
+      text: 'We run clinics in 32 countries.',
+    })
+    // Only a description the server cut short is marked as cut.
+    const long = 'We build tools '.repeat(40)
+    expect(aboutJob({ ...job, snippet: long }).text).toMatch(/We build…$/)
+    expect(aboutJob({ ...job, snippet: 'We build' }).text).toBe('We build')
+    expect(aboutJob({ ...job, snippet: '' }).text).toBe('')
+  })
+
+  it('reads labels as facts when a site sends no description', () => {
+    const job = m({
+      source: 'jobgether',
+      reach: 1,
+      snippet: 'Accountant\nFull time\nSenior (5-10 years)\nFull Remote',
+    })
+    expect(aboutJob(job).text).toBe('')
+    expect(jobFacts(job, 'Kenya').at(-1)?.text).toBe('Senior, 5-10 years')
+  })
+
+  it('leads with your skills, and never repeats the place', () => {
+    expect(topReason(m({}))).toBe('Mentions your skills: React, TypeScript')
+    expect(
+      topReason({ reasons: ['Remote, open to people in Kenya'] }),
+    ).toBeUndefined()
+  })
+
+  it('shows pay with its thousands marked, and changes no amount', () => {
+    expect(payText('13440-23040 USD')).toBe('13,440-23,040 USD')
+    expect(payText('KES 300,000 a month')).toBe('KES 300,000 a month')
+    expect(payText('23-35 USD hourly')).toBe('23-35 USD hourly')
+  })
+
+  it('lists only the facts the posting states', () => {
+    const none = { workMode: null, level: null, jobType: null, place: null }
+    expect(jobFacts(m({ facts: none }), 'Kenya')).toEqual([
+      { icon: 'pin', text: 'In Kenya' },
+    ])
+    expect(
+      jobFacts(m({ location: 'Nairobi, Kenya' }), 'Kenya').map((f) => f.text),
+    ).toEqual(['Nairobi, Kenya', 'Remote', 'Full-time', 'Senior'])
+    // The place already says remote.
+    expect(jobFacts(m({ reach: 1 }), 'Kenya').map((f) => f.text)).toEqual([
+      'Remote, open to Kenya',
+      'Full-time',
+      'Senior',
+    ])
   })
 })
