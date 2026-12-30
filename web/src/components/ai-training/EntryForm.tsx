@@ -1,7 +1,15 @@
 import { useState } from 'react'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
-import { PLATFORM_LINKS, STATUSES, STATUS_LABELS } from '#/lib/ai-training'
-import type { EntryInput, Status } from '#/lib/ai-training'
+import {
+  KENYA,
+  KENYA_LABELS,
+  STATUSES,
+  STATUS_LABELS,
+  TIERS,
+  TIER_LABELS,
+} from '#/lib/ai-training'
+import type { EntryInput, Kenya, Status, Tier } from '#/lib/ai-training'
+import { STARTER_LIST } from '#/lib/ai-training-import'
 
 const FIELD =
   'min-h-11 w-full rounded-lg border border-border bg-surface px-3 text-sm font-normal text-ink'
@@ -18,10 +26,19 @@ const BLANK: EntryInput = {
   appliedOn: null,
   interviewedOn: null,
   notes: '',
+  tier: null,
+  kenya: 'unknown',
+  lastContactOn: null,
+  assessmentDueOn: null,
 }
 
 type TextKey = 'platform' | 'role' | 'url' | 'pay' | 'nextStep'
-type DateKey = 'nextStepOn' | 'appliedOn' | 'interviewedOn'
+type DateKey =
+  | 'nextStepOn'
+  | 'appliedOn'
+  | 'interviewedOn'
+  | 'lastContactOn'
+  | 'assessmentDueOn'
 
 export function EntryForm({
   title,
@@ -101,13 +118,48 @@ export function EntryForm({
             ))}
           </select>
         </label>
+        <label className={LABEL}>
+          Tier
+          <select
+            className={FIELD}
+            value={entry.tier ?? ''}
+            onChange={(e) =>
+              set({
+                tier: e.target.value === '' ? null : (e.target.value as Tier),
+              })
+            }
+          >
+            <option value="">No tier</option>
+            {TIERS.map((t) => (
+              <option key={t} value={t}>
+                {TIER_LABELS[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={LABEL}>
+          Kenya
+          <select
+            className={FIELD}
+            value={entry.kenya}
+            onChange={(e) => set({ kenya: e.target.value as Kenya })}
+          >
+            {KENYA.map((k) => (
+              <option key={k} value={k}>
+                {KENYA_LABELS[k]}
+              </option>
+            ))}
+          </select>
+        </label>
         {text('pay', 'Pay', { maxLength: 120, placeholder: '$50-100/hr' })}
         {text('nextStep', 'Next step', { maxLength: 300 })}
         {date('nextStepOn', 'Next step by')}
         {date('appliedOn', 'Applied on')}
         {date('interviewedOn', 'Interviewed on')}
+        {date('assessmentDueOn', 'Assessment due')}
+        {date('lastContactOn', 'Last heard from them')}
       </div>
-      {text('url', 'Link', {
+      {text('url', 'Link (sign-up page or dashboard)', {
         type: 'url',
         maxLength: 500,
         placeholder: 'https://',
@@ -122,8 +174,8 @@ export function EntryForm({
         />
       </label>
       <datalist id="ai-platforms">
-        {PLATFORM_LINKS.map((p) => (
-          <option key={p.name} value={p.name} />
+        {STARTER_LIST.map((p) => (
+          <option key={p.platform} value={p.platform} />
         ))}
       </datalist>
       {problem ? (

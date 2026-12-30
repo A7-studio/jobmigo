@@ -22,6 +22,7 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as TryRouteImport } from './routes/try'
+import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppApplyRouteImport } from './routes/_app/apply'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
@@ -54,6 +55,7 @@ import { Route as AppJobsJobIdRouteImport } from './routes/_app/jobs_.$jobId'
 import { Route as ApiAccountIndexRouteImport } from './routes/api/account/index'
 import { Route as ApiAccountExportRouteImport } from './routes/api/account/export'
 import { Route as ApiAdminAiTrainingRouteImport } from './routes/api/admin/ai-training'
+import { Route as ApiAdminAiTrainingImportRouteImport } from './routes/api/admin/ai-training-import'
 import { Route as ApiAdminAiUsageRouteImport } from './routes/api/admin/ai-usage'
 import { Route as ApiAdminOrdersRouteImport } from './routes/api/admin/orders'
 import { Route as ApiAdminOutreachSummaryRouteImport } from './routes/api/admin/outreach-summary'
@@ -200,6 +202,11 @@ const TryRoute = TryRouteImport.update({
   path: '/try',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAdminRoute = AppAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppApplyRoute = AppApplyRouteImport.update({
   id: '/apply',
   path: '/apply',
@@ -291,44 +298,44 @@ const WaitlistUnsubscribeRoute = WaitlistUnsubscribeRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
-  id: '/admin/',
-  path: '/admin/',
-  getParentRoute: () => AppRoute,
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminAiRoute = AppAdminAiRouteImport.update({
-  id: '/admin/ai',
-  path: '/admin/ai',
-  getParentRoute: () => AppRoute,
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminAiTrainingRoute = AppAdminAiTrainingRouteImport.update({
-  id: '/admin/ai-training',
-  path: '/admin/ai-training',
-  getParentRoute: () => AppRoute,
+  id: '/ai-training',
+  path: '/ai-training',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminAnalyticsRoute = AppAdminAnalyticsRouteImport.update({
-  id: '/admin/analytics',
-  path: '/admin/analytics',
-  getParentRoute: () => AppRoute,
+  id: '/analytics',
+  path: '/analytics',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminPassesRoute = AppAdminPassesRouteImport.update({
-  id: '/admin/passes',
-  path: '/admin/passes',
-  getParentRoute: () => AppRoute,
+  id: '/passes',
+  path: '/passes',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminPeopleRoute = AppAdminPeopleRouteImport.update({
-  id: '/admin/people',
-  path: '/admin/people',
-  getParentRoute: () => AppRoute,
+  id: '/people',
+  path: '/people',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminSupportRoute = AppAdminSupportRouteImport.update({
-  id: '/admin/support',
-  path: '/admin/support',
-  getParentRoute: () => AppRoute,
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppAdminTelegramRoute = AppAdminTelegramRouteImport.update({
-  id: '/admin/telegram',
-  path: '/admin/telegram',
-  getParentRoute: () => AppRoute,
+  id: '/telegram',
+  path: '/telegram',
+  getParentRoute: () => AppAdminRoute,
 } as any)
 const AppBillingIndexRoute = AppBillingIndexRouteImport.update({
   id: '/billing/',
@@ -360,6 +367,12 @@ const ApiAdminAiTrainingRoute = ApiAdminAiTrainingRouteImport.update({
   path: '/api/admin/ai-training',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminAiTrainingImportRoute =
+  ApiAdminAiTrainingImportRouteImport.update({
+    id: '/api/admin/ai-training-import',
+    path: '/api/admin/ai-training-import',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAdminAiUsageRoute = ApiAdminAiUsageRouteImport.update({
   id: '/api/admin/ai-usage',
   path: '/api/admin/ai-usage',
@@ -788,6 +801,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/admin': typeof AppAdminRouteWithChildren
   '/apply': typeof AppApplyRoute
   '/dashboard': typeof AppDashboardRoute
   '/jobs': typeof AppJobsRoute
@@ -817,6 +831,7 @@ export interface FileRoutesByFullPath {
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-training': typeof ApiAdminAiTrainingRoute
+  '/api/admin/ai-training-import': typeof ApiAdminAiTrainingImportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/orders': typeof ApiAdminOrdersRoute
   '/api/admin/outreach-summary': typeof ApiAdminOutreachSummaryRoute
@@ -944,6 +959,7 @@ export interface FileRoutesByTo {
   '/jobs/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-training': typeof ApiAdminAiTrainingRoute
+  '/api/admin/ai-training-import': typeof ApiAdminAiTrainingImportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/orders': typeof ApiAdminOrdersRoute
   '/api/admin/outreach-summary': typeof ApiAdminOutreachSummaryRoute
@@ -1044,6 +1060,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/try': typeof TryRoute
+  '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/apply': typeof AppApplyRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/jobs': typeof AppJobsRoute
@@ -1073,6 +1090,7 @@ export interface FileRoutesById {
   '/_app/jobs_/$jobId': typeof AppJobsJobIdRoute
   '/api/account/export': typeof ApiAccountExportRoute
   '/api/admin/ai-training': typeof ApiAdminAiTrainingRoute
+  '/api/admin/ai-training-import': typeof ApiAdminAiTrainingImportRoute
   '/api/admin/ai-usage': typeof ApiAdminAiUsageRoute
   '/api/admin/orders': typeof ApiAdminOrdersRoute
   '/api/admin/outreach-summary': typeof ApiAdminOutreachSummaryRoute
@@ -1173,6 +1191,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/try'
+    | '/admin'
     | '/apply'
     | '/dashboard'
     | '/jobs'
@@ -1202,6 +1221,7 @@ export interface FileRouteTypes {
     | '/jobs/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-training'
+    | '/api/admin/ai-training-import'
     | '/api/admin/ai-usage'
     | '/api/admin/orders'
     | '/api/admin/outreach-summary'
@@ -1329,6 +1349,7 @@ export interface FileRouteTypes {
     | '/jobs/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-training'
+    | '/api/admin/ai-training-import'
     | '/api/admin/ai-usage'
     | '/api/admin/orders'
     | '/api/admin/outreach-summary'
@@ -1428,6 +1449,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/try'
+    | '/_app/admin'
     | '/_app/apply'
     | '/_app/dashboard'
     | '/_app/jobs'
@@ -1457,6 +1479,7 @@ export interface FileRouteTypes {
     | '/_app/jobs_/$jobId'
     | '/api/account/export'
     | '/api/admin/ai-training'
+    | '/api/admin/ai-training-import'
     | '/api/admin/ai-usage'
     | '/api/admin/orders'
     | '/api/admin/outreach-summary'
@@ -1569,6 +1592,7 @@ export interface RootRouteChildren {
   OpenJobsIndexRoute: typeof OpenJobsIndexRoute
   ApiAccountExportRoute: typeof ApiAccountExportRoute
   ApiAdminAiTrainingRoute: typeof ApiAdminAiTrainingRoute
+  ApiAdminAiTrainingImportRoute: typeof ApiAdminAiTrainingImportRoute
   ApiAdminAiUsageRoute: typeof ApiAdminAiUsageRoute
   ApiAdminOrdersRoute: typeof ApiAdminOrdersRoute
   ApiAdminOutreachSummaryRoute: typeof ApiAdminOutreachSummaryRoute
@@ -1746,6 +1770,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/apply': {
       id: '/_app/apply'
       path: '/apply'
@@ -1874,59 +1905,59 @@ declare module '@tanstack/react-router' {
     }
     '/_app/admin/': {
       id: '/_app/admin/'
-      path: '/admin'
+      path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AppAdminIndexRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/ai': {
       id: '/_app/admin/ai'
-      path: '/admin/ai'
+      path: '/ai'
       fullPath: '/admin/ai'
       preLoaderRoute: typeof AppAdminAiRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/ai-training': {
       id: '/_app/admin/ai-training'
-      path: '/admin/ai-training'
+      path: '/ai-training'
       fullPath: '/admin/ai-training'
       preLoaderRoute: typeof AppAdminAiTrainingRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/analytics': {
       id: '/_app/admin/analytics'
-      path: '/admin/analytics'
+      path: '/analytics'
       fullPath: '/admin/analytics'
       preLoaderRoute: typeof AppAdminAnalyticsRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/passes': {
       id: '/_app/admin/passes'
-      path: '/admin/passes'
+      path: '/passes'
       fullPath: '/admin/passes'
       preLoaderRoute: typeof AppAdminPassesRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/people': {
       id: '/_app/admin/people'
-      path: '/admin/people'
+      path: '/people'
       fullPath: '/admin/people'
       preLoaderRoute: typeof AppAdminPeopleRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/support': {
       id: '/_app/admin/support'
-      path: '/admin/support'
+      path: '/support'
       fullPath: '/admin/support'
       preLoaderRoute: typeof AppAdminSupportRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/admin/telegram': {
       id: '/_app/admin/telegram'
-      path: '/admin/telegram'
+      path: '/telegram'
       fullPath: '/admin/telegram'
       preLoaderRoute: typeof AppAdminTelegramRouteImport
-      parentRoute: typeof AppRoute
+      parentRoute: typeof AppAdminRoute
     }
     '/_app/billing/': {
       id: '/_app/billing/'
@@ -1968,6 +1999,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/ai-training'
       fullPath: '/api/admin/ai-training'
       preLoaderRoute: typeof ApiAdminAiTrainingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/ai-training-import': {
+      id: '/api/admin/ai-training-import'
+      path: '/api/admin/ai-training-import'
+      fullPath: '/api/admin/ai-training-import'
+      preLoaderRoute: typeof ApiAdminAiTrainingImportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/ai-usage': {
@@ -2540,7 +2578,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppAdminRouteChildren {
+  AppAdminAiRoute: typeof AppAdminAiRoute
+  AppAdminAiTrainingRoute: typeof AppAdminAiTrainingRoute
+  AppAdminAnalyticsRoute: typeof AppAdminAnalyticsRoute
+  AppAdminPassesRoute: typeof AppAdminPassesRoute
+  AppAdminPeopleRoute: typeof AppAdminPeopleRoute
+  AppAdminSupportRoute: typeof AppAdminSupportRoute
+  AppAdminTelegramRoute: typeof AppAdminTelegramRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+}
+
+const AppAdminRouteChildren: AppAdminRouteChildren = {
+  AppAdminAiRoute: AppAdminAiRoute,
+  AppAdminAiTrainingRoute: AppAdminAiTrainingRoute,
+  AppAdminAnalyticsRoute: AppAdminAnalyticsRoute,
+  AppAdminPassesRoute: AppAdminPassesRoute,
+  AppAdminPeopleRoute: AppAdminPeopleRoute,
+  AppAdminSupportRoute: AppAdminSupportRoute,
+  AppAdminTelegramRoute: AppAdminTelegramRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+}
+
+const AppAdminRouteWithChildren = AppAdminRoute._addFileChildren(
+  AppAdminRouteChildren,
+)
+
 interface AppRouteChildren {
+  AppAdminRoute: typeof AppAdminRouteWithChildren
   AppApplyRoute: typeof AppApplyRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppJobsRoute: typeof AppJobsRoute
@@ -2549,20 +2614,13 @@ interface AppRouteChildren {
   AppSettingsRoute: typeof AppSettingsRoute
   AppSupportRoute: typeof AppSupportRoute
   AppTodayRoute: typeof AppTodayRoute
-  AppAdminAiRoute: typeof AppAdminAiRoute
-  AppAdminAiTrainingRoute: typeof AppAdminAiTrainingRoute
-  AppAdminAnalyticsRoute: typeof AppAdminAnalyticsRoute
-  AppAdminPassesRoute: typeof AppAdminPassesRoute
-  AppAdminPeopleRoute: typeof AppAdminPeopleRoute
-  AppAdminSupportRoute: typeof AppAdminSupportRoute
-  AppAdminTelegramRoute: typeof AppAdminTelegramRoute
   AppBillingReturnRoute: typeof AppBillingReturnRoute
   AppJobsJobIdRoute: typeof AppJobsJobIdRoute
-  AppAdminIndexRoute: typeof AppAdminIndexRoute
   AppBillingIndexRoute: typeof AppBillingIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAdminRoute: AppAdminRouteWithChildren,
   AppApplyRoute: AppApplyRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppJobsRoute: AppJobsRoute,
@@ -2571,16 +2629,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppSettingsRoute: AppSettingsRoute,
   AppSupportRoute: AppSupportRoute,
   AppTodayRoute: AppTodayRoute,
-  AppAdminAiRoute: AppAdminAiRoute,
-  AppAdminAiTrainingRoute: AppAdminAiTrainingRoute,
-  AppAdminAnalyticsRoute: AppAdminAnalyticsRoute,
-  AppAdminPassesRoute: AppAdminPassesRoute,
-  AppAdminPeopleRoute: AppAdminPeopleRoute,
-  AppAdminSupportRoute: AppAdminSupportRoute,
-  AppAdminTelegramRoute: AppAdminTelegramRoute,
   AppBillingReturnRoute: AppBillingReturnRoute,
   AppJobsJobIdRoute: AppJobsJobIdRoute,
-  AppAdminIndexRoute: AppAdminIndexRoute,
   AppBillingIndexRoute: AppBillingIndexRoute,
 }
 
@@ -2612,6 +2662,7 @@ const rootRouteChildren: RootRouteChildren = {
   OpenJobsIndexRoute: OpenJobsIndexRoute,
   ApiAccountExportRoute: ApiAccountExportRoute,
   ApiAdminAiTrainingRoute: ApiAdminAiTrainingRoute,
+  ApiAdminAiTrainingImportRoute: ApiAdminAiTrainingImportRoute,
   ApiAdminAiUsageRoute: ApiAdminAiUsageRoute,
   ApiAdminOrdersRoute: ApiAdminOrdersRoute,
   ApiAdminOutreachSummaryRoute: ApiAdminOutreachSummaryRoute,

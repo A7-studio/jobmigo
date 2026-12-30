@@ -58,6 +58,10 @@ const entry = (id: string, patch: Partial<Entry> = {}): Entry => ({
   appliedOn: null,
   interviewedOn: null,
   notes: '',
+  tier: null,
+  kenya: 'unknown',
+  lastContactOn: null,
+  assessmentDueOn: null,
   updatedAt: '2026-12-01T00:00:00.000Z',
   ...patch,
 })

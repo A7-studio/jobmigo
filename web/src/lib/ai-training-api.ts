@@ -1,4 +1,5 @@
 import type { Entry, EntryInput } from './ai-training'
+import type { ImportRow } from './ai-training-import'
 import type { Result } from './profile-api'
 
 type Deps = { fetchFn?: typeof fetch }
@@ -52,3 +53,9 @@ export const removeEntry = (id: string, deps: Deps = {}) =>
     undefined,
     deps,
   )
+
+export type ImportResult = { added: number; tiered: number; skipped: number }
+
+/** Add many platforms at once; names already tracked are not added twice. */
+export const importEntries = (rows: ImportRow[], deps: Deps = {}) =>
+  call<ImportResult>('/api/admin/ai-training-import', 'POST', { rows }, deps)
