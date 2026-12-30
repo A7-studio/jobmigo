@@ -4,6 +4,8 @@ import type { KitContent } from './jobs-api'
 /** The longest contact line the engine accepts, in characters. */
 export const CONTACT_MAX = 200
 const KEY = 'jobmigo.export'
+/** Said on the window when the name or contact line changes, so pages redraw. */
+export const WHO_CHANGED = 'jobmigo:who'
 
 /** A link as people write it on a CV: no scheme, no `www.`, no trailing slash. */
 export function shortLink(url: string | null | undefined): string {
@@ -69,6 +71,8 @@ export function remember(
 ): void {
   try {
     storage?.setItem(KEY, JSON.stringify(value))
+    if (typeof window !== 'undefined')
+      window.dispatchEvent(new Event(WHO_CHANGED))
   } catch {
     // Private mode or a full store: the next download starts from the profile again.
   }

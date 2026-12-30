@@ -381,6 +381,7 @@ export function JobWorkspace({ jobId }: { jobId: string }) {
             key={trackId}
             jobId={jobId}
             kind={job.kind}
+            job={job}
             trackId={trackId}
             locked
           />

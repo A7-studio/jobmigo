@@ -188,6 +188,27 @@ export const handleJobKitEdit = (
     },
   )
 
+/** One version drawn to look at, with where each statement is on the page. */
+export const handleJobKitPreview = (
+  request: Request,
+  id: string,
+  kitId: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    {
+      method: 'POST',
+      path: `/internal/jobs/${id}/kits/${kitId}/preview`,
+      withBody: true,
+    },
+    () => {
+      checkId(id)
+      checkId(kitId)
+    },
+  )
+
 const EXPORT_TYPES = new Set([
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -199,6 +220,7 @@ const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
  * A header-safe name: no control characters, no path separators, no quotes, no half of
  * a surrogate pair, and at most 150 characters (counted as characters, not UTF-16 units).
  */
+
 export function safeName(raw: string): string {
   const cleaned = Array.from(raw)
     .filter(

@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY, Problem } from '#/components/cv/parts'
 import { IconButton } from '#/components/ui/icon-button'
-import { PdfPages } from '#/components/jobs/pdf-pages'
+import { CvViewer } from '#/components/jobs/cv-viewer'
 import { editKit, exportKit, getKits, writeKit } from '#/lib/jobs-api'
 import { getDetails } from '#/lib/extension-api'
 import {
@@ -13,8 +13,9 @@ import {
   remembered,
   thinCv,
 } from '#/lib/export-contact'
+import { saveFile } from '#/lib/save-file'
 import type { Remembered } from '#/lib/export-contact'
-import type { KitEdit, KitVersion } from '#/lib/jobs-api'
+import type { JobFull, KitEdit, KitVersion } from '#/lib/jobs-api'
 import {
   blockLimit,
   blocksOf,
@@ -57,9 +58,12 @@ export function KitStep({
   kind,
   trackId: preferred = null,
   locked = false,
+  job,
 }: {
   jobId: string
   kind: OpportunityKind
+  /** The job itself, so it can be applied to from here. */
+  job?: JobFull
   /** The track the job was prepared for, so this step shows that one first. */
   trackId?: string | null
   /** The page chose the track for every step: no picker here. */
@@ -466,15 +470,14 @@ export function KitStep({
             </div>
           ) : null}
 
-          <Document
-            key={shown.id}
+          <CvViewer
+            key={shown.docType}
+            jobId={jobId}
+            trackId={trackId}
             version={shown}
-            editing={draftHere ? { path: draft.path, text: draft.text } : null}
-            onEditing={(next) =>
-              setDraft(next ? { versionId: shown.id, ...next } : null)
-            }
-            editable={isLatest && !change.isPending}
-            lines={profile.data ? factLines(profile.data) : null}
+            documents={docs}
+            job={job}
+            editable={isLatest}
             saving={change.isPending}
             saveError={
               change.error
@@ -485,9 +488,43 @@ export function KitStep({
                   ).body
                 : null
             }
-            onStartEdit={() => change.reset()}
-            onChange={(c) => change.mutate({ kitId: shown.id, change: c })}
+            onSave={(c) =>
+              change.mutateAsync({ kitId: shown.id, change: c }).then(
+                () => true,
+                () => false,
+              )
+            }
           />
+
+          <details>
+            <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold text-ink">
+              Check every line as a list
+            </summary>
+            <Document
+              key={shown.id}
+              version={shown}
+              editing={
+                draftHere ? { path: draft.path, text: draft.text } : null
+              }
+              onEditing={(next) =>
+                setDraft(next ? { versionId: shown.id, ...next } : null)
+              }
+              editable={isLatest && !change.isPending}
+              lines={profile.data ? factLines(profile.data) : null}
+              saving={change.isPending}
+              saveError={
+                change.error
+                  ? kitCopy(
+                      change.error instanceof StepError
+                        ? change.error.code
+                        : 'unexpected',
+                    ).body
+                  : null
+              }
+              onStartEdit={() => change.reset()}
+              onChange={(c) => change.mutate({ kitId: shown.id, change: c })}
+            />
+          </details>
 
           <ExportSection
             key={`export-${shown.id}`}
@@ -886,18 +923,6 @@ function Statement({
   )
 }
 
-/** Save a file the browser holds in memory. */
-function saveFile(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
 const NAME_MAX = 80
 
 /** Cut to a number of characters (an emoji counts as one), as the engine counts. */
@@ -905,12 +930,9 @@ const clip = (value: string, max: number) =>
   codePoints(value) > max ? Array.from(value).slice(0, max).join('') : value
 
 type Made = { blob: Blob; filename: string; replaced: number }
-type Preview = Made & { url: string; name: string; contact: string }
-
 /**
- * Preview, then download, the shown version. The PDF is made now, shown in the page
- * exactly as it will be saved, and only saved to the device when the person says so.
- * Nothing is stored on the server.
+ * Download the shown version. The file is made when asked and not stored; the page
+ * above already shows it.
  */
 function ExportSection({
   jobId,
@@ -925,9 +947,7 @@ function ExportSection({
   const [name, setName] = useState<string | null>(null)
   const [contact, setContact] = useState<string | null>(null)
   const [fieldError, setFieldError] = useState<string | null>(null)
-  const [shown, setShown] = useState<Preview | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
-  const previewRef = useRef<HTMLDivElement>(null)
   const details = useQuery({
     queryKey: ['application-details'],
     queryFn: async () => {
@@ -948,15 +968,8 @@ function ExportSection({
     contact ?? last.contact ?? contactLine(account?.email, details.data)
   const thin = thinCv(version.content)
 
-  // A preview's address holds the file in memory: let it go when it is replaced.
+  // Another version shown means another document.
   useEffect(() => {
-    if (!shown) return
-    const url = shown.url
-    return () => URL.revokeObjectURL(url)
-  }, [shown])
-  // Another version shown means another document: the old preview no longer applies.
-  useEffect(() => {
-    setShown(null)
     setSaved(null)
   }, [version.id])
 
@@ -997,32 +1010,10 @@ function ExportSection({
     return true
   }
 
-  function showPreview() {
+  function download(format: 'pdf' | 'docx') {
     if (!valid()) return
     setSaved(null)
-    make.mutate('pdf', {
-      onSuccess: (file) => {
-        setShown({
-          ...file,
-          url: URL.createObjectURL(file.blob),
-          name: nameValue.trim(),
-          contact: contactValue.trim(),
-        })
-        requestAnimationFrame(() => previewRef.current?.focus())
-      },
-    })
-  }
-
-  function savePdf() {
-    if (!shown) return
-    saveFile(shown.blob, shown.filename)
-    keep()
-    setSaved(shown.filename)
-  }
-
-  function saveWord() {
-    if (!valid()) return
-    make.mutate('docx', {
+    make.mutate(format, {
       onSuccess: (file) => {
         saveFile(file.blob, file.filename)
         keep()
@@ -1030,12 +1021,6 @@ function ExportSection({
       },
     })
   }
-
-  // The fields changed since the preview was made: it no longer shows what is saved.
-  const stale =
-    shown !== null &&
-    (shown.name !== nameValue.trim() || shown.contact !== contactValue.trim())
-  const label = docLabel(version.content.docType)
 
   const refusal = make.error
     ? kitCopy(make.error instanceof StepError ? make.error.code : 'unexpected')
@@ -1051,13 +1036,11 @@ function ExportSection({
           id="kit-download"
           className="font-display text-base font-bold text-ink"
         >
-          Preview and download
+          Download {docLabel(version.content.docType)}
         </h3>
         <p className="mt-1 text-xs text-muted">
-          See the file exactly as it will be saved before you download it. It is
-          made when you ask and is not stored, and it is checked against your
-          confirmed facts again first. The name and contact line are yours: they
-          are not checked.
+          The file is the page shown above. The name and contact line are yours:
+          they are not checked.
         </p>
       </div>
       <label className="flex flex-col gap-1.5 text-sm font-bold text-ink">
@@ -1071,6 +1054,7 @@ function ExportSection({
           }
           aria-describedby={fieldError ? 'kit-download-err' : undefined}
           autoComplete="name"
+          onBlur={() => keep()}
           onChange={(event) => {
             setName(clip(event.target.value, NAME_MAX))
             setFieldError(null)
@@ -1084,6 +1068,7 @@ function ExportSection({
           className={`${FIELD} font-normal`}
           value={contactValue}
           placeholder="email · phone · city"
+          onBlur={() => keep()}
           onChange={(event) => {
             setContact(clip(event.target.value, CONTACT_MAX))
             setFieldError(null)
@@ -1109,82 +1094,30 @@ function ExportSection({
           {fieldError}
         </p>
       ) : null}
-      {shown === null || stale ? (
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className={BTN_PRIMARY}
-            disabled={make.isPending}
-            onClick={showPreview}
-          >
-            {make.isPending && make.variables === 'pdf'
-              ? 'Making the preview…'
-              : stale
-                ? 'Update the preview'
-                : `Preview ${label}`}
-          </button>
-        </div>
-      ) : null}
-      {shown ? (
-        <div
-          ref={previewRef}
-          tabIndex={-1}
-          aria-label={`Preview of ${shown.filename}`}
-          className="flex flex-col gap-3 outline-none"
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={BTN_PRIMARY}
+          disabled={make.isPending}
+          onClick={() => download('pdf')}
         >
-          {stale ? (
-            <p className="text-xs font-bold text-warn-ink">
-              You changed the name or contact line. Update the preview to see
-              them.
-            </p>
-          ) : null}
-          <PdfPages blob={shown.blob} label={`Preview of ${shown.filename}`} />
-          <p className="text-xs text-muted">
-            Preview not showing?{' '}
-            <a
-              href={shown.url}
-              target="_blank"
-              rel="noopener"
-              className="font-bold text-accent-soft-ink underline"
-            >
-              Open it in a new tab
-            </a>
-            .
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              className={BTN_PRIMARY}
-              disabled={stale || make.isPending}
-              onClick={savePdf}
-            >
-              Download PDF
-            </button>
-            <button
-              type="button"
-              className={BTN}
-              disabled={stale || make.isPending}
-              onClick={saveWord}
-            >
-              {make.isPending && make.variables === 'docx'
-                ? 'Making the Word file…'
-                : 'Download Word (DOCX)'}
-            </button>
-            <button
-              type="button"
-              className={BTN}
-              onClick={() => {
-                setShown(null)
-                setSaved(null)
-              }}
-            >
-              Back to edit
-            </button>
-          </div>
-          {replacedNote(shown.replaced) ? (
-            <p className="text-xs text-muted">{replacedNote(shown.replaced)}</p>
-          ) : null}
-        </div>
+          {make.isPending && make.variables === 'pdf'
+            ? 'Making the PDF…'
+            : 'Download PDF'}
+        </button>
+        <button
+          type="button"
+          className={BTN}
+          disabled={make.isPending}
+          onClick={() => download('docx')}
+        >
+          {make.isPending && make.variables === 'docx'
+            ? 'Making the Word file…'
+            : 'Download Word (DOCX)'}
+        </button>
+      </div>
+      {make.data && replacedNote(make.data.replaced) ? (
+        <p className="text-xs text-muted">{replacedNote(make.data.replaced)}</p>
       ) : null}
       {saved ? (
         <p role="status" className="text-sm font-bold text-ink">

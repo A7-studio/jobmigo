@@ -121,6 +121,32 @@ def apply_edit(
     return changed
 
 
+def entry_for(content: dict[str, Any], path: str) -> dict[str, Any]:
+    """The experience entry of a CV that a new statement goes under."""
+    parts = _parts(path)
+    if content.get("docType") != "cv" or len(parts) != 2 or parts[0] != "entries":
+        raise _refuse()
+    entry: dict[str, Any] = content["entries"][
+        _index(content.get("entries", []), parts[1])
+    ]
+    if entry.get("kind") != "experience":
+        raise _refuse("A line can be added under a job.")
+    return entry
+
+
+def add_bullet(
+    content: dict[str, Any], path: str, text: str, fact_id: object
+) -> dict[str, Any]:
+    """A copy of `content` with the new statement under its job, not yet checked."""
+    if len(text) > BULLET_CHARS:
+        raise _refuse(f"Keep it to {BULLET_CHARS} characters or fewer.")
+    changed = copy.deepcopy(content)
+    entry_for(changed, path)["bullets"].append(
+        {"text": text, "sources": [{"id": str(fact_id)}], "edited": True}
+    )
+    return changed
+
+
 def _block(
     check: _Checker,
     path: str,
