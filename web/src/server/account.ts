@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { listOpportunities } from './admin/ai-training'
+import { readKit } from './admin/sign-up-kit'
 import { track } from './analytics'
 import { getDb } from './db/client'
 import type { Db } from './db/client'
@@ -49,9 +50,12 @@ export async function handleAccountExport(
     })
     // Kept by the web app, not the engine; only staff have any.
     const tracked = await listOpportunities(who.id, deps.db)
-    const everything = tracked.length
-      ? { ...(data as object), aiTraining: tracked }
-      : data
+    const kit = await readKit(who.id, deps.db)
+    const everything = {
+      ...(data as object),
+      ...(tracked.length ? { aiTraining: tracked } : {}),
+      ...(kit.updatedAt ? { signUpKit: kit.kit } : {}),
+    }
     const day = new Date().toISOString().slice(0, 10)
     return json(everything, 200, {
       'content-disposition': `attachment; filename="jobmigo-data-${day}.json"`,

@@ -47,6 +47,7 @@ import { Route as AppAdminAiTrainingRouteImport } from './routes/_app/admin.ai-t
 import { Route as AppAdminAnalyticsRouteImport } from './routes/_app/admin.analytics'
 import { Route as AppAdminPassesRouteImport } from './routes/_app/admin.passes'
 import { Route as AppAdminPeopleRouteImport } from './routes/_app/admin.people'
+import { Route as AppAdminSignUpKitRouteImport } from './routes/_app/admin.sign-up-kit'
 import { Route as AppAdminSupportRouteImport } from './routes/_app/admin.support'
 import { Route as AppAdminTelegramRouteImport } from './routes/_app/admin.telegram'
 import { Route as AppBillingIndexRouteImport } from './routes/_app/billing.index'
@@ -65,6 +66,7 @@ import { Route as ApiAdminPlanCostRouteImport } from './routes/api/admin/plan-co
 import { Route as ApiAdminPromosRouteImport } from './routes/api/admin/promos'
 import { Route as ApiAdminSearchBudgetRouteImport } from './routes/api/admin/search-budget'
 import { Route as ApiAdminSentMessagesRouteImport } from './routes/api/admin/sent-messages'
+import { Route as ApiAdminSignUpKitRouteImport } from './routes/api/admin/sign-up-kit'
 import { Route as ApiAdminTargetsRouteImport } from './routes/api/admin/targets'
 import { Route as ApiAdminTelegramSearchRouteImport } from './routes/api/admin/telegram-search'
 import { Route as ApiAdminTicketsRouteImport } from './routes/api/admin/tickets'
@@ -327,6 +329,11 @@ const AppAdminPeopleRoute = AppAdminPeopleRouteImport.update({
   path: '/people',
   getParentRoute: () => AppAdminRoute,
 } as any)
+const AppAdminSignUpKitRoute = AppAdminSignUpKitRouteImport.update({
+  id: '/sign-up-kit',
+  path: '/sign-up-kit',
+  getParentRoute: () => AppAdminRoute,
+} as any)
 const AppAdminSupportRoute = AppAdminSupportRouteImport.update({
   id: '/support',
   path: '/support',
@@ -416,6 +423,11 @@ const ApiAdminSearchBudgetRoute = ApiAdminSearchBudgetRouteImport.update({
 const ApiAdminSentMessagesRoute = ApiAdminSentMessagesRouteImport.update({
   id: '/api/admin/sent-messages',
   path: '/api/admin/sent-messages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminSignUpKitRoute = ApiAdminSignUpKitRouteImport.update({
+  id: '/api/admin/sign-up-kit',
+  path: '/api/admin/sign-up-kit',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminTargetsRoute = ApiAdminTargetsRouteImport.update({
@@ -825,6 +837,7 @@ export interface FileRoutesByFullPath {
   '/admin/analytics': typeof AppAdminAnalyticsRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/people': typeof AppAdminPeopleRoute
+  '/admin/sign-up-kit': typeof AppAdminSignUpKitRoute
   '/admin/support': typeof AppAdminSupportRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/billing/return': typeof AppBillingReturnRoute
@@ -841,6 +854,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/promos': typeof ApiAdminPromosRoute
   '/api/admin/search-budget': typeof ApiAdminSearchBudgetRoute
   '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
+  '/api/admin/sign-up-kit': typeof ApiAdminSignUpKitRoute
   '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
@@ -953,6 +967,7 @@ export interface FileRoutesByTo {
   '/admin/analytics': typeof AppAdminAnalyticsRoute
   '/admin/passes': typeof AppAdminPassesRoute
   '/admin/people': typeof AppAdminPeopleRoute
+  '/admin/sign-up-kit': typeof AppAdminSignUpKitRoute
   '/admin/support': typeof AppAdminSupportRoute
   '/admin/telegram': typeof AppAdminTelegramRoute
   '/billing/return': typeof AppBillingReturnRoute
@@ -969,6 +984,7 @@ export interface FileRoutesByTo {
   '/api/admin/promos': typeof ApiAdminPromosRoute
   '/api/admin/search-budget': typeof ApiAdminSearchBudgetRoute
   '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
+  '/api/admin/sign-up-kit': typeof ApiAdminSignUpKitRoute
   '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
@@ -1084,6 +1100,7 @@ export interface FileRoutesById {
   '/_app/admin/analytics': typeof AppAdminAnalyticsRoute
   '/_app/admin/passes': typeof AppAdminPassesRoute
   '/_app/admin/people': typeof AppAdminPeopleRoute
+  '/_app/admin/sign-up-kit': typeof AppAdminSignUpKitRoute
   '/_app/admin/support': typeof AppAdminSupportRoute
   '/_app/admin/telegram': typeof AppAdminTelegramRoute
   '/_app/billing/return': typeof AppBillingReturnRoute
@@ -1100,6 +1117,7 @@ export interface FileRoutesById {
   '/api/admin/promos': typeof ApiAdminPromosRoute
   '/api/admin/search-budget': typeof ApiAdminSearchBudgetRoute
   '/api/admin/sent-messages': typeof ApiAdminSentMessagesRoute
+  '/api/admin/sign-up-kit': typeof ApiAdminSignUpKitRoute
   '/api/admin/targets': typeof ApiAdminTargetsRoute
   '/api/admin/telegram-search': typeof ApiAdminTelegramSearchRoute
   '/api/admin/tickets': typeof ApiAdminTicketsRoute
@@ -1215,6 +1233,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/passes'
     | '/admin/people'
+    | '/admin/sign-up-kit'
     | '/admin/support'
     | '/admin/telegram'
     | '/billing/return'
@@ -1231,6 +1250,7 @@ export interface FileRouteTypes {
     | '/api/admin/promos'
     | '/api/admin/search-budget'
     | '/api/admin/sent-messages'
+    | '/api/admin/sign-up-kit'
     | '/api/admin/targets'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
@@ -1343,6 +1363,7 @@ export interface FileRouteTypes {
     | '/admin/analytics'
     | '/admin/passes'
     | '/admin/people'
+    | '/admin/sign-up-kit'
     | '/admin/support'
     | '/admin/telegram'
     | '/billing/return'
@@ -1359,6 +1380,7 @@ export interface FileRouteTypes {
     | '/api/admin/promos'
     | '/api/admin/search-budget'
     | '/api/admin/sent-messages'
+    | '/api/admin/sign-up-kit'
     | '/api/admin/targets'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
@@ -1473,6 +1495,7 @@ export interface FileRouteTypes {
     | '/_app/admin/analytics'
     | '/_app/admin/passes'
     | '/_app/admin/people'
+    | '/_app/admin/sign-up-kit'
     | '/_app/admin/support'
     | '/_app/admin/telegram'
     | '/_app/billing/return'
@@ -1489,6 +1512,7 @@ export interface FileRouteTypes {
     | '/api/admin/promos'
     | '/api/admin/search-budget'
     | '/api/admin/sent-messages'
+    | '/api/admin/sign-up-kit'
     | '/api/admin/targets'
     | '/api/admin/telegram-search'
     | '/api/admin/tickets'
@@ -1602,6 +1626,7 @@ export interface RootRouteChildren {
   ApiAdminPromosRoute: typeof ApiAdminPromosRoute
   ApiAdminSearchBudgetRoute: typeof ApiAdminSearchBudgetRoute
   ApiAdminSentMessagesRoute: typeof ApiAdminSentMessagesRoute
+  ApiAdminSignUpKitRoute: typeof ApiAdminSignUpKitRoute
   ApiAdminTargetsRoute: typeof ApiAdminTargetsRoute
   ApiAdminTelegramSearchRoute: typeof ApiAdminTelegramSearchRoute
   ApiAdminTicketsRoute: typeof ApiAdminTicketsRoute
@@ -1945,6 +1970,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminPeopleRouteImport
       parentRoute: typeof AppAdminRoute
     }
+    '/_app/admin/sign-up-kit': {
+      id: '/_app/admin/sign-up-kit'
+      path: '/sign-up-kit'
+      fullPath: '/admin/sign-up-kit'
+      preLoaderRoute: typeof AppAdminSignUpKitRouteImport
+      parentRoute: typeof AppAdminRoute
+    }
     '/_app/admin/support': {
       id: '/_app/admin/support'
       path: '/support'
@@ -2069,6 +2101,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/sent-messages'
       fullPath: '/api/admin/sent-messages'
       preLoaderRoute: typeof ApiAdminSentMessagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/sign-up-kit': {
+      id: '/api/admin/sign-up-kit'
+      path: '/api/admin/sign-up-kit'
+      fullPath: '/api/admin/sign-up-kit'
+      preLoaderRoute: typeof ApiAdminSignUpKitRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin/targets': {
@@ -2584,6 +2623,7 @@ interface AppAdminRouteChildren {
   AppAdminAnalyticsRoute: typeof AppAdminAnalyticsRoute
   AppAdminPassesRoute: typeof AppAdminPassesRoute
   AppAdminPeopleRoute: typeof AppAdminPeopleRoute
+  AppAdminSignUpKitRoute: typeof AppAdminSignUpKitRoute
   AppAdminSupportRoute: typeof AppAdminSupportRoute
   AppAdminTelegramRoute: typeof AppAdminTelegramRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
@@ -2595,6 +2635,7 @@ const AppAdminRouteChildren: AppAdminRouteChildren = {
   AppAdminAnalyticsRoute: AppAdminAnalyticsRoute,
   AppAdminPassesRoute: AppAdminPassesRoute,
   AppAdminPeopleRoute: AppAdminPeopleRoute,
+  AppAdminSignUpKitRoute: AppAdminSignUpKitRoute,
   AppAdminSupportRoute: AppAdminSupportRoute,
   AppAdminTelegramRoute: AppAdminTelegramRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
@@ -2672,6 +2713,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminPromosRoute: ApiAdminPromosRoute,
   ApiAdminSearchBudgetRoute: ApiAdminSearchBudgetRoute,
   ApiAdminSentMessagesRoute: ApiAdminSentMessagesRoute,
+  ApiAdminSignUpKitRoute: ApiAdminSignUpKitRoute,
   ApiAdminTargetsRoute: ApiAdminTargetsRoute,
   ApiAdminTelegramSearchRoute: ApiAdminTelegramSearchRoute,
   ApiAdminTicketsRoute: ApiAdminTicketsRoute,
