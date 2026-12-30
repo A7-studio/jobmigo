@@ -15,6 +15,7 @@ import {
 } from '#/server/sign-in-codes'
 import { linkGuest, startGuestSweeper, sweepGuests } from '#/server/guests'
 import { startLifecycleMailer } from '#/server/lifecycle'
+import { startStaffDigest } from '#/server/staff-digest'
 import { startServerAlerts } from '#/server/alerts'
 import {
   authAccount,
@@ -184,3 +185,4 @@ export const auth = betterAuth({
 startServerAlerts()
 startGuestSweeper()
 startLifecycleMailer()
+startStaffDigest()
