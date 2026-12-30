@@ -2,21 +2,27 @@ import { useEffect, useState } from 'react'
 import { applyTheme, currentTheme } from '#/lib/theme'
 import type { Theme } from '#/lib/theme'
 
-/** One switch between light and dark. The first visit follows the device. */
-export function ThemeToggle({ className = '' }: { className?: string }) {
+/** Whether the page is dark, and the way to change it. False until it is known. */
+export function useDark() {
   const [theme, setTheme] = useState<Theme | null>(null)
   useEffect(() => setTheme(currentTheme()), [])
-  const dark = theme === 'dark'
+  const set = (on: boolean) => {
+    const next: Theme = on ? 'dark' : 'light'
+    applyTheme(next)
+    setTheme(next)
+  }
+  return [theme === 'dark', set] as const
+}
+
+/** One switch between light and dark. The first visit follows the device. */
+export function ThemeToggle({ className = '' }: { className?: string }) {
+  const [dark, setDark] = useDark()
   return (
     <button
       type="button"
       role="switch"
       aria-checked={dark}
-      onClick={() => {
-        const next: Theme = dark ? 'light' : 'dark'
-        applyTheme(next)
-        setTheme(next)
-      }}
+      onClick={() => setDark(!dark)}
       aria-label="Dark mode"
       title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
       className={`inline-flex size-11 items-center justify-center text-muted hover:text-ink ${className}`}

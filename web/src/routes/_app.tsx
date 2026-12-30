@@ -1,18 +1,22 @@
-import { Link, Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import {
+  Link,
+  Outlet,
+  createFileRoute,
+  redirect,
+  useLocation,
+} from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
 import { Celebration } from '#/components/Celebration'
 import { GuestBanner } from '#/components/GuestBanner'
-import { NextStepsBell } from '#/components/NextSteps'
+import { TodayCount } from '#/components/NextSteps'
 import { InviteRef } from '#/components/InviteRef'
 import { Notifications } from '#/components/Notifications'
 import { PreparationWatcher } from '#/components/PreparationWatcher'
 import { getSession } from '#/lib/auth.functions'
-import { NAV_ITEMS } from '#/lib/app-nav'
+import { NAV_ITEMS, isPlace } from '#/lib/app-nav'
 import { NOINDEX } from '#/lib/seo'
 import { CelebrationProvider } from '#/lib/celebrations'
 import { NotificationsProvider } from '#/lib/notifications'
-import { useSignOut } from '#/lib/use-sign-out'
-import { ThemeToggle } from '#/components/ThemeToggle'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ location }) => {
@@ -30,7 +34,7 @@ export const Route = createFileRoute('/_app')({
 
 // Each place: a row in the sidebar, a tab in the bottom bar on phones.
 const NAV_ITEM =
-  'flex min-h-11 items-center gap-3 rounded-md px-3 font-bold max-md:min-h-14 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:px-1 max-md:text-xs'
+  'relative flex min-h-11 items-center gap-3 rounded-md px-3 font-bold max-md:min-h-14 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:px-1 max-md:text-xs'
 
 const ICONS: Record<(typeof NAV_ITEMS)[number]['label'], React.ReactNode> = {
   Today: (
@@ -48,18 +52,10 @@ const ICONS: Record<(typeof NAV_ITEMS)[number]['label'], React.ReactNode> = {
       <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
     </>
   ),
-  Profile: (
+  Me: (
     <>
       <circle cx="12" cy="8" r="4" />
       <path d="M4 21a8 8 0 0 1 16 0" />
-    </>
-  ),
-  Settings: (
-    <>
-      <path d="M4 6h9m4 0h3M4 12h3m4 0h9M4 18h11m4 0h1" />
-      <circle cx="15" cy="6" r="2" />
-      <circle cx="9" cy="12" r="2" />
-      <circle cx="17" cy="18" r="2" />
     </>
   ),
 }
@@ -84,7 +80,7 @@ function NavIcon({ label }: { label: keyof typeof ICONS }) {
 
 function AppShell() {
   const { user } = Route.useRouteContext()
-  const signOut = useSignOut()
+  const path = useLocation({ select: (l) => l.pathname })
 
   return (
     <NotificationsProvider>
@@ -105,47 +101,30 @@ function AppShell() {
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`${NAV_ITEM} text-ink hover:bg-surface-muted`}
-                  activeProps={{
-                    className: `${NAV_ITEM} bg-accent-soft text-accent-soft-ink`,
-                  }}
+                  aria-current={isPlace(item.to, path) ? 'page' : undefined}
+                  className={`${NAV_ITEM} ${
+                    isPlace(item.to, path)
+                      ? 'bg-accent-soft text-accent-soft-ink'
+                      : 'text-ink hover:bg-surface-muted'
+                  }`}
                 >
                   <NavIcon label={item.label} />
                   {item.label}
+                  {item.to === '/today' ? <TodayCount /> : null}
                 </Link>
               ))}
             </nav>
-            <div className="flex items-center gap-2 md:mt-auto md:flex-col md:items-stretch md:border-t md:border-border md:pt-4">
-              <p
-                className="truncate text-sm text-muted max-md:hidden"
-                title={user.email}
+            {user.isAnonymous === true ? (
+              // A guest who leaves loses their work, so offer to keep it.
+              <Link
+                to="/sign-up"
+                className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-strong bg-surface px-3 font-bold text-ink hover:bg-surface-muted md:mt-auto"
               >
-                {user.isAnonymous === true ? 'Guest' : user.name}
-              </p>
-              {user.isAnonymous === true ? (
-                // A guest who signs out loses their work, so offer to keep it instead.
-                <Link
-                  to="/sign-up"
-                  className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-strong bg-surface px-3 font-bold text-ink hover:bg-surface-muted"
-                >
-                  Save my work
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => void signOut()}
-                  className="min-h-11 rounded-full border border-border-strong bg-surface px-3 font-bold text-ink hover:bg-surface-muted"
-                >
-                  Sign out
-                </button>
-              )}
-            </div>
+                Save my work
+              </Link>
+            ) : null}
           </aside>
           <main className="min-w-0 flex-1 p-4 max-md:pb-24 md:overflow-y-auto md:p-8">
-            <div className="mb-2 flex items-center justify-end gap-2">
-              <ThemeToggle />
-              <NextStepsBell />
-            </div>
             <GuestBanner />
             <Outlet />
           </main>

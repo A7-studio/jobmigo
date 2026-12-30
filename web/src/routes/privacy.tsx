@@ -49,9 +49,9 @@ function Privacy() {
           Besides sign-in emails and receipts, we send a welcome when you join,
           a reminder before a pass ends, a daily email when the search finds new
           jobs for you, and now and then a note such as one a week after a pass
-          ends. You can switch off the daily email and the notes in Settings or
-          from the link in each one. We keep a record of which of these we sent,
-          so none is sent twice; it is deleted with your account.
+          ends. You can switch off the daily email and the notes in Me or from
+          the link in each one. We keep a record of which of these we sent, so
+          none is sent twice; it is deleted with your account.
         </p>
       </section>
 
@@ -100,8 +100,8 @@ function Privacy() {
           Only when you ask for a drafted answer, we send the question, the
           saved job posting and the profile facts you confirmed to our AI
           provider, OpenRouter, which returns a draft. The draft is shown to you
-          to edit; we do not keep it. You can disconnect the extension from
-          Settings at any time, which stops it working straight away.
+          to edit; we do not keep it. You can disconnect the extension from Me
+          at any time, which stops it working straight away.
         </p>
       </section>
 

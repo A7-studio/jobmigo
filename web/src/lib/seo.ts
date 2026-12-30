@@ -22,6 +22,8 @@ export const PUBLIC_PATHS = [
 const PRIVATE_PATHS = [
   '/api/',
   '/today',
+  '/find',
+  '/me',
   '/jobs',
   '/profile',
   '/settings',

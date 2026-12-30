@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { LANDING_PATH, NAV_ITEMS, STEPS, nextStep } from '#/lib/app-nav'
+import {
+  LANDING_PATH,
+  NAV_ITEMS,
+  STEPS,
+  isPlace,
+  nextStep,
+} from '#/lib/app-nav'
 
 describe('the app navigation', () => {
   it('has the four places in order', () => {
@@ -7,16 +13,25 @@ describe('the app navigation', () => {
       'Today',
       'Find jobs',
       'My jobs',
-      'Profile',
-      'Settings',
+      'Me',
     ])
     expect(NAV_ITEMS.map((item) => item.to)).toEqual([
       '/today',
       '/find',
       '/jobs',
-      '/profile',
-      '/settings',
+      '/me',
     ])
+  })
+
+  it('shows Me for the pages opened from it, and one place at a time', () => {
+    const lit = (path: string) =>
+      NAV_ITEMS.filter((i) => isPlace(i.to, path)).map((i) => i.label)
+    for (const path of ['/me', '/profile', '/billing', '/support']) {
+      expect(lit(path)).toEqual(['Me'])
+    }
+    expect(lit('/jobs/abc')).toEqual(['My jobs'])
+    expect(lit('/admin/people')).toEqual([])
+    expect(lit('/menu')).toEqual([])
   })
 
   it('lands people on Today', () => {

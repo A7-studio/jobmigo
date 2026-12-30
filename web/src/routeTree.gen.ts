@@ -27,6 +27,7 @@ import { Route as AppApplyRouteImport } from './routes/_app/apply'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppFindRouteImport } from './routes/_app/find'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
+import { Route as AppMeRouteImport } from './routes/_app/me'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -229,6 +230,11 @@ const AppFindRoute = AppFindRouteImport.update({
 const AppJobsRoute = AppJobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeRoute = AppMeRouteImport.update({
+  id: '/me',
+  path: '/me',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
@@ -831,6 +837,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/find': typeof AppFindRoute
   '/jobs': typeof AppJobsRoute
+  '/me': typeof AppMeRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
@@ -963,6 +970,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/find': typeof AppFindRoute
   '/jobs': typeof AppJobsRoute
+  '/me': typeof AppMeRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
@@ -1098,6 +1106,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/find': typeof AppFindRoute
   '/_app/jobs': typeof AppJobsRoute
+  '/_app/me': typeof AppMeRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -1233,6 +1242,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/find'
     | '/jobs'
+    | '/me'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -1365,6 +1375,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/find'
     | '/jobs'
+    | '/me'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -1499,6 +1510,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/find'
     | '/_app/jobs'
+    | '/_app/me'
     | '/_app/onboarding'
     | '/_app/profile'
     | '/_app/settings'
@@ -1854,6 +1866,13 @@ declare module '@tanstack/react-router' {
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof AppJobsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/me': {
+      id: '/_app/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof AppMeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/onboarding': {
@@ -2691,6 +2710,7 @@ interface AppRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppFindRoute: typeof AppFindRoute
   AppJobsRoute: typeof AppJobsRoute
+  AppMeRoute: typeof AppMeRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -2707,6 +2727,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppFindRoute: AppFindRoute,
   AppJobsRoute: AppJobsRoute,
+  AppMeRoute: AppMeRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppProfileRoute: AppProfileRoute,
   AppSettingsRoute: AppSettingsRoute,

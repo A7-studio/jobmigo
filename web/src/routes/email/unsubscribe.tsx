@@ -40,7 +40,7 @@ function Unsubscribe() {
       <MessagePage title="You are unsubscribed">
         <p>
           We will not send you {what} again. Receipts and pass reminders still
-          come. You can switch it back on in Settings.
+          come. You can switch it back on in Me, under Emails.
         </p>
         <Link to="/" className={LINK_BUTTON}>
           Back to Jobmigo
@@ -52,11 +52,10 @@ function Unsubscribe() {
     return (
       <MessagePage title="This link does not work">
         <p>
-          It may be incomplete. You can switch emails off in Settings, under
-          Emails.
+          It may be incomplete. You can switch emails off in Me, under Emails.
         </p>
-        <Link to="/settings" className={LINK_BUTTON}>
-          Open Settings
+        <Link to="/me" search={{ open: 'email' }} className={LINK_BUTTON}>
+          Open Emails
         </Link>
       </MessagePage>
     )

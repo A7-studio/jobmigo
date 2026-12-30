@@ -20,7 +20,7 @@ JOBMIGO_URL=http://localhost:3000 npm run build
 
 1. `npm run build` (the build talks to `JOBMIGO_URL`, default `http://localhost:3000`).
 2. Chrome: `chrome://extensions`, turn on Developer mode, **Load unpacked**, pick `dist/`.
-3. In Jobmigo, Settings, **Make a connection code**. Click the extension icon and type it.
+3. In Jobmigo, Me, **Fill in forms for me**, **Make a connection code**. Click the extension icon and type it.
 4. Open a Greenhouse application form. A panel appears; press **Fill this form**.
 
 ## Layout

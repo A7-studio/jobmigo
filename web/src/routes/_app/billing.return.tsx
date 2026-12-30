@@ -42,7 +42,7 @@ const WORDS: Record<View, { title: string; body: string }> = {
   },
   unknown: {
     title: 'We could not find that payment',
-    body: 'Start again from Settings.',
+    body: 'Start again from Your pass, in Me.',
   },
   error: {
     title: 'We could not check your payment',

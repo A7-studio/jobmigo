@@ -19,7 +19,7 @@ import type { Currency, Product, ProductId } from '#/lib/pricing'
 import { getUsage, planName } from '#/lib/usage-api'
 
 export const Route = createFileRoute('/_app/billing/')({
-  head: () => ({ meta: [{ title: 'Plan and billing | Jobmigo' }] }),
+  head: () => ({ meta: [{ title: 'Your pass | Jobmigo' }] }),
   validateSearch: (
     search: Record<string, unknown>,
   ): { plan?: ProductId; currency?: Currency } => ({
@@ -241,7 +241,7 @@ function Billing() {
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
       <header>
         <h1 className="font-display text-[28px] font-bold tracking-tight text-ink">
-          Plan and billing
+          Your pass
         </h1>
         <p className="mt-1.5 text-sm text-faint">
           Passes, not subscriptions: you pay once and nothing renews on its own.

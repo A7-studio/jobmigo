@@ -147,8 +147,12 @@ export function FitStep({
             ? 'The fit check compares a job with one of your tracks: the roles, pay and work mode you are looking for.'
             : `This is a ${kindLabel(kind).toLowerCase()}, and a track only checks its own kind of work. Add a ${kindLabel(kind).toLowerCase()} track in your profile.`}
         </p>
-        <Link to="/profile" className={BTN_PRIMARY + ' self-start'}>
-          Go to your profile
+        <Link
+          to="/profile"
+          hash="tracks"
+          className={BTN_PRIMARY + ' self-start'}
+        >
+          Add it
         </Link>
       </div>
     )
