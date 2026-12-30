@@ -1,7 +1,7 @@
 /** Today: a short list of decisions, one card at a time. Fixed rules, no model call. */
 
 import type { Match } from './discovery-api'
-import { NO_FILTERS, sortMatches } from './discovery-view'
+import { sortMatches } from './discovery-view'
 import type { Job, TrackingChange } from './jobs-api'
 import type { PreparationItem } from './prepare-api'
 import {
@@ -115,7 +115,7 @@ export function todayCards(
           ? [{ kind, key: `${kind}:${job.id}`, job, prepared: p }]
           : []
       })
-  const matches = sortMatches(input.matches, NO_FILTERS.sort)
+  const matches = sortMatches(input.matches)
     .slice(0, Math.max(0, MATCHES_A_DAY - input.decided))
     .map((match): TodayCard => ({
       kind: 'match',

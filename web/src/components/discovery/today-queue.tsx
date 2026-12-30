@@ -67,7 +67,6 @@ export function TodayQueue() {
         </summary>
         <div className="border-t border-border p-4">
           <AddJob
-            embedded
             key={reset}
             onUnauthorized={() => void navigate({ to: '/sign-in' })}
             onClose={() => setReset((n) => n + 1)}

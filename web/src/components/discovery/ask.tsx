@@ -150,3 +150,31 @@ export function Said({
     </div>
   )
 }
+
+export function YesNo({
+  busy,
+  onYes,
+  onNo,
+}: {
+  busy: boolean
+  onYes: () => void
+  onNo: (() => void) | null
+}) {
+  return (
+    <div className={`grid gap-3 ${onNo ? 'grid-cols-2' : ''}`}>
+      <button type="button" className={BIG} disabled={busy} onClick={onYes}>
+        Yes
+      </button>
+      {onNo ? (
+        <button
+          type="button"
+          className={BIG_PLAIN}
+          disabled={busy}
+          onClick={onNo}
+        >
+          No
+        </button>
+      ) : null}
+    </div>
+  )
+}

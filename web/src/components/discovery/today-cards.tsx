@@ -5,10 +5,8 @@ import { BTN, Problem } from '#/components/cv/parts'
 import { useCelebrations } from '#/lib/celebrations'
 import { listCvs } from '#/lib/cv-api'
 import { decideMatch, getDiscovery } from '#/lib/discovery-api'
-import { cardReasons, placeText, postedNote } from '#/lib/discovery-view'
 import { getJobEvaluations, setJobStatus, trackJob } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
-import { safeHref } from '#/lib/jobs-view'
 import { momentFor } from '#/lib/moments'
 import type { Moment } from '#/lib/moments'
 import { startPreparation } from '#/lib/prepare-api'
@@ -19,7 +17,8 @@ import type { TodayCard } from '#/lib/today'
 import { NEWS } from '#/lib/tracking-view'
 import { useKept, useToday, value } from '#/lib/use-today'
 import { useGuest } from '#/lib/useMe'
-import { Ask, BIG, BIG_PLAIN, JobLine, Quiet, Said } from './ask'
+import { Ask, BIG, BIG_PLAIN, JobLine, Quiet, Said, YesNo } from './ask'
+import { MatchAsk } from './match-ask'
 import { NewsCard } from './news-card'
 import type { News } from './news-card'
 import { ReadyCard, SentCard } from './ready-card'
@@ -167,7 +166,6 @@ export function TodayCards({ first }: { first?: string }) {
     }
     if (c.kind === 'match') {
       const m = c.match
-      const href = safeHref(m.url)
       const decide = async (
         decision: 'kept' | 'skipped' | 'new',
         by: 1 | -1,
@@ -177,45 +175,24 @@ export function TodayCards({ first }: { first?: string }) {
         return ok
       }
       return (
-        <Ask
-          about={[m.company, placeText(m, country), postedNote(m.postedAt)]
-            .filter(Boolean)
-            .join(' · ')}
-          question={m.title}
+        <MatchAsk
+          match={m}
+          country={country}
+          busy={busy}
           heading={heading}
-        >
-          <ul className="list-disc pl-5 text-ink">
-            {cardReasons(m).map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-          {href ? (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="self-start text-sm font-bold text-accent-soft-ink underline"
-            >
-              Read the posting
-            </a>
-          ) : null}
-          <p className="font-bold text-ink">Want this job?</p>
-          <YesNo
-            busy={busy}
-            onYes={() =>
-              void answer(
-                () => decide('kept', 1),
-                'Writing your CV. We bring it back when it is ready.',
-              )
-            }
-            onNo={() =>
-              void answer(() => decide('skipped', 1), 'Hidden.', {
-                text: 'Put back.',
-                back: () => decide('new', -1),
-              })
-            }
-          />
-        </Ask>
+          onYes={() =>
+            void answer(
+              () => decide('kept', 1),
+              'Writing your CV. We bring it back when it is ready.',
+            )
+          }
+          onNo={() =>
+            void answer(() => decide('skipped', 1), 'Hidden.', {
+              text: 'Put back.',
+              back: () => decide('new', -1),
+            })
+          }
+        />
       )
     }
     const { job } = c
@@ -372,32 +349,6 @@ export function TodayCards({ first }: { first?: string }) {
       {foot.length > 0 ? (
         <p className="text-center text-sm text-muted">{foot.join(' · ')}</p>
       ) : null}
-    </div>
-  )
-}
-
-function YesNo({
-  busy,
-  onYes,
-  onNo,
-}: {
-  busy: boolean
-  onYes: () => void
-  onNo: () => void
-}) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      <button type="button" className={BIG} disabled={busy} onClick={onYes}>
-        Yes
-      </button>
-      <button
-        type="button"
-        className={BIG_PLAIN}
-        disabled={busy}
-        onClick={onNo}
-      >
-        No
-      </button>
     </div>
   )
 }

@@ -1,10 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ScoreParts, ScoreRing } from '#/components/discovery/match-list'
 import { PrepareBanner } from '#/components/jobs/prepare-banner'
-import type { Match } from '#/lib/discovery-api'
-import { fitWord, scoreParts } from '#/lib/discovery-view'
 import { bestTrack, readyLine } from '#/lib/fit-view'
 
 vi.mock('@tanstack/react-router', () => ({
@@ -12,66 +9,6 @@ vi.mock('@tanstack/react-router', () => ({
     <a href={to}>{children as never}</a>
   ),
 }))
-
-const match = (over: Partial<Match> = {}): Match => ({
-  id: 'x',
-  trackId: 't',
-  jobId: null,
-  source: 'serpapi',
-  company: 'Acme',
-  title: 'Senior Full-stack Engineer',
-  location: 'Nairobi, Kenya',
-  url: 'https://example.com/job',
-  salary: null,
-  postedAt: null,
-  state: 'new',
-  score: 82,
-  reach: 0,
-  reasons: [],
-  filterReason: null,
-  foundAt: '2026-12-15T08:00:00Z',
-  snippet: '',
-  facts: { workMode: null, level: null, jobType: null, place: null },
-  parts: { role: 40, skills: 20, place: 17, level: 5, fresh: 0 },
-  ...over,
-})
-
-describe('the score says words, not a percentage', () => {
-  it('shows the band word in the ring and the number only for checking', () => {
-    const html = renderToStaticMarkup(<ScoreRing score={82} size="lg" />)
-    expect(html).toContain('>Strong<')
-    expect(html).toContain('82 of 100')
-    expect(html).not.toContain('%')
-    expect(html).not.toContain('percent')
-    expect(fitWord(55)).toBe('Good')
-    expect(fitWord(30)).toBe('Possible')
-  })
-
-  it('lists what the score is made of, each part against its ceiling', () => {
-    const html = renderToStaticMarkup(<ScoreParts match={match()} />)
-    for (const text of [
-      'How the score is made',
-      '82 of 100',
-      'Role',
-      '40 of 40',
-      'Your skills',
-      '20 of 25',
-      'Where it is',
-      '17 of 20',
-      'Posted recently',
-      '0 of 5',
-    ]) {
-      expect(html).toContain(text)
-    }
-  })
-
-  it('shows no parts for a job scored before scores had them', () => {
-    expect(scoreParts(match({ parts: {} }))).toEqual([])
-    expect(
-      renderToStaticMarkup(<ScoreParts match={match({ parts: {} })} />),
-    ).toBe('')
-  })
-})
 
 describe('one track for the job page', () => {
   const tracks = [
