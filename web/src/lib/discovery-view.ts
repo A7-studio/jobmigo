@@ -578,6 +578,19 @@ export function parseList(raw: string): string[] {
   return out
 }
 
+/** The switched-off titles after one close title is turned on or off. */
+export function setCloseTitle(
+  skipped: readonly string[],
+  title: string,
+  on: boolean,
+): string[] {
+  const rest = skipped.filter((t) => t.toLowerCase() !== title.toLowerCase())
+  return on ? rest : [...rest, title]
+}
+
+export const looksFor = (skipped: readonly string[], title: string): boolean =>
+  !skipped.some((t) => t.toLowerCase() === title.toLowerCase())
+
 const BOARD = /^(greenhouse|lever|ashby):[a-z0-9][a-z0-9_-]{0,59}$/i
 
 export type SettingsCheck =

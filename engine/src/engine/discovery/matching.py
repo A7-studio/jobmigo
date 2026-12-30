@@ -11,6 +11,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
+from engine.discovery import titles
 from engine.discovery.facts import ENTRY_LEVEL, level
 from engine.discovery.places import (
     REACH_AFRICA,
@@ -26,7 +27,7 @@ from engine.discovery.sources import Posting
 from engine.jobs.gates import region_status, run_gates
 
 MIN_DESCRIPTION = 80
-MAX_TERMS = 4
+MAX_TERMS = 6
 # Words that say little about the kind of work.
 _WEAK = {
     "senior",
@@ -60,6 +61,8 @@ _SAME: dict[str, frozenset[str]] = {w: _MAKER for w in _MAKER}
 # "possible" fit, whatever else it matches.
 ENTRY_CAP = 49
 # The score is five parts, each with a ceiling, so 100 needs every part to line up.
+# A close title ("Backend Engineer" for a full stack role) is worth less than their own.
+CLOSE_POINTS = 26
 ROLE_MAX, SKILLS_MAX, PLACE_MAX, LEVEL_MAX, FRESH_MAX = 40, 25, 20, 10, 5
 SKILL_POINTS = 5
 # A posting with less role and skill evidence than this is not this person's work.
@@ -70,7 +73,6 @@ _TOWN = 20
 _PLACE_POINTS = {REACH_HERE: 17, REACH_OPEN: 15, REACH_AFRICA: 10, REACH_OUT: 0}
 _PLACE_UNCLEAR = 4
 _LEVELS = ("entry", "mid", "senior", "lead")
-_WORD = re.compile(r"[a-z0-9][a-z0-9+#.]*", re.I)
 # A job board's page of many jobs posted as if it were one job: "Latest Vacancies",
 # "Fresh Jobs", "Ongoing Recruitment", "Jobs at Acme". The whole title must be such
 # words, so a real role such as "Recruitment Officer" is never caught.
@@ -95,6 +97,8 @@ class TrackQuery:
     locations: Sequence[str]
     eligibility: str | None
     do_not_apply: Sequence[str]
+    # Titles close to the roles, less the ones the person switched off.
+    close: Sequence[str] = ()
 
 
 @dataclass(frozen=True)
@@ -107,8 +111,7 @@ class Verdict:
     parts: dict[str, int] = field(default_factory=dict)
 
 
-def _words(text: str) -> list[str]:
-    return [w.strip(".").casefold() for w in _WORD.findall(text) if w.strip(".")]
+_words = titles.words
 
 
 def _has(text: str, phrase: str) -> bool:
@@ -150,11 +153,20 @@ def score_for(
     in_title = [s for s in query.skills if _has(posting.title, s)]
     in_text = [s for s in query.skills if s not in in_title and _has(text, s)]
     extra_title = [t for t in extra if _has(posting.title, t)]
-    if fit < 0.5 and not in_title and not extra_title:
+    # A close title counts only when the posting also names a skill of theirs.
+    close = None
+    if fit < 1 and (in_title or in_text or not query.skills):
+        close = next(
+            (t for t in query.close if titles.same_work(posting.title, t)), None
+        )
+    if fit < 0.5 and not in_title and not extra_title and not close:
         return None
     reasons: list[str] = []
     role_points = round(fit * ROLE_MAX)
-    if role and fit >= 0.5:
+    if close and role_points < CLOSE_POINTS:
+        role_points = CLOSE_POINTS
+        reasons.append(f"Close to your work: “{close}”")
+    elif role and fit >= 0.5:
         reasons.append(f"Title matches your target role “{role}”")
     if extra_title:
         # The person's own words are role evidence: they can fill the role part.
@@ -214,6 +226,9 @@ def score_for(
     removed = removal.reason if removal else None
     if removed is None:
         removed = outside_reach(posting.location, query.locations)
+    if removed is None and status == "mismatch" and region:
+        where = REACH_OUT
+        removed = f"The posting is only open to people in {region}"
     if entry and not wants_entry:
         score = min(score, ENTRY_CAP)
     return Verdict(query.track_id, min(score, 100), reasons, removed, where, parts)
@@ -261,17 +276,14 @@ def best_verdict(
 
 
 def search_terms(queries: Sequence[TrackQuery], extra: Sequence[str]) -> list[str]:
-    """A few short words to ask the feeds for: the person's own, then each role's."""
-    terms: list[str] = [t.casefold() for t in extra]
-    for q in queries:
-        for role in q.roles or [q.name]:
-            strong = [w for w in _words(role) if w not in _WEAK]
-            if strong:
-                terms.append(strong[0])
-    for q in queries:
-        terms.extend(s.casefold() for s in q.skills[:2])
-    seen: list[str] = []
-    for term in terms:
-        if term and term not in seen:
-            seen.append(term)
-    return seen[:MAX_TERMS]
+    """What to ask the feeds for: the person's own words, their roles, close titles.
+
+    Whole titles, not single words: "full" finds little that a "Full Stack Developer"
+    wants. A skill is asked for only when there is room left.
+    """
+    terms: list[str] = [t.casefold() for t in extra[:2]]
+    terms.extend(titles.plain(r) for q in queries for r in (q.roles or [q.name])[:3])
+    terms.extend(titles.plain(t) for q in queries for t in q.close)
+    terms.extend(t.casefold() for t in extra[2:])
+    terms.extend(s.casefold() for q in queries for s in q.skills[:2])
+    return list(dict.fromkeys(t for t in terms if t))[:MAX_TERMS]

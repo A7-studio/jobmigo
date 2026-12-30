@@ -590,6 +590,10 @@ class DiscoverySetting(Base):
         ARRAY(Text), server_default=text("'{}'::text[]")
     )
     max_age_days: Mapped[int] = mapped_column(Integer, server_default=text("14"))
+    # Close job titles the person switched off.
+    skipped_titles: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), server_default=text("'{}'::text[]")
+    )
     # Also show jobs abroad that need the person to move.
     open_to_relocating: Mapped[bool] = mapped_column(
         Boolean, server_default=text("false")

@@ -10,10 +10,12 @@ import {
   KENYA_BOARDS,
   fitWords,
   groupByDay,
+  looksFor,
   parseList,
   runNote,
   postedNote,
   runSummary,
+  setCloseTitle,
   sourceLabel,
 } from '#/lib/discovery-view'
 
@@ -26,6 +28,7 @@ const settings: DiscoverySettings = {
   extraTerms: [],
   maxAgeDays: 14,
   openToRelocating: false,
+  skippedTitles: [],
 }
 
 const match = (over: Partial<Match> = {}): Match => ({
@@ -192,5 +195,15 @@ describe('runNote', () => {
     expect(none).not.toMatch(/Google|Jobicy|\d{3}|status|key/i)
     expect(runNote({ ...base, fetched: 0 })).toBeNull()
     expect(runNote({ ...noisy, status: 'failed' })).toBeNull()
+  })
+})
+
+describe('close titles', () => {
+  it('switches one off and back on, whatever its case', () => {
+    const off = setCloseTitle([], 'Backend Engineer', false)
+    expect(off).toEqual(['Backend Engineer'])
+    expect(looksFor(off, 'backend engineer')).toBe(false)
+    expect(setCloseTitle(off, 'BACKEND ENGINEER', true)).toEqual([])
+    expect(looksFor([], 'Backend Engineer')).toBe(true)
   })
 })
