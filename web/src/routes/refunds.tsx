@@ -46,10 +46,10 @@ function Refunds() {
       <Section title="You can also ask within 48 hours">
         <P>
           If you change your mind, write to us within 48 hours of paying and
-          before you have downloaded a CV or letter or sent a message you wrote
-          with Jobmigo. We will refund the payment in full. Once you have used
-          the paid allowance, it cannot be given back, so we cannot refund after
-          that unless one of the cases above applies.
+          before you have downloaded a CV or letter made with the pass or sent a
+          message you wrote with Jobmigo. We will refund the payment in full.
+          Once you have used the paid allowance, it cannot be given back, so we
+          cannot refund after that unless one of the cases above applies.
         </P>
       </Section>
 

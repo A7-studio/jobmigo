@@ -25,7 +25,7 @@ describe('pricing page content', () => {
     const dollars = renderToStaticMarkup(
       <PassPrices currency="USD" onCurrency={() => {}} action={() => null} />,
     )
-    for (const text of ['$5', '$12', '$29', 'Most popular', 'Pay by card']) {
+    for (const text of ['$5', '$12', '$49', 'Most popular', 'Pay by card']) {
       expect(dollars).toContain(text)
     }
     expect(html).not.toContain('undefined')

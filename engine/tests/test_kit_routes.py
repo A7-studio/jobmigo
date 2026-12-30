@@ -25,7 +25,7 @@ from tests.test_jobs_routes import add
 @pytest.fixture
 async def app(db_url: str) -> AsyncIterator[FastAPI]:
     await upgrade(db_url)
-    # Downloading is part of a paid pass, so these people have one.
+    # A pass, so the free plan's monthly limit does not stop these tests.
     for person in (USER_A, USER_B):
         await run(
             db_url,

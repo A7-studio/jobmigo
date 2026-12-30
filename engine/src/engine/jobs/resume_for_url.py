@@ -2,7 +2,7 @@
 
 The browser extension sends the address of the form's page. If the person saved that
 job, this finds its newest CV and builds a PDF from it, exactly as the download button
-does: a paid pass is needed, and a CV with statements still flagged is refused. A job
+does: a CV with statements still flagged is refused. A job
 the person did not save is simply "not matched", never an error. Nothing here logs the
 address or any text.
 """

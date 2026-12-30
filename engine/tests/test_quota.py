@@ -175,9 +175,7 @@ async def test_work_a_plan_does_not_include_asks_for_a_pass(
 
 
 @pytest.mark.parametrize("plan", ["starter", "plus", "ke_pro"])
-async def test_a_kenya_plan_can_be_held_and_allows_downloads(
-    database: Database, plan: str
-) -> None:
+async def test_a_kenya_plan_can_be_held(database: Database, plan: str) -> None:
     now = datetime(2026, 11, 15, tzinfo=UTC)
     given = await quota.grant_pass(
         database,
@@ -186,7 +184,6 @@ async def test_a_kenya_plan_can_be_held_and_allows_downloads(
         now=now,
     )
     assert (given.plan, given.until) == (plan, now + timedelta(days=30))
-    await quota.require_paid(database, USER, now=now)
 
 
 async def test_an_upgrade_starts_now_and_turns_days_left_into_their_price(
@@ -240,12 +237,9 @@ async def test_a_granted_pass_lifts_the_limits_and_extends_when_repeated(
         database, USER, quota.GrantIn(plan="week", days=7), now=now
     )
     assert again.until == now + timedelta(days=14)  # added to the end, not the start
-    await quota.require_paid(database, USER, now=now)  # a pass allows downloads
     ended = await quota.grant_pass(database, USER, quota.GrantIn(plan="free"))
     assert ended.plan == "free" and ended.until is None
     assert (await quota.current_pass(database, USER)).plan == "free"
-    with pytest.raises(PlanRequiredError):
-        await quota.require_paid(database, USER)
 
 
 async def test_a_pass_counts_from_the_day_it_was_given_not_the_calendar_month(
