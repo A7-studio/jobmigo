@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import type { ReactNode, Ref } from 'react'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 
@@ -7,28 +7,33 @@ export const BIG_PLAIN = `${BTN} min-h-14 w-full text-base`
 const FIELD =
   'min-h-13 w-full rounded-xl border border-border bg-surface px-4 text-base text-ink'
 
+/** Set under a job's own name (My jobs), where the question need not repeat it. */
+export const UnderJob = createContext(false)
+
 /** One screen, one question: what it is about, the question, and the answers. */
 export function Ask({
+  job,
   about,
   question,
   heading,
   children,
 }: {
+  job?: { title: string; company: string }
   about?: ReactNode
   question: string
   heading?: Ref<HTMLHeadingElement>
   children: ReactNode
 }) {
+  const under = useContext(UnderJob)
+  const line = job && !under ? <JobLine job={job} /> : about
   return (
     <section aria-label={question} className="flex flex-col gap-4">
       <div>
-        {about ? (
-          <p className="break-words text-sm text-muted">{about}</p>
-        ) : null}
+        {line ? <p className="break-words text-sm text-muted">{line}</p> : null}
         <h2
           ref={heading}
           tabIndex={-1}
-          className="mt-1 break-words font-display text-[28px] leading-tight font-bold text-ink outline-none"
+          className={`break-words font-display leading-tight font-bold text-ink outline-none ${under ? 'text-[22px]' : 'mt-1 text-[28px]'}`}
         >
           {question}
         </h2>
@@ -38,11 +43,7 @@ export function Ask({
   )
 }
 
-export const JobLine = ({
-  job,
-}: {
-  job: { title: string; company: string }
-}) => (
+const JobLine = ({ job }: { job: { title: string; company: string } }) => (
   <>
     <strong className="text-ink">{job.title}</strong> · {job.company}
   </>

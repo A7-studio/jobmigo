@@ -120,6 +120,7 @@ import { Route as ApiJobsIdEvaluateRouteImport } from './routes/api/jobs/$id/eva
 import { Route as ApiJobsIdEvaluationsRouteImport } from './routes/api/jobs/$id/evaluations'
 import { Route as ApiJobsIdKitRouteImport } from './routes/api/jobs/$id/kit'
 import { Route as ApiJobsIdKitsRouteImport } from './routes/api/jobs/$id/kits'
+import { Route as ApiJobsIdPostRouteImport } from './routes/api/jobs/$id/post'
 import { Route as ApiJobsIdPreparationRouteImport } from './routes/api/jobs/$id/preparation'
 import { Route as ApiJobsIdPrepareRouteImport } from './routes/api/jobs/$id/prepare'
 import { Route as ApiJobsIdScreenRouteImport } from './routes/api/jobs/$id/screen'
@@ -699,6 +700,11 @@ const ApiJobsIdKitsRoute = ApiJobsIdKitsRouteImport.update({
   path: '/api/jobs/$id/kits',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJobsIdPostRoute = ApiJobsIdPostRouteImport.update({
+  id: '/api/jobs/$id/post',
+  path: '/api/jobs/$id/post',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiJobsIdPreparationRoute = ApiJobsIdPreparationRouteImport.update({
   id: '/api/jobs/$id/preparation',
   path: '/api/jobs/$id/preparation',
@@ -926,6 +932,7 @@ export interface FileRoutesByFullPath {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/post': typeof ApiJobsIdPostRoute
   '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
   '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
@@ -1059,6 +1066,7 @@ export interface FileRoutesByTo {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/post': typeof ApiJobsIdPostRoute
   '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
   '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
@@ -1195,6 +1203,7 @@ export interface FileRoutesById {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/post': typeof ApiJobsIdPostRoute
   '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
   '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
@@ -1331,6 +1340,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/post'
     | '/api/jobs/$id/preparation'
     | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
@@ -1464,6 +1474,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/post'
     | '/api/jobs/$id/preparation'
     | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
@@ -1599,6 +1610,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/post'
     | '/api/jobs/$id/preparation'
     | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
@@ -1712,6 +1724,7 @@ export interface RootRouteChildren {
   ApiJobsIdEvaluationsRoute: typeof ApiJobsIdEvaluationsRoute
   ApiJobsIdKitRoute: typeof ApiJobsIdKitRoute
   ApiJobsIdKitsRoute: typeof ApiJobsIdKitsRoute
+  ApiJobsIdPostRoute: typeof ApiJobsIdPostRoute
   ApiJobsIdPreparationRoute: typeof ApiJobsIdPreparationRoute
   ApiJobsIdPrepareRoute: typeof ApiJobsIdPrepareRoute
   ApiJobsIdScreenRoute: typeof ApiJobsIdScreenRoute
@@ -2519,6 +2532,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiJobsIdKitsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/jobs/$id/post': {
+      id: '/api/jobs/$id/post'
+      path: '/api/jobs/$id/post'
+      fullPath: '/api/jobs/$id/post'
+      preLoaderRoute: typeof ApiJobsIdPostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/jobs/$id/preparation': {
       id: '/api/jobs/$id/preparation'
       path: '/api/jobs/$id/preparation'
@@ -2825,6 +2845,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJobsIdEvaluationsRoute: ApiJobsIdEvaluationsRoute,
   ApiJobsIdKitRoute: ApiJobsIdKitRoute,
   ApiJobsIdKitsRoute: ApiJobsIdKitsRoute,
+  ApiJobsIdPostRoute: ApiJobsIdPostRoute,
   ApiJobsIdPreparationRoute: ApiJobsIdPreparationRoute,
   ApiJobsIdPrepareRoute: ApiJobsIdPrepareRoute,
   ApiJobsIdScreenRoute: ApiJobsIdScreenRoute,

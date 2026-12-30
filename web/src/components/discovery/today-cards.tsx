@@ -5,11 +5,10 @@ import { BTN, Problem } from '#/components/cv/parts'
 import { useCelebrations } from '#/lib/celebrations'
 import { listCvs } from '#/lib/cv-api'
 import { decideMatch, getDiscovery } from '#/lib/discovery-api'
-import { getJobEvaluations, setJobStatus, trackJob } from '#/lib/jobs-api'
+import { trackJob } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
 import { momentFor } from '#/lib/moments'
 import type { Moment } from '#/lib/moments'
-import { startPreparation } from '#/lib/prepare-api'
 import { putBack } from '#/lib/put-back'
 import type { Undo } from '#/lib/put-back'
 import { arrange, noNews } from '#/lib/today'
@@ -17,14 +16,14 @@ import type { TodayCard } from '#/lib/today'
 import { NEWS } from '#/lib/tracking-view'
 import { useKept, useToday, value } from '#/lib/use-today'
 import { useGuest } from '#/lib/useMe'
-import { Ask, BIG, BIG_PLAIN, JobLine, Quiet, Said, YesNo } from './ask'
+import { Ask, BIG, BIG_PLAIN, Said } from './ask'
+import { JobAsk } from './job-ask'
 import { MatchAsk } from './match-ask'
 import { NewsCard } from './news-card'
 import type { News } from './news-card'
-import { ReadyCard, SentCard } from './ready-card'
 
 /** What needs the person today, one question at a time, each finished in place. */
-export function TodayCards({ first }: { first?: string }) {
+export function TodayCards() {
   const client = useQueryClient()
   const guest = useGuest()
   const { celebrate, dismiss } = useCelebrations()
@@ -58,7 +57,7 @@ export function TodayCards({ first }: { first?: string }) {
     wasRunning.current = running
   }, [running, client])
 
-  const open = cards ? arrange(cards, later, first) : []
+  const open = cards ? arrange(cards, later) : []
   const card = open.at(0)
   // A new card is a new question: start at its title, not where the last one ended.
   const key = card?.key
@@ -195,94 +194,18 @@ export function TodayCards({ first }: { first?: string }) {
         />
       )
     }
-    const { job } = c
-    const onLater = open.length > 1 ? () => putOff(c.key) : null
-    if (c.kind === 'sent') {
-      return (
-        <SentCard
-          job={job}
-          heading={heading}
-          onSent={() => {
-            setNotice('Sent. We ask for news in a week.')
-            setUndo(putBack([job]))
-          }}
-        />
-      )
-    }
-    if (c.kind === 'ready') {
-      return (
-        <ReadyCard
-          job={job}
-          trackId={c.prepared.trackId}
-          heading={heading}
-          onLater={onLater}
-        />
-      )
-    }
-    const write = (anyway: boolean) =>
-      void answer(
-        async () =>
-          (
-            await startPreparation(job.id, {
-              trackId: c.prepared.trackId,
-              anyway,
-            })
-          ).ok,
-        'Writing your CV. We bring it back when it is ready.',
-      )
-    if (c.kind === 'decide') {
-      return (
-        <Ask
-          about={<JobLine job={job} />}
-          question="Still want this one?"
-          heading={heading}
-        >
-          <WhyStretch jobId={job.id} trackId={c.prepared.trackId} />
-          <YesNo
-            busy={busy}
-            onYes={() => write(true)}
-            onNo={() =>
-              void answer(
-                async () => (await setJobStatus(job.id, 'dismissed')).ok,
-                'Hidden.',
-                {
-                  text: 'Put back.',
-                  back: async () => (await setJobStatus(job.id, 'saved')).ok,
-                },
-              )
-            }
-          />
-        </Ask>
-      )
-    }
-    const profile = c.prepared.status === 'needs_profile'
     return (
-      <Ask
-        about={<JobLine job={job} />}
-        question={profile ? 'Is your profile right?' : 'This CV did not finish'}
+      <JobAsk
+        card={c}
+        busy={busy}
         heading={heading}
-      >
-        <p className="text-ink">
-          {profile
-            ? 'We write this CV from it, so check it first.'
-            : 'Something stopped us. Nothing was lost.'}
-        </p>
-        {profile ? (
-          <Link to="/profile" className={BIG}>
-            Check my profile
-          </Link>
-        ) : (
-          <button
-            type="button"
-            className={BIG}
-            disabled={busy}
-            onClick={() => write(false)}
-          >
-            Try again
-          </button>
-        )}
-        {onLater ? <Quiet onClick={onLater}>Not now</Quiet> : null}
-      </Ask>
+        answer={(save, said, back) => void answer(save, said, back)}
+        onSent={() => {
+          setNotice('Sent. We ask for news in a week.')
+          setUndo(putBack([c.job]))
+        }}
+        onLater={open.length > 1 ? () => putOff(c.key) : null}
+      />
     )
   }
 
@@ -349,26 +272,6 @@ export function TodayCards({ first }: { first?: string }) {
       {foot.length > 0 ? (
         <p className="text-center text-sm text-muted">{foot.join(' · ')}</p>
       ) : null}
-    </div>
-  )
-}
-
-/** Why the fit check stopped to ask, in one or two plain lines. */
-function WhyStretch({ jobId, trackId }: { jobId: string; trackId: string }) {
-  const fit = useQuery({
-    queryKey: ['fit-evaluations', jobId],
-    queryFn: () => value(getJobEvaluations(jobId)),
-    retry: false,
-  })
-  const found = fit.data?.find((e) => e.trackId === trackId)
-  return (
-    <div className="text-ink">
-      <p>
-        {found?.mainGap
-          ? `They ask for ${found.mainGap.need}, and your profile does not show it.`
-          : 'It asks for more than your profile shows.'}
-      </p>
-      <p className="mt-1">If you still want it, we write the CV.</p>
     </div>
   )
 }

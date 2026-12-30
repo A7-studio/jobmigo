@@ -11,13 +11,16 @@ import { YourData } from '#/components/YourData'
 import { BTN } from '#/components/cv/parts'
 import { BIG } from '#/components/discovery/ask'
 import { WantsDialog } from '#/components/discovery/wants-dialog'
+import { CvCard } from '#/components/me/cv-card'
+import { PassCard } from '#/components/me/pass-card'
 import { Group, ROW, RowText } from '#/components/me/row'
+import type { IconName } from '#/components/ui/icons'
 import { adminPagesFor } from '#/lib/admin-pages'
 import { getDiscovery, runDiscovery } from '#/lib/discovery-api'
 import { getEmailPrefsFn } from '#/lib/email-prefs.functions'
 import { getBrowsers, getDetails } from '#/lib/extension-api'
 import { wantedPlaces, wantedRoles } from '#/lib/find'
-import { answersNote, cvNote, opens, passLine } from '#/lib/me-view'
+import { answersNote, initials, opens } from '#/lib/me-view'
 import type { Opens } from '#/lib/me-view'
 import { getProfile } from '#/lib/profile-api'
 import { listTracks } from '#/lib/tracks-api'
@@ -45,6 +48,14 @@ const TITLE: Record<Opens, string> = {
   fill: 'Fill in forms for me',
   invite: 'Invite a friend',
   data: 'Your data',
+}
+const ICON: Record<Opens, IconName> = {
+  answers: 'file',
+  email: 'mail',
+  whatsapp: 'chat',
+  fill: 'pencil',
+  invite: 'gift',
+  data: 'download',
 }
 const CARD: Record<Opens, () => React.ReactNode> = {
   answers: ApplicationDetailsCard,
@@ -84,7 +95,7 @@ function Opened({ open }: { open: Opens }) {
   )
 }
 
-/** Everything about the person as one list. Each line says where it stands today. */
+/** The CV and the pass to see, then one line for everything else about the person. */
 function Lines({
   guest,
   name,
@@ -153,19 +164,25 @@ function Lines({
   const wanted = (tracks.data ?? []).filter(
     (t) => t.preferences.targetRoles.length > 0,
   )
-  const pass = usage.data ? passLine(usage.data) : null
   const staff = me.data?.ok ? adminPagesFor(me.data.me) : []
   const noCv = profile.error?.message === 'not_found'
+  const full = name || who.name
 
   const line = (open: Opens, about?: string, note?: string) => (
     <li>
       <Link to="/me" search={{ open }} className={ROW}>
-        <RowText title={TITLE[open]} about={about} note={note} />
+        <RowText
+          icon={ICON[open]}
+          title={TITLE[open]}
+          about={about}
+          note={note}
+        />
       </Link>
     </li>
   )
   const wants = (
     <RowText
+      icon="search"
       title="Jobs you want"
       about={
         wanted.length > 0
@@ -185,148 +202,149 @@ function Lines({
   )
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
-      <header>
-        <h1 className="font-display text-[28px] leading-tight font-bold break-words text-ink">
-          {guest ? 'You are a guest' : name || who.name || 'Me'}
-        </h1>
-        {guest ? (
-          <>
-            <p className="mt-1 text-ink">
-              Your CV and jobs are kept for a day. A free account keeps them,
-              and finds jobs for you every day.
-            </p>
-            <Link to="/sign-up" className={`${BIG} mt-4`}>
-              Create a free account
-            </Link>
-          </>
-        ) : (
-          <p className="text-sm break-words text-muted">{email}</p>
-        )}
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <header className="flex items-center gap-4">
+        {!guest && full ? (
+          <span
+            aria-hidden="true"
+            className="grid size-16 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-2xl font-bold text-accent-soft-ink"
+          >
+            {initials(full)}
+          </span>
+        ) : null}
+        <div className={`min-w-0 ${guest ? 'max-w-xl' : ''}`}>
+          <h1 className="font-display text-[28px] leading-tight font-bold break-words text-ink">
+            {guest ? 'You are a guest' : full || 'Me'}
+          </h1>
+          {guest ? (
+            <>
+              <p className="mt-1 text-ink">
+                Your CV and jobs are kept for a day. A free account keeps them,
+                and finds jobs for you every day.
+              </p>
+              <Link to="/sign-up" className={`${BIG} mt-4`}>
+                Create a free account
+              </Link>
+            </>
+          ) : (
+            <p className="text-sm break-words text-muted">{email}</p>
+          )}
+        </div>
       </header>
 
-      <Group title="What we use to apply for you">
-        <li>
-          <Link to={noCv ? '/onboarding' : '/profile'} className={ROW}>
-            <RowText
-              title="Your CV"
-              about={
-                noCv
-                  ? 'Everything starts with it'
-                  : (profile.data?.headline ?? undefined)
-              }
-              note={
-                noCv
-                  ? 'Add it'
-                  : profile.data
-                    ? cvNote(profile.data)
-                    : undefined
-              }
-            />
-          </Link>
-        </li>
-        {guest ? null : (
-          <li>
-            {wanted.length > 0 ? (
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-8">
+        <div className="flex min-w-0 flex-col gap-6">
+          <CvCard profile={profile.data} missing={noCv} name={full} />
+          <Group title="What we use to apply for you">
+            {guest ? null : (
+              <li>
+                {wanted.length > 0 ? (
+                  <button
+                    type="button"
+                    className={ROW}
+                    onClick={() => setWanting(true)}
+                  >
+                    {wants}
+                  </button>
+                ) : (
+                  <Link to="/find" className={ROW}>
+                    {wants}
+                  </Link>
+                )}
+              </li>
+            )}
+            {line(
+              'answers',
+              'Phone, start date, pay, LinkedIn',
+              details.data ? answersNote(details.data) : undefined,
+            )}
+          </Group>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          <PassCard usage={usage.data} />
+          <Group title="Your account">
+            {guest ? null : (
+              <>
+                {line(
+                  'email',
+                  'New jobs every morning',
+                  emails.data ? (emails.data.digest ? 'On' : 'Off') : undefined,
+                )}
+                {whatsapp.data?.available
+                  ? line(
+                      'whatsapp',
+                      'One message when there are new jobs',
+                      whatsapp.data.status === 'verified' ? 'On' : 'Off',
+                    )
+                  : null}
+                {line(
+                  'fill',
+                  'On a computer, in Chrome',
+                  browsers.data
+                    ? browsers.data.length > 0
+                      ? 'Connected'
+                      : 'Set up'
+                    : undefined,
+                )}
+                {line('invite', 'You both get extra days when they buy a pass')}
+              </>
+            )}
+            <li>
               <button
                 type="button"
+                role="switch"
+                aria-checked={dark}
                 className={ROW}
-                onClick={() => setWanting(true)}
+                onClick={() => setDark(!dark)}
               >
-                {wants}
+                <RowText
+                  icon="moon"
+                  title="Dark mode"
+                  note={dark ? 'On' : 'Off'}
+                />
               </button>
-            ) : (
-              <Link to="/find" className={ROW}>
-                {wants}
+            </li>
+            <li>
+              <Link to="/support" className={ROW}>
+                <RowText icon="help" title="Get help" about="Write to us" />
               </Link>
+            </li>
+            {line('data', 'Download it or delete it')}
+            {guest ? null : (
+              <li>
+                <button
+                  type="button"
+                  className={ROW}
+                  disabled={leaving}
+                  onClick={() => {
+                    setLeaving(true)
+                    void signOut().catch(() => setLeaving(false))
+                  }}
+                >
+                  <RowText
+                    icon="sign-out"
+                    title={leaving ? 'Signing out…' : 'Sign out'}
+                  />
+                </button>
+              </li>
             )}
-          </li>
-        )}
-        {line(
-          'answers',
-          'Phone, start date, pay, LinkedIn',
-          details.data ? answersNote(details.data) : undefined,
-        )}
-      </Group>
+          </Group>
 
-      <Group title="Your account">
-        <li>
-          <Link to="/billing" className={ROW}>
-            <RowText title="Your pass" about={pass?.left} note={pass?.note} />
-          </Link>
-        </li>
-        {guest ? null : (
-          <>
-            {line(
-              'email',
-              'New jobs every morning',
-              emails.data ? (emails.data.digest ? 'On' : 'Off') : undefined,
-            )}
-            {whatsapp.data?.available
-              ? line(
-                  'whatsapp',
-                  'One message when there are new jobs',
-                  whatsapp.data.status === 'verified' ? 'On' : 'Off',
-                )
-              : null}
-            {line(
-              'fill',
-              'On a computer, in Chrome',
-              browsers.data
-                ? browsers.data.length > 0
-                  ? 'Connected'
-                  : 'Set up'
-                : undefined,
-            )}
-            {line('invite', 'You both get extra days when they buy a pass')}
-          </>
-        )}
-        <li>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={dark}
-            className={ROW}
-            onClick={() => setDark(!dark)}
-          >
-            <RowText title="Dark mode" note={dark ? 'On' : 'Off'} />
-          </button>
-        </li>
-        <li>
-          <Link to="/support" className={ROW}>
-            <RowText title="Get help" about="Write to us" />
-          </Link>
-        </li>
-        {line('data', 'Download it or delete it')}
-        {guest ? null : (
-          <li>
-            <button
-              type="button"
-              className={ROW}
-              disabled={leaving}
-              onClick={() => {
-                setLeaving(true)
-                void signOut().catch(() => setLeaving(false))
-              }}
-            >
-              <RowText title={leaving ? 'Signing out…' : 'Sign out'} />
-            </button>
-          </li>
-        )}
-      </Group>
-
-      {staff.length > 0 ? (
-        <Group title="For staff">
-          <li>
-            <Link to="/admin" className={ROW}>
-              <RowText
-                title="Admin"
-                about="People, passes, support and numbers"
-              />
-            </Link>
-          </li>
-        </Group>
-      ) : null}
+          {staff.length > 0 ? (
+            <Group title="For staff">
+              <li>
+                <Link to="/admin" className={ROW}>
+                  <RowText
+                    icon="layers"
+                    title="Admin"
+                    about="People, passes, support and numbers"
+                  />
+                </Link>
+              </li>
+            </Group>
+          ) : null}
+        </div>
+      </div>
 
       {wanting ? (
         <WantsDialog

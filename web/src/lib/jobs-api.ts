@@ -107,6 +107,19 @@ export const addJob = (body: NewJob, deps: Deps = {}) =>
 export const getJob = (id: string, deps: Deps = {}) =>
   call<JobFull>(`/api/jobs/${id}`, { method: 'GET' }, deps)
 
+/**
+ * `unsure`: we could not look, so only the person can tell. `none`: there is no link to
+ * check, or they already applied.
+ */
+export type JobPost = {
+  status: 'open' | 'gone' | 'unsure' | 'none'
+  url: string | null
+}
+
+/** Whether the job's link still opens its post. */
+export const getJobPost = (id: string, deps: Deps = {}) =>
+  call<JobPost>(`/api/jobs/${id}/post`, { method: 'GET' }, deps)
+
 export const setJobStatus = (id: string, status: JobStatus, deps: Deps = {}) =>
   call<JobFull>(`/api/jobs/${id}`, json('PATCH', { status }), deps)
 
@@ -401,6 +414,8 @@ export type ExportRequest = {
   name: string
   /** One contact line, optional. Not checked. */
   contact?: string
+  /** The person saw the job post open. Needed when we cannot see it ourselves. */
+  postSeen?: boolean
 }
 
 /** The file name a download is saved under, from its `content-disposition` header. */

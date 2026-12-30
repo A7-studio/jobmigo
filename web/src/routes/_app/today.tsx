@@ -6,15 +6,11 @@ import { useMe } from '#/lib/useMe'
 
 export const Route = createFileRoute('/_app/today')({
   head: () => ({ meta: [{ title: 'Today | Jobmigo' }] }),
-  // `job`: the one picked under My jobs, asked about first.
-  validateSearch: (search: Record<string, unknown>): { job?: string } =>
-    typeof search.job === 'string' ? { job: search.job } : {},
   component: Today,
 })
 
 function Today() {
   const { user } = Route.useRouteContext()
-  const { job } = Route.useSearch()
   const guest = user.isAnonymous === true
   const me = useMe()
   const navigate = useNavigate()
@@ -63,7 +59,7 @@ function Today() {
   return (
     <div className="w-full">
       <h1 className="sr-only">Today</h1>
-      <TodayCards first={job} />
+      <TodayCards />
       {guest ? <TodayQueue /> : null}
     </div>
   )

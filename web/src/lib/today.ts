@@ -22,6 +22,9 @@ export type TodayCard =
   | { kind: 'stuck'; key: string; job: Job; prepared: PreparationItem }
   | { kind: 'match'; key: string; match: Match }
 
+/** A card about one saved job, waiting for its answer. */
+export type JobCard = Extract<TodayCard, { job: Job }>
+
 const DAY = 86_400_000
 const notSent = (job: Job) =>
   job.status !== 'dismissed' &&
@@ -138,22 +141,12 @@ export function todayCards(
 export const fixLine = (n: number): string | null =>
   n > 0 ? `${n} ${n === 1 ? 'line needs' : 'lines need'} you` : null
 
-/**
- * The order to show: the job picked under My jobs first, and put-off cards last, in the
- * order they were put off.
- */
+/** The order to show: put-off cards last, in the order they were put off. */
 export const arrange = (
   cards: readonly TodayCard[],
   later: readonly string[],
-  first?: string,
 ): TodayCard[] => {
-  const place = (card: TodayCard) => {
-    const putOff = later.indexOf(card.key)
-    if (putOff >= 0) return putOff + 1
-    return first !== undefined && 'job' in card && card.job.id === first
-      ? -1
-      : 0
-  }
+  const place = (card: TodayCard) => later.indexOf(card.key) + 1
   return [...cards].sort((a, b) => place(a) - place(b))
 }
 

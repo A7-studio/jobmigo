@@ -12,12 +12,18 @@ const TILES = [
 ]
 
 /** The company's first letter. The same company always has the same colour. */
-export function Tile({ company }: { company: string }) {
+export function Tile({
+  company,
+  small = false,
+}: {
+  company: string
+  small?: boolean
+}) {
   const sum = [...company].reduce((n, c) => n + c.charCodeAt(0), 0)
   return (
     <span
       aria-hidden="true"
-      className={`grid size-14 shrink-0 place-items-center rounded-2xl font-display text-2xl font-bold ${TILES[sum % TILES.length]}`}
+      className={`grid shrink-0 place-items-center rounded-2xl font-display font-bold ${small ? 'size-12 text-xl' : 'size-14 text-2xl'} ${TILES[sum % TILES.length]}`}
     >
       {(/[\p{L}\p{N}]/u.exec(company)?.[0] ?? '?').toUpperCase()}
     </span>

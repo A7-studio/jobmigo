@@ -1,3 +1,4 @@
+import { PostGone, PostOpened } from '#/components/jobs/post-check'
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
@@ -98,10 +99,12 @@ export function CvPeek({
   jobId,
   version,
   onOpen,
+  small = false,
 }: {
   jobId: string
   version: KitVersion
   onOpen: () => void
+  small?: boolean
 }) {
   const who = useWho()
   const preview = usePreview(jobId, version, who)
@@ -112,7 +115,7 @@ export function CvPeek({
     <button
       type="button"
       onClick={onOpen}
-      className="relative block h-80 w-full overflow-hidden rounded-xl border border-border bg-white text-left"
+      className={`relative block w-full overflow-hidden rounded-xl border border-border bg-white text-left ${small ? 'h-56' : 'h-80'}`}
     >
       {page ? (
         <img src={page} alt="" className="block w-full" />
@@ -530,8 +533,19 @@ export function CvViewer({
 
 /** One button to apply from the job page, then the question whether it was sent. */
 function Apply({ job, documents }: { job: JobFull; documents: KitVersion[] }) {
-  const { who, posting, busy, problem, asking, apply, sent, notYet } =
-    useApply(job)
+  const {
+    who,
+    posting,
+    busy,
+    problem,
+    post,
+    opening,
+    opened,
+    asking,
+    apply,
+    sent,
+    notYet,
+  } = useApply(job)
   const [done, setDone] = useState(false)
   const files = applyFiles(documents)
   const fix = fixLine(files.reduce((n, d) => n + d.factCheck.flagged, 0))
@@ -562,15 +576,28 @@ function Apply({ job, documents }: { job: JobFull; documents: KitVersion[] }) {
           </div>
           <AnswerSheet documents={files} />
         </>
+      ) : post.state === 'gone' ? (
+        <PostGone onAgain={() => void post.checkAgain()} />
+      ) : opening ? (
+        <PostOpened busy={busy} onAnswer={(yes) => void opened(yes, files)} />
       ) : (
         <>
           <button
             type="button"
             className={BTN_PRIMARY}
-            disabled={busy || fix !== null || who.name === ''}
+            disabled={
+              busy ||
+              fix !== null ||
+              who.name === '' ||
+              post.state === 'checking'
+            }
             onClick={() => void apply(files)}
           >
-            {busy ? 'Getting your files…' : 'Apply'}
+            {busy
+              ? 'Getting your files…'
+              : post.state === 'checking'
+                ? 'Checking the job post…'
+                : 'Apply'}
           </button>
           <p className="text-xs text-muted">
             {fix !== null

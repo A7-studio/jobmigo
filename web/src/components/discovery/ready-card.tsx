@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ReactNode, Ref } from 'react'
+import type { Ref } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { AnswerSheet, useDetails } from '#/components/jobs/answer-sheet'
 import { CvPeek, CvViewer } from '#/components/jobs/cv-viewer'
+import { GONE_WORDS, POST_ASK, POST_GONE } from '#/components/jobs/post-check'
 import { questionsFor } from '#/lib/answers'
 import type { Question } from '#/lib/answers'
 import { thinCv } from '#/lib/export-contact'
@@ -15,12 +16,12 @@ import { blockLimit, docLabel, kitCopy } from '#/lib/kit-view'
 import { jobsOn, lensItems, numbersIn } from '#/lib/lens'
 import { applyFiles, useApply } from '#/lib/use-apply'
 import { useKept, value } from '#/lib/use-today'
-import { Ask, BIG, BIG_PLAIN, JobLine, OneLine, Quiet } from './ask'
+import { Ask, BIG, BIG_PLAIN, OneLine, Quiet, YesNo } from './ask'
 
-type Heading = Ref<HTMLHeadingElement>
+type Heading = Ref<HTMLHeadingElement> | undefined
 const FORM_ANSWERS = 'form-answers'
 
-function useFiles(jobId: string, trackId: string | null) {
+export function useFiles(jobId: string, trackId: string | null) {
   const kits = useQuery({
     queryKey: ['kits', jobId, trackId],
     queryFn: () => value(getKits(jobId, trackId ?? undefined)),
@@ -56,20 +57,25 @@ function useEdit(jobId: string, trackId: string) {
   return { saving, error, save }
 }
 
-/** A finished CV and letter: one thing they ask for, the CV, then apply. */
+/**
+ * A finished CV and letter: one thing they ask for, the CV, then apply. A job whose post is
+ * gone stops here, before any question is asked for nothing.
+ */
 export function ReadyCard({
   job,
   trackId,
   heading,
   onLater,
+  onRemove,
 }: {
   job: Job
   trackId: string
   heading: Heading
   onLater: (() => void) | null
+  onRemove: () => void
 }) {
   const { kits, files } = useFiles(job.id, trackId)
-  const { who, busy, problem, apply } = useApply(job)
+  const { who, busy, problem, post, opening, opened, apply } = useApply(job)
   const { kept, setAsked } = useKept()
   const edit = useEdit(job.id, trackId)
   const details = useDetails()
@@ -80,7 +86,6 @@ export function ReadyCard({
   })
   const [asking, setAsking] = useState<Question[]>([])
   const [sheet, setSheet] = useState<'read' | 'fix' | null>(null)
-  const about = <JobLine job={job} />
 
   if (kits.isPending || fit.isPending) {
     return (
@@ -95,7 +100,7 @@ export function ReadyCard({
   if (kits.isError || !cv) {
     return (
       <Ask
-        about={about}
+        job={job}
         question="We could not show this CV here"
         heading={heading}
       >
@@ -103,6 +108,32 @@ export function ReadyCard({
           Open the job
         </Link>
         {onLater ? <Quiet onClick={onLater}>Not now</Quiet> : null}
+      </Ask>
+    )
+  }
+
+  if (post.state === 'gone') {
+    return (
+      <Ask job={job} question={POST_GONE} heading={heading}>
+        <p className="text-ink">{GONE_WORDS}</p>
+        <button type="button" className={BIG} onClick={onRemove}>
+          Remove this job
+        </button>
+        <Quiet onClick={() => void post.checkAgain()}>Check again</Quiet>
+      </Ask>
+    )
+  }
+  if (opening) {
+    return (
+      <Ask job={job} question={POST_ASK} heading={heading}>
+        <p className="text-ink">
+          We opened it in a new tab. If the job is there, we give you the CV.
+        </p>
+        <YesNo
+          busy={busy}
+          onYes={() => void opened(true, files)}
+          onNo={() => void opened(false, files)}
+        />
       </Ask>
     )
   }
@@ -117,7 +148,7 @@ export function ReadyCard({
   if (gap) {
     return (
       <GapCard
-        about={about}
+        job={job}
         heading={heading}
         need={gap.need}
         cv={cv}
@@ -177,7 +208,7 @@ export function ReadyCard({
   return (
     <>
       <Ask
-        about={about}
+        job={job}
         question={
           broken.length > 0 ? 'One line needs you first' : 'Is this CV right?'
         }
@@ -208,10 +239,14 @@ export function ReadyCard({
           <button
             type="button"
             className={BIG}
-            disabled={busy || who.name === ''}
+            disabled={busy || who.name === '' || post.state === 'checking'}
             onClick={start}
           >
-            {busy ? 'Getting your files…' : 'Yes, apply'}
+            {busy
+              ? 'Getting your files…'
+              : post.state === 'checking'
+                ? 'Checking the job post…'
+                : 'Yes, apply'}
           </button>
         )}
         {onLater ? <Quiet onClick={onLater}>Not now</Quiet> : null}
@@ -225,6 +260,30 @@ export function ReadyCard({
           fixNow={sheet === 'fix'}
           edit={edit}
           onClose={() => setSheet(null)}
+        />
+      ) : null}
+    </>
+  )
+}
+
+/** The CV that was written for a job, to open and read, once its question is answered. */
+export function KeptCv({ job, files }: { job: Job; files: KitVersion[] }) {
+  const cv = files.find((f) => f.docType === 'cv') ?? files.at(0)
+  const edit = useEdit(job.id, cv?.trackId ?? '')
+  const [open, setOpen] = useState(false)
+  if (!cv) return null
+  return (
+    <>
+      <CvPeek small jobId={job.id} version={cv} onOpen={() => setOpen(true)} />
+      {open ? (
+        <DocSheet
+          job={job}
+          trackId={cv.trackId}
+          files={files}
+          first={cv}
+          fixNow={false}
+          edit={edit}
+          onClose={() => setOpen(false)}
         />
       ) : null}
     </>
@@ -347,7 +406,7 @@ function DocSheet({
 
 /** One thing the job asks for that the profile does not show. Asked once per job. */
 function GapCard({
-  about,
+  job,
   heading,
   need,
   cv,
@@ -356,7 +415,7 @@ function GapCard({
   onAdd,
   onNo,
 }: {
-  about: ReactNode
+  job: Job
   heading: Heading
   need: string
   cv: KitVersion
@@ -369,7 +428,7 @@ function GapCard({
   const [place, setPlace] = useState(places[0].path)
   const [checked, setChecked] = useState<string | null>(null)
   return (
-    <Ask about={about} question="Have you done this?" heading={heading}>
+    <Ask job={job} question="Have you done this?" heading={heading}>
       <p className="text-ink">
         They ask for <strong>{need}</strong>. If you have done it, say it in one
         line and it goes on your CV. If not, we leave it out.
@@ -492,11 +551,7 @@ export function SentCard({
   const { files } = useFiles(job.id, null)
   const { posting, busy, problem, sent, notYet } = useApply(job)
   return (
-    <Ask
-      about={<JobLine job={job} />}
-      question="Did you send it?"
-      heading={heading}
-    >
+    <Ask job={job} question="Did you send it?" heading={heading}>
       <p className="text-ink">
         Your CV and letter are in your downloads.{' '}
         {posting ? (

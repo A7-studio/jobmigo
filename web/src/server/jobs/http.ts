@@ -41,6 +41,19 @@ export const handleJob = (
     checkId(id),
   )
 
+/** Whether the job's link still opens its post. */
+export const handleJobPost = (
+  request: Request,
+  id: string,
+  deps: JobsHttpDeps = {},
+) =>
+  forward(
+    request,
+    deps,
+    { method: 'GET', path: `/internal/jobs/${id}/post` },
+    () => checkId(id),
+  )
+
 export const handleJobStatus = (
   request: Request,
   id: string,

@@ -9,6 +9,7 @@ import { docLabel, kitCopy } from './kit-view'
 import { momentFor } from './moments'
 import { saveFile } from './save-file'
 import { stageChange } from './tracking-view'
+import { usePost } from './use-post'
 import { useKept } from './use-today'
 import { useWho } from './use-who'
 
@@ -24,8 +25,10 @@ export function applyFiles(versions: readonly KitVersion[]): KitVersion[] {
 }
 
 /**
- * One press to apply: open the posting and save the CV and letter. Then the question
- * whether it was sent waits, on this browser, until it is answered. Nothing is sent.
+ * One press to apply: open the posting and save the CV and letter. Nothing is saved for a
+ * posting that is gone; when we cannot tell, the person says whether it opened first.
+ * Then the question whether it was sent waits, on this browser, until it is answered.
+ * Nothing is sent.
  */
 export function useApply(job: Job) {
   const client = useQueryClient()
@@ -35,20 +38,35 @@ export function useApply(job: Job) {
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
   const posting = safeHref(job.sourceUrl)
+  const post = usePost(job.id)
+  // The posting was opened, and we wait to hear whether it was there.
+  const [opening, setOpening] = useState(false)
 
   async function apply(files: readonly KitVersion[]): Promise<boolean> {
     setProblem(null)
+    if (post.state === 'gone' || post.state === 'checking') return false
     // Opened at once: a window asked for after the downloads would be blocked.
     if (posting) window.open(posting, '_blank', 'noopener,noreferrer')
+    if (post.state === 'ask') {
+      setOpening(true)
+      return false
+    }
+    return save(files, post.seen)
+  }
+
+  async function save(files: readonly KitVersion[], postSeen: boolean) {
     setBusy(true)
     for (const doc of files) {
       const result = await exportKit(job.id, doc.id, {
         format: 'pdf',
         name: who.name,
         ...(who.contact ? { contact: who.contact } : {}),
+        ...(postSeen ? { postSeen } : {}),
       })
       if (!result.ok) {
         setProblem(kitCopy(result.code).body)
+        // It closed since we looked: show that, not only the refusal.
+        if (result.code === 'post_gone') void post.checkAgain()
         setBusy(false)
         return false
       }
@@ -84,6 +102,14 @@ export function useApply(job: Job) {
     busy,
     problem,
     asking: kept?.opened.includes(job.id) ?? false,
+    post,
+    opening,
+    /** The answer to "did the job post open?". Yes saves the files, no saves nothing. */
+    opened: async (yes: boolean, files: readonly KitVersion[]) => {
+      post.say(yes)
+      setOpening(false)
+      if (yes) await save(files, true)
+    },
     apply,
     sent,
     notYet: () => setOpened(job.id, false),

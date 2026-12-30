@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toForm, fromForm } from '#/lib/extension-api'
-import { answersNote, cvNote, opens, passLine } from '#/lib/me-view'
+import { answersNote, initials, opens, passView, toCheck } from '#/lib/me-view'
 import type { Profile } from '#/lib/profile-view'
 import type { Usage } from '#/lib/usage-api'
 
@@ -24,17 +24,29 @@ const usage = (over: Partial<Usage> = {}): Usage => ({
 const now = Date.parse('2026-12-30T10:00:00Z')
 
 describe('the lines on Me', () => {
-  it('says the CVs left and the days left', () => {
-    expect(passLine(usage(), now)).toEqual({
-      left: '4 of 6 CVs left',
-      note: '2 days left',
+  it('says what is left on a pass and when it ends', () => {
+    expect(passView(usage(), now)).toEqual({
+      name: 'Plus pass',
+      big: '2 days left',
+      ends: 'Ends 31 December',
+      left: [{ label: 'CVs and letters', left: 4, of: 6 }],
+      paid: true,
     })
     const last = usage({ until: '2026-12-30T12:00:00Z' })
-    expect(passLine(last, now).note).toBe('1 day left')
-    expect(passLine(usage({ plan: 'free', until: null }), now).note).toBe(
-      'Free plan',
-    )
-    expect(passLine(usage({ items: [] }), now).left).toBe('')
+    expect(passView(last, now).big).toBe('1 day left')
+    expect(passView(usage({ plan: 'free', until: null }), now)).toMatchObject({
+      name: 'Free plan',
+      big: null,
+      ends: null,
+      paid: false,
+    })
+    expect(passView(usage({ items: [] }), now).left).toEqual([])
+  })
+
+  it('makes initials from the first and last name', () => {
+    expect(initials('Amina Wanjiru Otieno')).toBe('AO')
+    expect(initials(' grace ')).toBe('G')
+    expect(initials('')).toBe('')
   })
 
   it('counts the answers given and the facts to check', () => {
@@ -51,8 +63,8 @@ describe('the lines on Me', () => {
         projects: [],
         education: [],
       }) as unknown as Profile
-    expect(cvNote(profile('extracted'))).toBe('1 to check')
-    expect(cvNote(profile('confirmed'))).toBe('Read or change')
+    expect(toCheck(profile('extracted'))).toBe(1)
+    expect(toCheck(profile('confirmed'))).toBe(0)
   })
 
   it('opens only what is there for this person', () => {

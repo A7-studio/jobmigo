@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Job } from '#/lib/jobs-api'
-import { jobGroups } from '#/lib/my-jobs'
+import type { EvaluatedRequirement, Job } from '#/lib/jobs-api'
+import { jobGroups, stepDays, stepOf, tally, wantedList } from '#/lib/my-jobs'
 import type { JobLine } from '#/lib/my-jobs'
 import { todayCards } from '#/lib/today'
 import type { PreparationItem } from '#/lib/prepare-api'
@@ -59,7 +59,7 @@ const group = (
   )
 
 const say = (lines: JobLine[]) =>
-  lines.map((l) => `${l.job.id}: ${l.note} (${l.press})`)
+  lines.map((l) => `${l.job.id}: ${l.note} (${l.asks})`)
 
 describe('my jobs', () => {
   it('says what each unfinished job needs, and where pressing it goes', () => {
@@ -77,15 +77,15 @@ describe('my jobs', () => {
       { opened: ['sent'] },
     )
     expect(say(groups.turn)).toEqual([
-      'sent: Did you send it? (today)',
-      'cv: CV is ready (today)',
-      'fix: 2 lines need you (today)',
-      'unsure: Still want it? (today)',
-      'broke: CV did not finish (today)',
-      'who: Check your profile (today)',
-      'new: Not started (page)',
+      'sent: Did you send it? (card)',
+      'cv: CV is ready (card)',
+      'fix: 2 lines need you (card)',
+      'unsure: Still want it? (card)',
+      'broke: CV did not finish (card)',
+      'who: Check your profile (card)',
+      'new: Not started (start)',
     ])
-    expect(say(groups.writing)).toEqual(['busy:  (page)'])
+    expect(say(groups.writing)).toEqual(['busy: Writing (writing)'])
     expect(groups.waiting).toEqual([])
     expect(groups.finished).toEqual([])
   })
@@ -115,18 +115,18 @@ describe('my jobs', () => {
       { hidden: [job('old', { status: 'dismissed' })] },
     )
     expect(say(groups.turn)).toEqual([
-      'meet: Interview (tell)',
-      'won: Offer (tell)',
+      'meet: Interview (news)',
+      'won: Offer (news)',
     ])
     expect(say(groups.waiting)).toEqual([
-      'recent: Applied 2 days ago (tell)',
-      'quiet: Applied 3 days ago (tell)',
-      'answered: They replied (tell)',
+      'recent: Applied 2 days ago (news)',
+      'quiet: Applied 3 days ago (news)',
+      'answered: They replied (news)',
     ])
     expect(say(groups.finished)).toEqual([
-      'no: They said no (tell)',
-      'no-early: They said no (tell)',
-      'silent: No answer (tell)',
+      'no: They said no (news)',
+      'no-early: They said no (news)',
+      'silent: No answer (news)',
       'old: Hidden (hidden)',
     ])
   })
@@ -146,5 +146,65 @@ describe('my jobs', () => {
         .flat()
         .map((l) => l.job.id),
     ).toEqual(['cv', 'due'])
+  })
+
+  it('names the day of an interview that is still to come', () => {
+    const meet = (interviewedOn: string | null) =>
+      group([job('m', { stage: 'interviewing', interviewedOn })]).turn[0].note
+    expect(meet('2027-01-06')).toBe('Interview 6 Jan')
+    expect(meet('2026-12-10')).toBe('Interview')
+    expect(meet(null)).toBe('Interview')
+  })
+
+  it('knows how far each job came, also after it ended', () => {
+    const lines = group([job('cv'), job('new')], [prepared('cv', {})]).turn
+    expect(lines.map(stepOf)).toEqual([0, -1])
+    const applied = '2026-12-20T09:00:00'
+    const jobs = [
+      job('sent', { stage: 'applied', appliedAt: applied }),
+      job('met', {
+        stage: 'closed',
+        outcome: 'rejected',
+        appliedAt: applied,
+        interviewedOn: '2026-12-28',
+      }),
+      job('won', { stage: 'offer', outcome: 'offer', appliedAt: applied }),
+      job('new'),
+    ]
+    expect(jobs.map((j) => stepOf({ job: j }))).toEqual([1, 2, 3, -1])
+    expect(tally(jobs)).toEqual({ applied: 3, interviews: 2 })
+    expect(stepDays(jobs[1], '2026-12-19T09:00:00')).toEqual([
+      '19 Dec',
+      '20 Dec',
+      '28 Dec',
+      undefined,
+    ])
+  })
+
+  it('lists what they asked for, important first, without guesses', () => {
+    const need = (
+      name: string,
+      importance: string,
+      status: string,
+    ): EvaluatedRequirement =>
+      ({
+        need: name,
+        importance,
+        status,
+        evidence:
+          status === 'met' ? [{ kind: 'skill', id: 's', text: '' }] : [],
+      }) as unknown as EvaluatedRequirement
+    const all = [
+      need('SAP', 'nice', 'gap'),
+      need('Payroll', 'important', 'met'),
+      need('Travel', 'important', 'unknown'),
+      need('IFRS', 'important', 'partial'),
+    ]
+    expect(wantedList(all)).toEqual([
+      { need: 'Payroll', have: true },
+      { need: 'IFRS', have: false },
+      { need: 'SAP', have: false },
+    ])
+    expect(wantedList(all, 1)).toHaveLength(1)
   })
 })

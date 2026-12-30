@@ -184,21 +184,6 @@ describe('the Today cards', () => {
     ])
   })
 
-  it('puts the job picked under My jobs first, until it is put off', () => {
-    const cards = todayCards(
-      {
-        ...none,
-        jobs: ['a', 'b', 'c'].map((id) => job(id)),
-        preparations: ['a', 'b', 'c'].map((id) => prepared(id, 'ready')),
-      },
-      NOW,
-    )
-    const order = (later: string[]) =>
-      arrange(cards, later, 'c').map((c) => c.key)
-    expect(order([])).toEqual(['ready:c', 'ready:a', 'ready:b'])
-    expect(order(['ready:c'])).toEqual(['ready:a', 'ready:b', 'ready:c'])
-  })
-
   it('remembers opened jobs and asked questions apart, and survives a broken store', () => {
     const kept = new Map<string, string>()
     const storage = {
