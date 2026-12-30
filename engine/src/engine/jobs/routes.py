@@ -230,6 +230,19 @@ async def edit_kit(
     )
 
 
+@router.post("/{job_id}/kits/{kit_id}/preview")
+async def preview_kit(
+    request: Request, job_id: str, kit_id: str, user_id: CurrentUser
+) -> kitting.PreviewOut:
+    return await kitting.preview_kit(
+        user_id=user_id,
+        job_id=job_id,
+        kit_id=kit_id,
+        body=await _body(request),
+        database=_database(request),
+    )
+
+
 @router.post("/{job_id}/kits/{kit_id}/export")
 async def export_kit(
     request: Request, job_id: str, kit_id: str, user_id: CurrentUser

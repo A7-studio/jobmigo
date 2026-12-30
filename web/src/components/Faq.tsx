@@ -2,7 +2,7 @@
 export const FAQ: { q: string; a: string }[] = [
   {
     q: 'Is Jobmigo free?',
-    a: 'You can try it free with your own CV and no account. A free account keeps a daily list of matching jobs, 2 fit checks a month and one CV and cover letter on screen. A pass adds downloads and a bigger allowance.',
+    a: 'You can try it free with your own CV and no account. A free account keeps a daily list of matching jobs, and each month gives 2 fit checks and one CV and cover letter to download. A pass gives you a bigger allowance.',
   },
   {
     q: 'How do passes work?',

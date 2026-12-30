@@ -15,14 +15,14 @@ import hashlib
 import json
 import uuid
 import weakref
+from dataclasses import asdict
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from engine import quota
 from engine.ai.config import Env
 from engine.ai.provider import AiProvider
 from engine.cv.parse import _clean
@@ -33,8 +33,9 @@ from engine.jobs import kit_edit, kit_export, kit_write
 from engine.jobs.eval_evidence import Fact, load_facts
 from engine.jobs.kit_write import MAX_QUESTION_CHARS, MAX_QUESTIONS, PostingIn, Written
 from engine.jobs.service import _id
-from engine.models import Job, KitVersion, Profile, Track
-from engine.profile.service import _validated, latest_profile
+from engine.models import Achievement, Experience, Job, KitVersion, Profile, Track
+from engine.profile.models import MAX_ROWS, AchievementIn
+from engine.profile.service import _bump, _current, _validated, latest_profile
 from engine.storage import clean_filename
 
 MAX_VERSIONS = 10
@@ -427,7 +428,8 @@ class EditIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     path: str = Field(min_length=1, max_length=kit_edit.MAX_PATH_CHARS)
-    action: Literal["edit", "remove"]
+    # "add" takes an entry's path and writes a new statement under it.
+    action: Literal["edit", "remove", "add"]
     text: str | None = Field(default=None, max_length=kit_edit.MAX_EDIT_CHARS)
 
 
@@ -478,10 +480,14 @@ async def edit_kit(
             raise ApiError(
                 409, "not_latest", "A newer version exists. Reload this page."
             )
+        profile_version = latest.profile_version
+        if wanted.action == "add":
+            changed, profile_version = await _add_line(session, user_id, latest, wanted)
+        else:
+            changed = kit_edit.apply_edit(
+                latest.content, wanted.path, wanted.action, wanted.text
+            )
         facts = await load_facts(session, user_id, latest.profile_id)
-        changed = kit_edit.apply_edit(
-            latest.content, wanted.path, wanted.action, wanted.text
-        )
         content, check = kit_edit.recheck(
             changed, facts, int(latest.fact_check.get("omitted", 0))
         )
@@ -491,7 +497,7 @@ async def edit_kit(
             job_id=jid,
             track_id=track_id,
             profile_id=latest.profile_id,
-            profile_version=latest.profile_version,
+            profile_version=profile_version,
             doc_type=doc,
             version=latest.version + 1,
             cache_key="edit:" + hashlib.sha256(material.encode()).hexdigest()[:24],
@@ -520,6 +526,121 @@ def _name(value: object) -> object:
     return _clean(value) if isinstance(value, str) else value
 
 
+async def _add_line(
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    latest: KitVersion,
+    wanted: EditIn,
+) -> tuple[dict[str, Any], int]:
+    """Keep the person's new line as a fact of theirs, and put it under that job.
+
+    The fact is an achievement of the experience the entry was cut from, so later kits
+    and fit checks see it too. Returns the changed content and the profile version it
+    now belongs to. Kits that were up to date stay so: the only change is this line.
+    """
+    found = kit_edit.entry_for(latest.content, wanted.path)
+    profile = await _current(session, user_id)
+    if profile.id != latest.profile_id:
+        raise ApiError(409, "not_latest", "Your CV changed. Write this again first.")
+    parsed = _validated(
+        AchievementIn,
+        {"text": wanted.text, "experienceId": found["source"]["id"]},
+    )
+    mine = (Achievement.profile_id == profile.id, Achievement.user_id == user_id)
+    count, last = (
+        await session.execute(
+            select(func.count(), func.max(Achievement.position)).where(*mine)
+        )
+    ).one()
+    experience = await session.scalar(
+        select(Experience.id).where(
+            Experience.id == parsed.experience_id,
+            Experience.profile_id == profile.id,
+            Experience.user_id == user_id,
+        )
+    )
+    if experience is None:
+        raise ApiError(422, "invalid_edit", "That job is no longer in your profile.")
+    if count >= MAX_ROWS["achievement"]:
+        raise ApiError(422, "limit_reached", "There are too many of these already.")
+    fact = Achievement(
+        user_id=user_id,
+        profile_id=profile.id,
+        position=0 if last is None else last + 1,
+        status="edited",
+        text=parsed.text,
+        experience_id=experience,
+    )
+    session.add(fact)
+    await session.flush()
+    changed = kit_edit.add_bullet(latest.content, wanted.path, parsed.text, fact.id)
+    before = profile.version
+    await _bump(session, profile)
+    await session.execute(
+        update(KitVersion)
+        .where(
+            KitVersion.user_id == user_id,
+            KitVersion.job_id == latest.job_id,
+            KitVersion.track_id == latest.track_id,
+            KitVersion.profile_id == profile.id,
+            KitVersion.profile_version == before,
+        )
+        .values(profile_version=before + 1)
+    )
+    return changed, before + 1 if latest.profile_version == before else (
+        latest.profile_version
+    )
+
+
+class PreviewIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, BeforeValidator(_name), Field(min_length=1, max_length=80)]
+    contact: Annotated[str, BeforeValidator(_name), Field(max_length=200)] = ""
+
+
+class BoxOut(BaseModel):
+    path: str
+    page: int
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+class PreviewOut(BaseModel):
+    """The page as it would be saved, and where each statement is on it."""
+
+    data: str
+    lines: list[BoxOut]
+
+
+async def preview_kit(
+    *,
+    user_id: uuid.UUID,
+    job_id: str,
+    kit_id: str,
+    body: dict[str, object],
+    database: Database,
+) -> PreviewOut:
+    """Draw one saved version to look at. Flagged statements show too.
+
+    Only a download refuses them: a person cannot fix what they are not shown.
+    """
+    jid = _id(job_id)
+    kid = _id(kit_id)
+    wanted: PreviewIn = _validated(PreviewIn, body)
+    content, _, headline, _, doc_type = await _saved(database, user_id, jid, kid)
+    label = kit_export.DOC_LABELS[doc_type]
+    doc = kit_export.build_doc(content, wanted.name, wanted.contact, label, headline)
+    boxes: list[kit_export.Box] = []
+    data = await asyncio.to_thread(kit_export.render_pdf, doc, boxes)
+    return PreviewOut(
+        data=base64.b64encode(data).decode("ascii"),
+        lines=[BoxOut(**asdict(box)) for box in boxes],
+    )
+
+
 class ExportIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -546,24 +667,13 @@ _CONTENT_TYPES = {
 }
 
 
-async def export_kit(
-    *,
-    user_id: uuid.UUID,
-    job_id: str,
-    kit_id: str,
-    body: dict[str, object],
-    database: Database,
-) -> ExportOut:
-    """Make a PDF or DOCX of one saved version, on demand. Nothing is saved.
+async def _saved(
+    database: Database, user_id: uuid.UUID, jid: uuid.UUID, kid: uuid.UUID
+) -> tuple[dict[str, Any], dict[str, Any], str, str, str]:
+    """One version the person owns, checked again against their facts as they are now.
 
-    The version is checked again against the facts the person has confirmed or edited
-    now, so an export is never built from a stale check: a statement still flagged
-    refuses the export (`needs_fixing`) until it is removed or edited, or its fact is.
+    Returns its content, fact check, their headline, the company and the document.
     """
-    await quota.require_paid(database, user_id)
-    jid = _id(job_id)
-    kid = _id(kit_id)
-    wanted: ExportIn = _validated(ExportIn, body)
     async with AsyncSession(database.engine) as session:
         job = await _owned_job(session, user_id, jid)
         row = await session.scalar(
@@ -589,6 +699,29 @@ async def export_kit(
         profile = await session.get(Profile, row.profile_id)
         headline = (profile.headline or "") if profile else ""
         company, doc_type = job.company, row.doc_type
+    return content, check, headline, company, doc_type
+
+
+async def export_kit(
+    *,
+    user_id: uuid.UUID,
+    job_id: str,
+    kit_id: str,
+    body: dict[str, object],
+    database: Database,
+) -> ExportOut:
+    """Make a PDF or DOCX of one saved version, on demand. Nothing is saved.
+
+    The version is checked again against the facts the person has confirmed or edited
+    now, so an export is never built from a stale check: a statement still flagged
+    refuses the export (`needs_fixing`) until it is removed or edited, or its fact is.
+    """
+    jid = _id(job_id)
+    kid = _id(kit_id)
+    wanted: ExportIn = _validated(ExportIn, body)
+    content, check, headline, company, doc_type = await _saved(
+        database, user_id, jid, kid
+    )
     flagged = int(check["flagged"])
     if flagged:
         need = "statement still needs" if flagged == 1 else "statements still need"

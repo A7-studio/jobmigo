@@ -9,7 +9,7 @@ import type {
   KitFlag,
   KitVersion,
 } from './jobs-api'
-import { QUOTA_TITLE } from './quota'
+import { PLAN_TITLE, QUOTA_TITLE } from './quota'
 
 const DOC_ORDER: KitDocType[] = ['cv', 'letter', 'proposal', 'answers']
 
@@ -176,8 +176,8 @@ export function kitCopy(code: string): Copy {
       }
     case 'plan_required':
       return {
-        title: 'Downloads are part of a paid pass',
-        body: 'You can read and edit your CV and letter here for free. A pass lets you download them as PDF or Word.',
+        title: PLAN_TITLE,
+        body: 'Your current plan does not include this. The passes show what each one gives.',
         action: 'plans',
       }
     case 'quota_reached':

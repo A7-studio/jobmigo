@@ -356,6 +356,8 @@ export const getKits = (id: string, trackId?: string, deps: Deps = {}) =>
 export type KitEdit =
   | { path: string; action: 'remove' }
   | { path: string; action: 'edit'; text: string }
+  /** A new statement under the job at `path`, such as `entries.1`. */
+  | { path: string; action: 'add'; text: string }
 
 /** Edit or remove one statement of the latest version. It is saved as the next version. */
 export const editKit = (
@@ -365,6 +367,31 @@ export const editKit = (
   deps: Deps = {},
 ) =>
   call<KitVersion>(`/api/jobs/${id}/kits/${kitId}`, json('PATCH', change), deps)
+
+/** Where a statement is drawn: a page from 1, and fractions from its top left. */
+export type LineBox = {
+  path: string
+  page: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export type KitPreview = { data: string; lines: LineBox[] }
+
+/** The page as it would be saved, to look at and press. Flagged lines show too. */
+export const previewKit = (
+  id: string,
+  kitId: string,
+  who: { name: string; contact?: string },
+  deps: Deps = {},
+) =>
+  call<KitPreview>(
+    `/api/jobs/${id}/kits/${kitId}/preview`,
+    json('POST', who),
+    deps,
+  )
 
 export type ExportRequest = {
   format: 'pdf' | 'docx'

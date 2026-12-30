@@ -22,7 +22,7 @@ describe('pricing by currency', () => {
     expect(productsIn('USD').map((p) => [p.price, p.days])).toEqual([
       [5, 7],
       [12, 30],
-      [29, 90],
+      [49, 90],
     ])
     expect(new Set(PRODUCTS.map((p) => p.id)).size).toBe(PRODUCTS.length)
   })

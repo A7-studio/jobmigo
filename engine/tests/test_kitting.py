@@ -30,7 +30,7 @@ POSTING = "We need a Flutter engineer to build mobile apps."
 async def database(db_url: str) -> AsyncIterator[Database]:
     await upgrade(db_url)
     db = Database(db_url)
-    # Downloading is part of a paid pass, so the person in these tests has one.
+    # A pass, so the free plan's monthly limit does not stop these tests.
     connection = await asyncpg.connect(db_url)
     try:
         await connection.execute(
@@ -992,13 +992,13 @@ async def test_a_failure_in_one_document_is_raised_and_nothing_is_saved(
     assert await fetch(db_url, "select 1 from engine.kit_version") == []
 
 
-async def test_a_free_account_can_see_its_documents_but_not_download_them(
+async def test_a_free_account_can_download_the_documents_it_made(
     db_url: str, database: Database
 ) -> None:
     await confirmed_profile(db_url)
     job, track = await add_job(db_url), await add_track(db_url)
     cv, _ = await kit(database, job, track, Kit())
     await run(db_url, "delete from engine.entitlement where user_id = $1", USER)
-    with pytest.raises(ApiError) as caught:
-        await export(database, job, str(cv["id"]), format="pdf", name="Sam")
-    assert (caught.value.status, caught.value.code) == (402, "plan_required")
+    for wanted in ("pdf", "docx"):
+        made = await export(database, job, str(cv["id"]), format=wanted, name="Sam")
+        assert made["filename"].endswith(f".{wanted}") and made["data"]

@@ -40,7 +40,7 @@ export const PRODUCTS: readonly Product[] = [
   kenya('kepro', 'Pro', 'ke_pro', 699),
   dollars('week', '7 days', 'week', 7, 5),
   dollars('pro30', '30 days', 'pro', 30, 12),
-  dollars('pro90', '90 days', 'pro', 90, 29),
+  dollars('pro90', '90 days', 'pro', 90, 49),
 ]
 
 export const productById = (id: unknown): Product | undefined =>
