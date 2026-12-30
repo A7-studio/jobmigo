@@ -37,6 +37,12 @@ export const ADMIN_PAGES = [
     needs: 'jobs.write',
   },
   {
+    to: '/admin/sign-up-kit',
+    title: 'Sign-up kit',
+    about: 'Your standard answers for AI training sign-ups, ready to copy.',
+    needs: 'jobs.write',
+  },
+  {
     to: '/admin/telegram',
     title: 'Telegram jobs',
     about: 'Search Telegram channels for jobs and save them.',

@@ -50,7 +50,7 @@ async function staffOnly(headers: Headers): Promise<{ id: string }> {
   return { id: staff.userId }
 }
 
-function json(body: unknown, status = 200): Response {
+export function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -60,7 +60,7 @@ function json(body: unknown, status = 200): Response {
   })
 }
 
-async function asStaff(
+export async function asStaff(
   request: Request,
   deps: AiTrainingDeps,
   run: (userId: string, db: Db) => Promise<Response>,

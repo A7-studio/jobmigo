@@ -413,3 +413,13 @@ export const aiOpportunity = pgTable(
     ),
   ],
 )
+
+/** One staff member's sign-up kit: standard answers for AI training sign-up forms. */
+export const signUpKit = pgTable('sign_up_kit', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  answers: jsonb('answers').notNull().default({}),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+})

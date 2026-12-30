@@ -7,7 +7,7 @@ type Deps = { fetchFn?: typeof fetch }
 const PATH = '/api/admin/ai-training'
 const SAFE_CODE = /^[a-z][a-z_]{0,49}$/
 
-async function call<T>(
+export async function call<T>(
   url: string,
   method: string,
   body: unknown,

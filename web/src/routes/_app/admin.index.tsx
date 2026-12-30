@@ -234,7 +234,18 @@ function Today() {
       <Section
         title="Sign up next"
         count={view.signUpNext.length}
-        about="Highest tier first, leaving out any that do not take Kenya."
+        about={
+          <>
+            Highest tier first, leaving out any that do not take Kenya. Your{' '}
+            <Link
+              to="/admin/sign-up-kit"
+              className="font-bold text-accent-soft-ink"
+            >
+              sign-up kit
+            </Link>{' '}
+            has the answers ready to copy.
+          </>
+        }
       >
         {view.signUpNext.map((e) => (
           <li key={e.id} className={`${CARD} flex flex-col gap-2`}>
@@ -299,7 +310,7 @@ function Section({
 }: {
   title: string
   count: number
-  about?: string
+  about?: ReactNode
   children: ReactNode
 }) {
   if (count === 0) return null
