@@ -1,11 +1,20 @@
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { filterEntries, sortEntries } from '#/lib/ai-training'
-import type { Entry } from '#/lib/ai-training'
+import {
+  COLUMNS,
+  NO_FILTERS,
+  dueOn,
+  filterEntries,
+  inColumn,
+  needsNextStep,
+  sortEntries,
+} from '#/lib/ai-training'
+import type { Entry, Filters } from '#/lib/ai-training'
 import { handleAccountExport } from '#/server/account'
 import {
   handleAiTrainingCreate,
   handleAiTrainingDelete,
+  handleAiTrainingImport,
   handleAiTrainingList,
   handleAiTrainingUpdate,
 } from '#/server/admin/ai-training'
@@ -167,6 +176,94 @@ describe('the AI training tracker', () => {
   })
 })
 
+describe('tiers and the import', () => {
+  const importing = (id: string, rows: object[]) =>
+    handleAiTrainingImport(
+      new Request('http://app.test/api/admin/ai-training-import', {
+        method: 'POST',
+        body: JSON.stringify({ rows }),
+      }),
+      as(id),
+    )
+
+  it('keeps the tier, Kenya and the new dates, and refuses a bad tier', async () => {
+    const me = await person('me')
+    await add(me, {
+      platform: 'Mercor',
+      status: 'not_applied',
+      tier: 'B',
+      kenya: 'yes',
+      assessmentDueOn: '2026-12-31',
+      lastContactOn: '2026-12-20',
+    })
+    expect(await listed(me)).toMatchObject([
+      {
+        tier: 'B',
+        kenya: 'yes',
+        assessmentDueOn: '2026-12-31',
+        lastContactOn: '2026-12-20',
+      },
+    ])
+    const bad = await handleAiTrainingCreate(
+      send('POST', { platform: 'X', status: 'applied', tier: 'E' }),
+      as(me),
+    )
+    expect(bad.status).toBe(422)
+  })
+
+  it('adds new names, tiers untiered ones and skips the rest', async () => {
+    const me = await person('me')
+    const other = await person('other')
+    await add(me, { platform: 'G2i', status: 'assessment_pending' })
+    await add(me, { platform: 'Appen', status: 'applied', tier: 'C' })
+    await add(other, { platform: 'Mercor', status: 'applied' })
+    const r = await importing(me, [
+      { platform: 'g2i', tier: 'A' },
+      { platform: 'APPEN', tier: 'B' },
+      { platform: 'Mercor', tier: 'B', url: 'https://mercor.com/' },
+      { platform: 'Sovrano', tier: 'A', nextStep: 'Apply' },
+      { platform: 'Mer-cor', tier: 'B' },
+    ])
+    expect(r.status).toBe(200)
+    expect(await r.json()).toEqual({ added: 2, tiered: 1, skipped: 2 })
+    const mine = await listed(me)
+    expect(mine.map((e) => [e.platform, e.tier, e.status]).sort()).toEqual([
+      ['Appen', 'C', 'applied'],
+      ['G2i', 'A', 'assessment_pending'],
+      ['Mercor', 'B', 'not_applied'],
+      ['Sovrano', 'A', 'not_applied'],
+    ])
+    expect(mine.find((e) => e.platform === 'Sovrano')?.nextStepOn).toMatch(
+      /^\d{4}-\d{2}-\d{2}$/,
+    )
+    expect(mine.find((e) => e.platform === 'Mercor')?.nextStepOn).toBeNull()
+    // The other person's list is untouched.
+    expect(await listed(other)).toHaveLength(1)
+  })
+
+  it('refuses links that are not web addresses, and anyone not staff', async () => {
+    const me = await person('me')
+    const r = await importing(me, [
+      { platform: 'X', url: 'javascript:alert(1)' },
+    ])
+    expect(r.status).toBe(422)
+    const denied = await handleAiTrainingImport(
+      new Request('http://app.test/api/admin/ai-training-import', {
+        method: 'POST',
+        body: JSON.stringify({ rows: [{ platform: 'X' }] }),
+      }),
+      {
+        db,
+        requireStaff: async () => {
+          throw new PermissionDeniedError()
+        },
+      },
+    )
+    expect(denied.status).toBe(403)
+    expect(await listed(me)).toHaveLength(0)
+  })
+})
+
 const entry = (id: string, patch: Partial<Entry> = {}): Entry => ({
   id,
   platform: id,
@@ -179,6 +276,10 @@ const entry = (id: string, patch: Partial<Entry> = {}): Entry => ({
   appliedOn: null,
   interviewedOn: null,
   notes: '',
+  tier: null,
+  kenya: 'unknown',
+  lastContactOn: null,
+  assessmentDueOn: null,
   updatedAt: '2026-12-01T00:00:00.000Z',
   ...patch,
 })
@@ -210,11 +311,51 @@ describe('the tracker list', () => {
     ])
   })
 
-  it('splits by whether the interview happened', () => {
-    expect(filterEntries(entries, 'interviewed').map((e) => e.id)).toEqual([
-      'talked',
-    ])
-    expect(filterEntries(entries, 'not_interviewed')).toHaveLength(5)
-    expect(filterEntries(entries, 'all')).toHaveLength(6)
+  it('filters by tier, Kenya, action needed and name', () => {
+    const list = [
+      entry('Mercor', { tier: 'B', kenya: 'yes', nextStep: 'x' }),
+      entry('Appen', { tier: 'C', kenya: 'no', nextStep: 'x' }),
+      entry('Quiet', { nextStepOn: '2026-12-01' }),
+      entry('Blank'),
+    ]
+    const ids = (f: Partial<Filters>) =>
+      filterEntries(list, { ...NO_FILTERS, ...f }, '2026-12-10').map(
+        (e) => e.id,
+      )
+    expect(ids({ tier: 'B' })).toEqual(['Mercor'])
+    expect(ids({ tier: 'none' })).toEqual(['Quiet', 'Blank'])
+    expect(ids({ kenya: 'no' })).toEqual(['Appen'])
+    expect(ids({ needsAction: true })).toEqual(['Quiet', 'Blank'])
+    expect(ids({ query: 'merc' })).toEqual(['Mercor'])
+    expect(ids({})).toHaveLength(4)
+  })
+
+  it('puts each stage in its board column', () => {
+    const list = [
+      entry('a', { status: 'not_applied' }),
+      entry('b', { status: 'assessment_passed' }),
+      entry('c', { status: 'assessment_pending' }),
+      entry('d', { status: 'closed' }),
+    ]
+    const ids = (key: string) =>
+      inColumn(
+        list,
+        COLUMNS.find((c) => c.key === key)!,
+      ).map((e) => e.id)
+    expect(ids('to_apply')).toEqual(['a'])
+    expect(ids('assessment').sort()).toEqual(['b', 'c'])
+    expect(ids('over')).toEqual(['d'])
+  })
+
+  it('counts an assessment deadline as the due day when it comes first', () => {
+    expect(
+      dueOn(
+        entry('x', { nextStepOn: '2026-12-20', assessmentDueOn: '2026-12-12' }),
+      ),
+    ).toBe('2026-12-12')
+    expect(dueOn(entry('y'))).toBeNull()
+    expect(needsNextStep(entry('z', { status: 'not_applied' }))).toBe(false)
+    expect(needsNextStep(entry('z', { status: 'closed' }))).toBe(false)
+    expect(needsNextStep(entry('z'))).toBe(true)
   })
 })

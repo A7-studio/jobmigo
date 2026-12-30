@@ -1,6 +1,7 @@
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { STATUSES } from '#/lib/ai-training'
+import { KENYA, STATUSES, TIERS } from '#/lib/ai-training'
+import { MAX_IMPORT, nameKey } from '#/lib/ai-training-import'
 import type { Entry, EntryInput } from '#/lib/ai-training'
 import { readBody } from '../body'
 import { getDb } from '../db/client'
@@ -14,18 +15,24 @@ const MAX_BODY_BYTES = 16 * 1024
 const words = (max: number) => z.string().trim().max(max).default('')
 const day = z.iso.date().nullable().default(null)
 
+// Shown as a link, so only web addresses: never `javascript:` and the like.
+const link = words(500).refine((u) => u === '' || /^https?:\/\/\S+$/i.test(u))
+
 const input = z.object({
   platform: z.string().trim().min(1).max(80),
   role: words(160),
   status: z.enum(STATUSES),
-  // Shown as a link, so only web addresses: never `javascript:` and the like.
-  url: words(500).refine((u) => u === '' || /^https?:\/\/\S+$/i.test(u)),
+  url: link,
   pay: words(120),
   nextStep: words(300),
   nextStepOn: day,
   appliedOn: day,
   interviewedOn: day,
   notes: words(4000),
+  tier: z.enum(TIERS).nullable().default(null),
+  kenya: z.enum(KENYA).default('unknown'),
+  lastContactOn: day,
+  assessmentDueOn: day,
 }) satisfies z.ZodType<EntryInput>
 
 const withId = input.extend({ id: z.uuid() })
@@ -79,6 +86,10 @@ const columns = {
   appliedOn: aiOpportunity.appliedOn,
   interviewedOn: aiOpportunity.interviewedOn,
   notes: aiOpportunity.notes,
+  tier: aiOpportunity.tier,
+  kenya: aiOpportunity.kenya,
+  lastContactOn: aiOpportunity.lastContactOn,
+  assessmentDueOn: aiOpportunity.assessmentDueOn,
   updatedAt: aiOpportunity.updatedAt,
 }
 
@@ -95,6 +106,8 @@ export async function listOpportunities(
   return rows.map((r) => ({
     ...r,
     status: r.status as Entry['status'],
+    tier: r.tier as Entry['tier'],
+    kenya: r.kenya as Entry['kenya'],
     updatedAt: r.updatedAt.toISOString(),
   }))
 }
@@ -151,4 +164,80 @@ export const handleAiTrainingDelete = (
       .returning({ id: aiOpportunity.id })
     if (gone.length === 0) throw new NotFoundError()
     return new Response(null, { status: 204 })
+  })
+
+const importBody = z.object({
+  rows: z
+    .array(
+      z.object({
+        platform: z.string().trim().min(1).max(80),
+        tier: z.enum(TIERS).nullable().default(null),
+        url: link,
+        status: z.enum(STATUSES).default('not_applied'),
+        nextStep: words(300),
+        notes: words(4000),
+      }),
+    )
+    .min(1)
+    .max(MAX_IMPORT),
+})
+
+/**
+ * Add many platforms at once. A name already tracked is not added again; if it has no
+ * tier yet and the row gives one, it gets that tier.
+ */
+export const handleAiTrainingImport = (
+  request: Request,
+  deps: AiTrainingDeps = {},
+) =>
+  asStaff(request, deps, async (userId, db) => {
+    const { rows } = await readBody(request, importBody, 64 * 1024)
+    const have = await db
+      .select({
+        id: aiOpportunity.id,
+        platform: aiOpportunity.platform,
+        tier: aiOpportunity.tier,
+      })
+      .from(aiOpportunity)
+      .where(eq(aiOpportunity.userId, userId))
+    const known = new Map<string, { id: string; tier: string | null }[]>()
+    for (const h of have) {
+      const key = nameKey(h.platform)
+      known.set(key, [...(known.get(key) ?? []), h])
+    }
+    const fresh: (typeof rows)[number][] = []
+    const tierIds: { id: string; tier: string }[] = []
+    let skipped = 0
+    for (const r of rows) {
+      const key = nameKey(r.platform)
+      if (key === '') continue
+      const same = known.get(key)
+      if (same) {
+        const untiered = r.tier ? same.filter((s) => s.tier === null) : []
+        for (const s of untiered) tierIds.push({ id: s.id, tier: r.tier! })
+        skipped += untiered.length === 0 ? 1 : 0
+        continue
+      }
+      known.set(key, [])
+      fresh.push(r)
+    }
+    await db.transaction(async (tx) => {
+      if (fresh.length > 0) {
+        await tx.insert(aiOpportunity).values(
+          fresh.map((r) => ({
+            ...r,
+            userId,
+            // A step that comes with the row is to do now, so Today shows it.
+            nextStepOn: r.nextStep ? sql`current_date` : null,
+          })),
+        )
+      }
+      for (const t of tierIds) {
+        await tx
+          .update(aiOpportunity)
+          .set({ tier: t.tier, updatedAt: sql`now()` })
+          .where(mine(userId, t.id))
+      }
+    })
+    return json({ added: fresh.length, tiered: tierIds.length, skipped })
   })

@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { IconButton, IconLink } from '#/components/ui/icon-button'
-import { STATUS_LABELS, isInterviewed, isOver } from '#/lib/ai-training'
+import {
+  KENYA_LABELS,
+  STATUS_LABELS,
+  isInterviewed,
+  isOver,
+} from '#/lib/ai-training'
 import type { Entry, Status } from '#/lib/ai-training'
 
 const CHIP: Partial<Record<Status, string>> = {
@@ -10,7 +15,7 @@ const CHIP: Partial<Record<Status, string>> = {
   assessment_failed: 'bg-surface-muted text-bad-ink',
 }
 
-const shortDay = (iso: string) =>
+export const shortDay = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -27,6 +32,7 @@ function facts(entry: Entry): string {
     entry.pay,
     entry.appliedOn ? `Applied ${shortDay(entry.appliedOn)}` : '',
     interview,
+    entry.lastContactOn ? `Last heard ${shortDay(entry.lastContactOn)}` : '',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -50,6 +56,10 @@ export function EntryCard({
   const name = entry.role ? `${entry.platform}, ${entry.role}` : entry.platform
   const late =
     !isOver(entry) && entry.nextStepOn !== null && entry.nextStepOn < today
+  const assessmentLate =
+    !isOver(entry) &&
+    entry.assessmentDueOn !== null &&
+    entry.assessmentDueOn < today
 
   return (
     <li className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5">
@@ -62,12 +72,22 @@ export function EntryCard({
             <p className="break-words text-sm text-muted">{entry.role}</p>
           ) : null}
         </div>
-        <span
-          className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${CHIP[entry.status] ?? 'bg-surface-muted text-ink'}`}
-        >
-          {STATUS_LABELS[entry.status]}
-        </span>
+        <div className="flex flex-wrap gap-1.5">
+          {entry.tier ? <TierChip tier={entry.tier} /> : null}
+          <span
+            className={`rounded-full px-3 py-1.5 text-xs font-extrabold ${CHIP[entry.status] ?? 'bg-surface-muted text-ink'}`}
+          >
+            {STATUS_LABELS[entry.status]}
+          </span>
+        </div>
       </div>
+      {entry.kenya !== 'unknown' ? (
+        <p
+          className={`text-xs font-bold ${entry.kenya === 'no' ? 'text-bad-ink' : 'text-faint'}`}
+        >
+          {KENYA_LABELS[entry.kenya]}
+        </p>
+      ) : null}
       <p className="break-words text-xs font-bold text-faint">{facts(entry)}</p>
       {entry.nextStep || entry.nextStepOn ? (
         <p className="break-words text-sm text-ink">
@@ -75,6 +95,15 @@ export function EntryCard({
           {entry.nextStep || 'Check in'}
           {entry.nextStepOn ? ` by ${shortDay(entry.nextStepOn)}` : ''}
           {late ? (
+            <span className="font-bold text-bad-ink"> (overdue)</span>
+          ) : null}
+        </p>
+      ) : null}
+      {entry.assessmentDueOn && !isOver(entry) ? (
+        <p className="text-sm text-ink">
+          <span className="font-bold">Assessment due </span>
+          {shortDay(entry.assessmentDueOn)}
+          {assessmentLate ? (
             <span className="font-bold text-bad-ink"> (overdue)</span>
           ) : null}
         </p>
@@ -142,5 +171,14 @@ export function EntryCard({
         </div>
       )}
     </li>
+  )
+}
+
+/** The tier as a short chip: "Tier B". */
+export function TierChip({ tier }: { tier: string }) {
+  return (
+    <span className="rounded-full border border-border px-2.5 py-1 text-xs font-extrabold text-ink">
+      Tier {tier}
+    </span>
   )
 }
