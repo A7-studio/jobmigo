@@ -249,6 +249,7 @@ export function TodayMatches() {
         <SearchSettings
           settings={data.settings}
           serpapi={data.serpapi}
+          closeTitles={data.closeTitles}
           onSaved={() => void refresh()}
         />
       )}

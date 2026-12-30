@@ -9,7 +9,13 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from engine.discovery.places import OPEN_PLACES, countries_in, outside_reach
+from engine.discovery.places import (
+    OPEN_PLACES,
+    countries_in,
+    named,
+    outside_reach,
+    text_limit,
+)
 
 _LEGAL_SUFFIXES = {
     "inc",
@@ -300,6 +306,9 @@ def residency(text: str) -> str | None:
             before = text[max(0, found.start() - 24) : found.start()]
             if _NEGATION.search(before) or _NEGATION.search(found.group(0)[:40]):
                 continue
+            # "The range for candidates based in Austin is ..." is about pay.
+            if before.casefold().endswith("for "):
+                continue
             place = found.group("place").strip()
             if place.split()[0].casefold() in _NOT_A_PLACE:
                 continue
@@ -310,9 +319,10 @@ def residency(text: str) -> str | None:
 
 
 def _place_is_mine(place: str, mine: str) -> bool:
-    words = {w.casefold() for w in re.findall(r"[^\W\d_]{2,}", place)}
-    have = {w.casefold() for w in re.findall(r"[^\W\d_]{2,}", mine)}
-    return bool(words & have) or bool(countries_in(place) & countries_in(mine))
+    there, home = named(place), named(mine)
+    if there.countries:
+        return bool(there.countries & (home.countries | home.areas))
+    return bool(there.left & home.left)
 
 
 def region_status(
@@ -334,6 +344,16 @@ def region_status(
     so the fit check has to say it here.
     """
     text = f"{title}\n{location or ''}\n{description}"
+    said = text_limit(
+        f"{title}\n{description}", [*locations, *([eligibility] if eligibility else [])]
+    )
+    if said:
+        words, inside = said
+        if inside:
+            return "compatible", words
+        # Notes or a known country to compare with; with neither, nothing to go on.
+        known = (eligibility or "").strip() or countries_in(", ".join(locations))
+        return ("mismatch" if known else "unclear"), words
     limits = [
         (name, excuse)
         for name, says, excuse in _REGION_SAYS

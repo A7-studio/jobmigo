@@ -26,6 +26,8 @@ export type DiscoverySettings = {
   maxAgeDays: number
   /** Also show jobs abroad that need a move. */
   openToRelocating: boolean
+  /** Close job titles the person switched off. */
+  skippedTitles: string[]
 }
 
 export type DiscoveryRun = {
@@ -47,6 +49,8 @@ export type DiscoveryOverview = {
   counts: Record<MatchState, number>
   /** The country the search is for, or empty when none is named. */
   country: string
+  /** Titles close to the person’s roles, switched off or not. */
+  closeTitles: string[]
   /** Google Jobs by SerpApi: needs a key on this machine, and has a monthly limit. */
   serpapi: { available: boolean; used: number; limit: number }
 }
