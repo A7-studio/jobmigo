@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { KENYA, STATUSES, TIERS } from '#/lib/ai-training'
 import { MAX_IMPORT, nameKey } from '#/lib/ai-training-import'
+import { NO_STAGES, nextStages } from '#/lib/ai-training-stages'
 import type { Entry, EntryInput } from '#/lib/ai-training'
 import { readBody } from '../body'
 import { getDb } from '../db/client'
@@ -91,7 +92,16 @@ const columns = {
   lastContactOn: aiOpportunity.lastContactOn,
   assessmentDueOn: aiOpportunity.assessmentDueOn,
   updatedAt: aiOpportunity.updatedAt,
+  firstReplyOn: aiOpportunity.firstReplyOn,
+  assessedOn: aiOpportunity.assessedOn,
+  passedOn: aiOpportunity.passedOn,
+  failedOn: aiOpportunity.failedOn,
+  workedOn: aiOpportunity.workedOn,
 }
+
+/** Today in Nairobi, YYYY-MM-DD: the day a stage is noted as reached. */
+const todayHere = () =>
+  new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Nairobi' })
 
 /** One person's entries, newest change first. */
 export async function listOpportunities(
@@ -131,7 +141,11 @@ export const handleAiTrainingCreate = (
     const entry = await readBody(request, input, MAX_BODY_BYTES)
     const [made] = await db
       .insert(aiOpportunity)
-      .values({ ...entry, userId })
+      .values({
+        ...entry,
+        ...nextStages(null, entry.status, NO_STAGES, todayHere()),
+        userId,
+      })
       .returning({ id: aiOpportunity.id })
     return json(made, 201)
   })
@@ -142,13 +156,32 @@ export const handleAiTrainingUpdate = (
 ) =>
   asStaff(request, deps, async (userId, db) => {
     const { id, ...entry } = await readBody(request, withId, MAX_BODY_BYTES)
-    const changed = await db
-      .update(aiOpportunity)
-      .set({ ...entry, updatedAt: sql`now()` })
-      .where(mine(userId, id))
-      .returning({ id: aiOpportunity.id })
-    if (changed.length === 0) throw new NotFoundError()
-    return json(changed[0])
+    return db.transaction(async (tx) => {
+      const found = await tx
+        .select(columns)
+        .from(aiOpportunity)
+        .where(mine(userId, id))
+        .for('update')
+      const had = found.at(0)
+      if (!had) throw new NotFoundError()
+      const stages = nextStages(
+        had.status as Entry['status'],
+        entry.status,
+        {
+          firstReplyOn: had.firstReplyOn,
+          assessedOn: had.assessedOn,
+          passedOn: had.passedOn,
+          failedOn: had.failedOn,
+          workedOn: had.workedOn,
+        },
+        todayHere(),
+      )
+      await tx
+        .update(aiOpportunity)
+        .set({ ...entry, ...stages, updatedAt: sql`now()` })
+        .where(mine(userId, id))
+      return json({ id })
+    })
   })
 
 export const handleAiTrainingDelete = (
