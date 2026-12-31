@@ -34,6 +34,7 @@ import {
   setEmphasis,
 } from '#/lib/tracks-api'
 import { isEmphasised, trackCopy } from '#/lib/tracks-view'
+import { needsSetup } from '#/lib/setup-view'
 import { useGuest } from '#/lib/useMe'
 import type { Track } from '#/lib/tracks-view'
 import {
@@ -255,9 +256,15 @@ function ProfilePage() {
         {notice}
       </div>
 
-      <Link to="/me" className={`${BTN} self-start`}>
-        Back to Me
-      </Link>
+      {tracksQuery.data && needsSetup(tracksQuery.data) ? (
+        <Link to="/onboarding" className={`${BTN_PRIMARY} self-start`}>
+          Done, carry on
+        </Link>
+      ) : (
+        <Link to="/me" className={`${BTN} self-start`}>
+          Back to Me
+        </Link>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1

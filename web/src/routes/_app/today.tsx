@@ -60,7 +60,7 @@ function Today() {
     <div className="w-full">
       <h1 className="sr-only">Today</h1>
       <TodayCards />
-      {guest ? <TodayQueue /> : null}
+      {guest ? <TodayQueue setup={false} /> : null}
     </div>
   )
 }

@@ -191,13 +191,14 @@ function Privacy() {
           made from it.
         </p>
         <p className="text-body">
-          Only when you ask us to read your CV into a profile draft, we send the
-          CV text (not the file) to our AI provider, OpenRouter, which returns
-          the draft. We do not send it for any other reason. Our usage records
-          keep counts and costs only, never the text. OpenRouter passes the
-          request to the company that runs the AI model. How OpenRouter and that
-          company handle what they receive is covered by their own privacy
-          policies.
+          When you add a CV, we read it for you: we send its text (not the file)
+          to an AI provider, OpenRouter or Groq, which returns the draft of your
+          profile. If you have no CV and tell us about your work instead, we do
+          the same with what you wrote. We do not send it for any other reason
+          at that point. Our usage records keep counts and costs only, never the
+          text. OpenRouter passes the request to the company that runs the AI
+          model. How these companies handle what they receive is covered by
+          their own privacy policies.
         </p>
       </section>
 

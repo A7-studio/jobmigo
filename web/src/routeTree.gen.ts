@@ -79,6 +79,7 @@ import { Route as ApiBillingOrdersRouteImport } from './routes/api/billing/order
 import { Route as ApiBillingPromoRouteImport } from './routes/api/billing/promo'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
+import { Route as ApiCvTypedRouteImport } from './routes/api/cv/typed'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
 import { Route as ApiDiscoveryBrowseRouteImport } from './routes/api/discovery/browse'
 import { Route as ApiDiscoveryRunRouteImport } from './routes/api/discovery/run'
@@ -494,6 +495,11 @@ const ApiCvIndexRoute = ApiCvIndexRouteImport.update({
   path: '/api/cv/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCvTypedRoute = ApiCvTypedRouteImport.update({
+  id: '/api/cv/typed',
+  path: '/api/cv/typed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDiscoveryIndexRoute = ApiDiscoveryIndexRouteImport.update({
   id: '/api/discovery/',
   path: '/api/discovery/',
@@ -891,6 +897,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/cv/typed': typeof ApiCvTypedRoute
   '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -1025,6 +1032,7 @@ export interface FileRoutesByTo {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/cv/typed': typeof ApiCvTypedRoute
   '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -1162,6 +1170,7 @@ export interface FileRoutesById {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/cv/typed': typeof ApiCvTypedRoute
   '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -1299,6 +1308,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/cv/typed'
     | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1433,6 +1443,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/cv/typed'
     | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1569,6 +1580,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/cv/typed'
     | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1685,6 +1697,7 @@ export interface RootRouteChildren {
   ApiBillingOrdersRoute: typeof ApiBillingOrdersRoute
   ApiBillingPromoRoute: typeof ApiBillingPromoRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiCvTypedRoute: typeof ApiCvTypedRoute
   ApiDiscoveryBrowseRoute: typeof ApiDiscoveryBrowseRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
@@ -2243,6 +2256,13 @@ declare module '@tanstack/react-router' {
       path: '/api/cv'
       fullPath: '/api/cv/'
       preLoaderRoute: typeof ApiCvIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cv/typed': {
+      id: '/api/cv/typed'
+      path: '/api/cv/typed'
+      fullPath: '/api/cv/typed'
+      preLoaderRoute: typeof ApiCvTypedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/discovery/': {
@@ -2806,6 +2826,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingOrdersRoute: ApiBillingOrdersRoute,
   ApiBillingPromoRoute: ApiBillingPromoRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiCvTypedRoute: ApiCvTypedRoute,
   ApiDiscoveryBrowseRoute: ApiDiscoveryBrowseRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,

@@ -3,6 +3,7 @@ import { callEngine } from '../engine/client'
 import type { EngineCall } from '../engine/client'
 import { CvTooLargeError, NotFoundError, toResult } from '../errors'
 import { guestHeaders, requireUser } from '../identity'
+import { forward as forwardJson } from '../profile/http'
 
 /** An early cut-off. The engine enforces the real limit and has the final say. */
 export const MAX_CV_BYTES = 5 * 1024 * 1024
@@ -106,6 +107,17 @@ export async function handleUpload(
     return failure(error)
   }
 }
+
+/** For someone without a CV: their own words, made into one by the engine. */
+export const handleTyped = (request: Request, deps: CvHttpDeps = {}) =>
+  forwardJson(request, deps, {
+    method: 'POST',
+    path: '/internal/cv/typed',
+    withBody: true,
+    status: 201,
+    timeoutMs: UPLOAD_TIMEOUT_MS,
+    event: 'cv_uploaded',
+  })
 
 export async function handleList(
   request: Request,

@@ -20,15 +20,6 @@ export type CvRow = {
   createdAt: string
 }
 
-export type DraftSummary = {
-  headline: string | null
-  experiences: unknown[]
-  skills: unknown[]
-  achievements: unknown[]
-  projects: unknown[]
-  education: unknown[]
-}
-
 export type FileCheck =
   | { ok: true }
   | { ok: false; code: 'cv_empty' | 'cv_too_large' | 'cv_unsupported_type' }
@@ -227,21 +218,4 @@ export function shouldKeepPolling(
   nowMs: number,
 ): boolean {
   return status === 'parsing' && nowMs - startedAtMs < POLL_LIMIT_MS
-}
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`
-
-/** What was found, as short phrases for the success view. */
-export function summarise(draft: DraftSummary): string[] {
-  const parts = [
-    [draft.experiences.length, 'role', 'roles'],
-    [draft.skills.length, 'skill', 'skills'],
-    [draft.achievements.length, 'achievement', 'achievements'],
-    [draft.projects.length, 'project', 'projects'],
-    [draft.education.length, 'education entry', 'education entries'],
-  ] as const
-  return parts
-    .filter(([n]) => n > 0)
-    .map(([n, one, many]) => plural(n, one, many))
 }

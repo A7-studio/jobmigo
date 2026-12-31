@@ -9,6 +9,8 @@ import { trackJob } from '#/lib/jobs-api'
 import type { Job } from '#/lib/jobs-api'
 import { momentFor } from '#/lib/moments'
 import type { Moment } from '#/lib/moments'
+import { needsSetup } from '#/lib/setup-view'
+import { listTracks } from '#/lib/tracks-api'
 import { putBack } from '#/lib/put-back'
 import type { Undo } from '#/lib/put-back'
 import { arrange, noNews } from '#/lib/today'
@@ -40,6 +42,11 @@ export function TodayCards() {
   const cvs = useQuery({
     queryKey: ['cvs'],
     queryFn: async () => (await value(listCvs())).items,
+    retry: false,
+  })
+  const tracks = useQuery({
+    queryKey: ['tracks'],
+    queryFn: () => value(listTracks()),
     retry: false,
   })
   const [later, setLater] = useState<readonly string[]>([])
@@ -210,6 +217,8 @@ export function TodayCards() {
   }
 
   const noCv = cvs.data?.length === 0
+  // They added a CV and left before the last question.
+  const halfway = tracks.data !== undefined && needsSetup(tracks.data)
   const foot = [
     open.length > 1 ? `${open.length - 1} more after this` : '',
     preparing.length > 0
@@ -248,16 +257,31 @@ export function TodayCards() {
             Add my CV
           </Link>
         </Ask>
+      ) : halfway ? (
+        <Ask question="You are almost there" heading={heading}>
+          <p className="text-ink">
+            {guest === true
+              ? 'Finish your CV, then see how well you fit a job.'
+              : 'Finish your CV and say where you can work. Then we look for jobs.'}
+          </p>
+          <Link to="/onboarding" className={BIG}>
+            Carry on
+          </Link>
+        </Ask>
       ) : (
         <Ask
           question={
-            running ? 'Searching for your jobs' : 'That is all for today'
+            guest === true
+              ? 'Found a job you like?'
+              : running
+                ? 'Searching for your jobs'
+                : 'That is all for today'
           }
           heading={heading}
         >
           <p className="text-ink">
             {guest === true
-              ? 'Paste a job link below to see how well you fit.'
+              ? 'Paste its link below to see how well you fit.'
               : running
                 ? 'This can take a minute. The best ones will appear here.'
                 : 'We look for jobs again every day. You can close this now.'}

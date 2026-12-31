@@ -1,20 +1,18 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
-import { runDiscovery } from '#/lib/discovery-api'
 import { getProfile } from '#/lib/profile-api'
 import { useGuest } from '#/lib/useMe'
 import {
   CURRENCIES,
   EMPTY_SETUP,
   MAX_ROLES,
-  SETUP_TRACK_NAME,
   checkSetup,
   roleSuggestions,
   setupCopy,
 } from '#/lib/setup-view'
 import type { Currency, SetupForm } from '#/lib/setup-view'
-import { createTrack, listTracks, patchPreferences } from '#/lib/tracks-api'
+import { saveSetup, startSearch } from '#/lib/save-setup'
 import { Spinner } from '#/components/Spinner'
 import type { WorkMode } from '#/lib/tracks-view'
 
@@ -87,23 +85,6 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
       return
     }
     setSaving(true)
-    const found = await listTracks()
-    if (!found.ok) {
-      setSaving(false)
-      setError(setupCopy(found.code).body)
-      return
-    }
-    // Use a kind-of-work you already have for jobs, so nothing is duplicated.
-    let id = found.data.find((t) => t.kind === 'job')?.id
-    if (id === undefined) {
-      const made = await createTrack(SETUP_TRACK_NAME, 'job')
-      if (!made.ok) {
-        setSaving(false)
-        setError(setupCopy(made.code).body)
-        return
-      }
-      id = made.data.id
-    }
     // Only what was answered: a blank must never wipe what the person set before.
     const p = checked.preferences
     const answered: Record<string, unknown> = {
@@ -118,21 +99,16 @@ export function SetupCard({ onDone }: { onDone: () => void }) {
       answered.salaryFloor = p.salaryFloor
       answered.currency = p.currency
     }
-    const saved = await patchPreferences(id, answered)
+    const failed = await saveSetup(answered)
     setSaving(false)
-    if (!saved.ok) {
-      setError(setupCopy(saved.code).body)
+    if (failed !== null) {
+      setError(setupCopy(failed).body)
       return
     }
     await client.invalidateQueries({ queryKey: ['tracks'] })
     onDone()
-    // The first search starts now, so there is something to look at in a minute.
     // A guest has no daily search to start.
-    if (guest === true) return
-    void runDiscovery().then(() => {
-      void client.invalidateQueries({ queryKey: ['discovery'] })
-      void client.invalidateQueries({ queryKey: ['discovery-matches'] })
-    })
+    if (guest !== true) startSearch(client)
   }
 
   return (
