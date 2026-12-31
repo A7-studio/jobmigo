@@ -224,3 +224,62 @@ def recheck(
     summary = check.summary()
     summary["edited"] = edited
     return out, summary
+
+
+# What a statement can be taken out for: nothing the person confirmed backs it.
+_UNBACKED = frozenset({"no_source", "unsupported_number", "off_entry", "empty"})
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+
+
+def take_out(
+    content: dict[str, Any], check: dict[str, Any], facts: Sequence[Fact]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A newly written document without the claims its facts do not back.
+
+    A bullet goes whole. In the summary or a paragraph only the sentence with the figure
+    goes, so the rest still reads. Nothing is written in its place. What would leave a
+    job, the summary or a paragraph empty stays, flagged, for the person. Each claim is
+    named in the check as `takenOut`, so it can be shown and put back.
+    """
+    if not check.get("flagged") or content.get("docType") == "answers":
+        return content, check
+    out = copy.deepcopy(content)
+    by_id = {str(f.id): f for f in facts}
+    taken: list[dict[str, Any]] = []
+
+    def trim(path: str, block: dict[str, Any], limit: int) -> None:
+        if "unsupported_number" not in block.get("flags", []):
+            return
+        kept: list[str] = []
+        gone: list[str] = []
+        for sentence in _SENTENCE.split(str(block["text"])):
+            tried = _block(
+                _Checker(facts), path, {**block, "text": sentence}, by_id, limit
+            )
+            bad = "unsupported_number" in tried["flags"]
+            (gone if bad else kept).append(sentence)
+        if kept and gone:
+            block["text"] = " ".join(kept)
+            taken.extend({"text": text, "entryId": None} for text in gone)
+
+    if out.get("docType") == "cv":
+        if isinstance(out.get("summary"), dict):
+            trim("summary", out["summary"], SUMMARY_CHARS)
+        for entry in out.get("entries", []):
+            bullets = entry.get("bullets", [])
+            good = [b for b in bullets if not _UNBACKED & set(b.get("flags", []))]
+            if not good:
+                continue
+            taken.extend(
+                {"text": b["text"], "entryId": entry["source"]["id"]}
+                for b in bullets
+                if b not in good and b["text"]
+            )
+            entry["bullets"] = good
+    else:
+        for n, block in enumerate(out.get("paragraphs", []), start=1):
+            trim(f"paragraphs.{n}", block, PARAGRAPH_CHARS)
+    fresh, summary = recheck(out, facts, int(check.get("omitted", 0)))
+    if taken:
+        summary["takenOut"] = taken
+    return fresh, summary

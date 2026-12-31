@@ -6,7 +6,15 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 
 from engine.auth import CurrentUser
 from engine.guest import forbid_guest, spend
-from engine.jobs import evaluating, kitting, preparing, screening, service, targets
+from engine.jobs import (
+    evaluating,
+    kitting,
+    post_check,
+    preparing,
+    screening,
+    service,
+    targets,
+)
 from engine.jobs.applied_for_url import AppliedOut, applied_for_url
 from engine.jobs.apply_queue import ApplyLinkOut, QueueItem, apply_queue, link_form
 from engine.jobs.form_answer import FormAnswerOut, form_answer
@@ -247,12 +255,31 @@ async def preview_kit(
 async def export_kit(
     request: Request, job_id: str, kit_id: str, user_id: CurrentUser
 ) -> kitting.ExportOut:
+    """The file, only while the job's post is there to apply to."""
+    body = await _body(request)
+    seen = body.pop("postSeen", False)
+    await post_check.require_post(
+        user_id=user_id,
+        job_id=job_id,
+        seen=seen is True,
+        database=_database(request),
+    )
     return await kitting.export_kit(
         user_id=user_id,
         job_id=job_id,
         kit_id=kit_id,
-        body=await _body(request),
+        body=body,
         database=_database(request),
+    )
+
+
+@router.get("/{job_id}/post")
+async def job_post(
+    request: Request, job_id: str, user_id: CurrentUser
+) -> post_check.PostOut:
+    """Whether the job's link still opens its post."""
+    return await post_check.check_post(
+        user_id=user_id, job_id=job_id, database=_database(request)
     )
 
 

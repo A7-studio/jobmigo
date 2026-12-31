@@ -1,11 +1,14 @@
 """The internal CV routes. Auth comes from the `/internal` router that includes this."""
 
+import json
+
 from fastapi import APIRouter, Depends, Request, Response
 
 from engine.auth import CurrentUser
-from engine.cv import parse_service, service
+from engine.cv import parse_service, service, typed
 from engine.cv.runner import run_extraction
 from engine.db import Database
+from engine.errors import ApiError
 from engine.guest import spend
 from engine.storage import ObjectStore, S3Store, load_storage_config
 
@@ -43,6 +46,27 @@ async def upload(request: Request, user_id: CurrentUser) -> service.CvOut:
         user_id=user_id,
         data=body,
         filename=service.display_name(request.headers.get("x-filename")),
+        database=_database(request),
+        store=_store(request),
+        extract=extract,
+    )
+
+
+@router.post("/typed", status_code=201)
+async def write(request: Request, user_id: CurrentUser) -> service.CvOut:
+    """For someone without a CV: what they typed becomes one."""
+    raw = await service.read_body(
+        request.stream(), _declared_length(request.headers.get("content-length"))
+    )
+    try:
+        body = json.loads(raw)
+    except ValueError:
+        raise ApiError(422, "validation_failed", "Send your words as JSON.") from None
+    extract = getattr(request.app.state, "extractor", None) or run_extraction
+    return await service.upload_cv(
+        user_id=user_id,
+        data=typed.typed_cv(body),
+        filename=typed.FILENAME,
         database=_database(request),
         store=_store(request),
         extract=extract,

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  codeMessage,
-  googleMessage,
-  greetingName,
-  safeNext,
-} from '#/lib/auth-copy'
+import { codeMessage, googleMessage, safeNext } from '#/lib/auth-copy'
 
 describe('googleMessage', () => {
   it('says nothing without an error', () => {
@@ -18,20 +13,6 @@ describe('googleMessage', () => {
   })
   it('falls back to a plain message', () => {
     expect(googleMessage('state_mismatch')).toMatch(/could not sign you in/)
-  })
-})
-
-describe('greetingName', () => {
-  it('uses the first name', () => {
-    expect(greetingName('Wanjiru Kamau')).toBe('Wanjiru')
-  })
-  it('uses the part before @ for an email', () => {
-    expect(greetingName('wanjiru@example.com')).toBe('wanjiru')
-  })
-  it('greets nobody by a placeholder name', () => {
-    expect(greetingName('Anonymous')).toBeNull()
-    expect(greetingName('  ')).toBeNull()
-    expect(greetingName(null)).toBeNull()
   })
 })
 

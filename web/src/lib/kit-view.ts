@@ -217,6 +217,18 @@ export function kitCopy(code: string): Copy {
         body: 'Edit or remove what is flagged above, then try again. If nothing is flagged there, a fact it cites has changed in your profile, so write the kit again.',
         action: 'none',
       }
+    case 'post_gone':
+      return {
+        title: 'This job post is gone',
+        body: 'Its link does not open a job post any more, so the CV cannot be downloaded.',
+        action: 'none',
+      }
+    case 'post_unsure':
+      return {
+        title: 'Open the job post first',
+        body: 'We could not check that it is still there. Open it, tell us it opened, then download.',
+        action: 'none',
+      }
     case 'not_latest':
       return {
         title: 'There is a newer version',

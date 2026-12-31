@@ -110,3 +110,21 @@ export function currencyForCountry(
 export function currencyForZone(zone: string | null | undefined): Currency {
   return zone === 'Africa/Nairobi' || !zone ? 'KES' : 'USD'
 }
+
+/** CVs a pass gives while it lasts, as in the engine's limits. 90 days is 3 months of 30. */
+export const CVS_IN: Record<ProductId, number> = {
+  starter: 2,
+  plus: 6,
+  kepro: 15,
+  week: 10,
+  pro30: 30,
+  pro90: 90,
+}
+
+/** "About KES 58 for each CV": what one CV costs when the whole pass is used. */
+export function eachCv(product: Product): string {
+  const each = product.price / CVS_IN[product.id]
+  return product.currency === 'USD'
+    ? `About $${each.toFixed(2)} for each CV`
+    : `About ${kes(Math.round(each))} for each CV`
+}

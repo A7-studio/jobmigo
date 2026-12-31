@@ -639,7 +639,7 @@ async def list_matches(
 
 
 # Said when a job held from an earlier search no longer fits any track.
-NO_LONGER_FITS = "No longer matches your tracks"
+NO_LONGER_FITS = "No longer one of the jobs you want"
 
 
 async def rescore_open(*, user_id: uuid.UUID, database: Database) -> dict[str, int]:

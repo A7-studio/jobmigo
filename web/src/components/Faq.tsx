@@ -39,10 +39,10 @@ export const FAQ: { q: string; a: string }[] = [
 ]
 
 /** The questions as a list that opens and closes without any script. */
-export function FaqList() {
+export function FaqList({ items = FAQ }: { items?: typeof FAQ }) {
   return (
     <div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-surface">
-      {FAQ.map((item) => (
+      {items.map((item) => (
         <details key={item.q} className="group px-5 py-1">
           <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-2 text-base font-bold text-ink [&::-webkit-details-marker]:hidden">
             {item.q}

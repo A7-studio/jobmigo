@@ -78,8 +78,8 @@ function AiUsagePage() {
           title="This page is for staff"
           body="It shows what the AI calls cost. Your account has no staff role, so there is nothing to show here."
         >
-          <Link to="/settings" className={BTN}>
-            Back to Settings
+          <Link to="/me" className={BTN}>
+            Back to Me
           </Link>
         </Problem>
       </div>

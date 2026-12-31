@@ -49,9 +49,9 @@ function Privacy() {
           Besides sign-in emails and receipts, we send a welcome when you join,
           a reminder before a pass ends, a daily email when the search finds new
           jobs for you, and now and then a note such as one a week after a pass
-          ends. You can switch off the daily email and the notes in Settings or
-          from the link in each one. We keep a record of which of these we sent,
-          so none is sent twice; it is deleted with your account.
+          ends. You can switch off the daily email and the notes in Me or from
+          the link in each one. We keep a record of which of these we sent, so
+          none is sent twice; it is deleted with your account.
         </p>
       </section>
 
@@ -100,8 +100,8 @@ function Privacy() {
           Only when you ask for a drafted answer, we send the question, the
           saved job posting and the profile facts you confirmed to our AI
           provider, OpenRouter, which returns a draft. The draft is shown to you
-          to edit; we do not keep it. You can disconnect the extension from
-          Settings at any time, which stops it working straight away.
+          to edit; we do not keep it. You can disconnect the extension from Me
+          at any time, which stops it working straight away.
         </p>
       </section>
 
@@ -191,13 +191,14 @@ function Privacy() {
           made from it.
         </p>
         <p className="text-body">
-          Only when you ask us to read your CV into a profile draft, we send the
-          CV text (not the file) to our AI provider, OpenRouter, which returns
-          the draft. We do not send it for any other reason. Our usage records
-          keep counts and costs only, never the text. OpenRouter passes the
-          request to the company that runs the AI model. How OpenRouter and that
-          company handle what they receive is covered by their own privacy
-          policies.
+          When you add a CV, we read it for you: we send its text (not the file)
+          to an AI provider, OpenRouter or Groq, which returns the draft of your
+          profile. If you have no CV and tell us about your work instead, we do
+          the same with what you wrote. We do not send it for any other reason
+          at that point. Our usage records keep counts and costs only, never the
+          text. OpenRouter passes the request to the company that runs the AI
+          model. How these companies handle what they receive is covered by
+          their own privacy policies.
         </p>
       </section>
 

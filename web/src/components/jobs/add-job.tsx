@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Icon } from '#/components/ui/icons'
-import {
-  BTN_GHOST,
-  BTN_PRIMARY,
-  BTN_PRIMARY_SM,
-  Problem,
-} from '#/components/cv/parts'
+import { BTN_PRIMARY, BTN_PRIMARY_SM, Problem } from '#/components/cv/parts'
 import { addJob, fetchJobPage } from '#/lib/jobs-api'
 import type { JobFull } from '#/lib/jobs-api'
 import {
@@ -37,18 +32,18 @@ export function AddJob({
   onSaved,
   onClose,
   onUnauthorized,
-  embedded = false,
+  link: given,
 }: {
   onSaved: (job: JobFull) => void
   onClose: () => void
   onUnauthorized: () => void
-  /** Shown inside a card that has its own heading: no frame and no title of its own. */
-  embedded?: boolean
+  /** A link already pasted: it is read at once, and Back gives it up. */
+  link?: string
 }) {
   const [step, setStep] = useState<Step>('link')
-  const [link, setLink] = useState('')
+  const [link, setLink] = useState(given ?? '')
   const [linkError, setLinkError] = useState<string | null>(null)
-  const [reading, setReading] = useState(false)
+  const [reading, setReading] = useState(given !== undefined)
   const [saving, setSaving] = useState(false)
   const [failure, setFailure] = useState<Failure | null>(null)
   const [form, setForm] = useState<AddForm>(EMPTY)
@@ -63,13 +58,13 @@ export function AddJob({
 
   const first = useRef(true)
   useEffect(() => {
-    // Inside a page that is not about adding a job, opening the page must not move focus.
+    // Opening the page must not move focus.
     const opening = first.current
     first.current = false
-    if (opening && embedded) return
+    if (opening) return
     if (step === 'link') linkInput.current?.focus()
     else firstField.current?.focus()
-  }, [step, embedded])
+  }, [step])
 
   const set = (key: keyof AddForm, value: string) => {
     setForm((current) => ({ ...current, [key]: value }))
@@ -112,6 +107,13 @@ export function AddJob({
     setStep('form')
   }
 
+  const started = useRef(false)
+  useEffect(() => {
+    if (given === undefined || started.current) return
+    started.current = true
+    void read()
+  })
+
   function pasteInstead() {
     setFailure(null)
     setFinalUrl(readableLink(link.trim()) ? link.trim() : null)
@@ -148,38 +150,10 @@ export function AddJob({
   }
 
   const busy = reading || saving
-  // Inside a card on Today the buttons are smaller; on the Jobs page they keep their size.
-  const primary = embedded ? BTN_PRIMARY_SM : BTN_PRIMARY
+  const primary = given === undefined ? BTN_PRIMARY_SM : BTN_PRIMARY
 
   return (
-    <section
-      aria-labelledby={embedded ? undefined : 'add-job-title'}
-      aria-label={embedded ? 'Add a job' : undefined}
-      className={
-        embedded
-          ? 'flex flex-col gap-4'
-          : 'flex flex-col gap-4 rounded-[20px] border border-border bg-surface p-5'
-      }
-    >
-      {embedded ? null : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2
-            id="add-job-title"
-            className="font-display text-[17px] font-bold text-ink"
-          >
-            Add a job
-          </h2>
-          <button
-            type="button"
-            className={BTN_GHOST}
-            onClick={onClose}
-            disabled={busy}
-          >
-            Close
-          </button>
-        </div>
-      )}
-
+    <section aria-label="Add a job" className="flex flex-col gap-4">
       {step === 'link' && (
         <form
           noValidate
@@ -190,24 +164,24 @@ export function AddJob({
           }}
           className="flex flex-col gap-3"
         >
-          <label className={LABEL}>
-            Link to the job posting
-            <span className="relative">
-              <input
-                ref={linkInput}
-                type="url"
-                inputMode="url"
-                value={link}
-                placeholder="https://"
-                aria-invalid={linkError ? true : undefined}
-                aria-describedby={`link-hint${linkError ? ' link-err' : ''}`}
-                onChange={(event) => {
-                  setLink(event.target.value)
-                  setLinkError(null)
-                }}
-                className={`${FIELD} min-h-11 w-full ${embedded ? 'pr-14' : ''}`}
-              />
-              {embedded ? (
+          {given === undefined ? (
+            <label className={LABEL}>
+              Link to the job posting
+              <span className="relative">
+                <input
+                  ref={linkInput}
+                  type="url"
+                  inputMode="url"
+                  value={link}
+                  placeholder="https://"
+                  aria-invalid={linkError ? true : undefined}
+                  aria-describedby={`link-hint${linkError ? ' link-err' : ''}`}
+                  onChange={(event) => {
+                    setLink(event.target.value)
+                    setLinkError(null)
+                  }}
+                  className={`${FIELD} min-h-11 w-full pr-14`}
+                />
                 <button
                   type="submit"
                   disabled={busy}
@@ -216,18 +190,18 @@ export function AddJob({
                 >
                   <Icon name="arrow-right" size={18} />
                 </button>
-              ) : null}
-            </span>
-            <span id="link-hint" className={HINT}>
-              We read the public page only when the site allows it. Otherwise
-              you can paste the text.
-            </span>
-            {linkError && (
-              <span id="link-err" className="text-xs font-bold text-bad-ink">
-                {linkError}
               </span>
-            )}
-          </label>
+              <span id="link-hint" className={HINT}>
+                We read the public page only when the site allows it. Otherwise
+                you can paste the text.
+              </span>
+              {linkError && (
+                <span id="link-err" className="text-xs font-bold text-bad-ink">
+                  {linkError}
+                </span>
+              )}
+            </label>
+          ) : null}
           {reading && (
             <p role="status" className="text-sm font-bold text-muted">
               Reading the page…
@@ -250,18 +224,13 @@ export function AddJob({
             </Problem>
           )}
           <div className="flex flex-wrap gap-2.5">
-            {embedded ? null : (
-              <button type="submit" className={primary} disabled={busy}>
-                {reading ? 'Reading…' : 'Read the page'}
-              </button>
-            )}
             <button
               type="button"
               className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
               disabled={busy}
-              onClick={pasteInstead}
+              onClick={given === undefined ? pasteInstead : onClose}
             >
-              Paste the text instead
+              {given === undefined ? 'Paste the text instead' : 'Back'}
             </button>
           </div>
         </form>
@@ -475,6 +444,7 @@ export function AddJob({
               className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-accent-soft-ink underline"
               disabled={busy}
               onClick={() => {
+                if (given !== undefined) return onClose()
                 setFailure(null)
                 setStep('link')
               }}

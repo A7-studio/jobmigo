@@ -367,3 +367,35 @@ html {
     display: none;
   }
 }
+
+/* Jobmigo's own mark: a pencil line under the words a job asked for. */
+@keyframes draw {
+  from {
+    background-size: 0 7px;
+  }
+}
+.pencil {
+  padding-bottom: 4px;
+  color: inherit;
+  font-weight: 700;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5C22 2 38 6.5 60 4S99 2.5 119 4.5' fill='none' stroke='%23d97757' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")
+    0 100% / 100% 7px no-repeat;
+  animation: draw 0.5s 0.25s ease-out both;
+}
+[data-reveal='pending'] .pencil {
+  animation: none;
+}
+[data-reveal='in'] .pencil {
+  animation-delay: 0.6s;
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-8px);
+  }
+}
+.hop {
+  animation: hop 0.45s ease-out;
+}

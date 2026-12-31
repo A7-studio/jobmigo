@@ -15,7 +15,7 @@ import hashlib
 import json
 import uuid
 import weakref
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
@@ -309,7 +309,8 @@ async def _generate(
     for doc, outcome in zip(todo, outcomes, strict=True):
         if isinstance(outcome, BaseException):
             raise outcome
-        written[doc] = outcome
+        content, check = kit_edit.take_out(outcome.content, outcome.fact_check, facts)
+        written[doc] = replace(outcome, content=content, fact_check=check)
 
     async with AsyncSession(database.engine) as session:
         # One lock per job and track keeps two saves from taking one version number.
@@ -491,6 +492,14 @@ async def edit_kit(
         content, check = kit_edit.recheck(
             changed, facts, int(latest.fact_check.get("omitted", 0))
         )
+        # Claims taken out when it was written stay listed until one is put back.
+        left = [
+            t
+            for t in latest.fact_check.get("takenOut", [])
+            if not (wanted.action == "add" and _clean(wanted.text) == t["text"])
+        ]
+        if left:
+            check["takenOut"] = left
         material = f"{latest.cache_key}|{wanted.path}|{wanted.action}|{wanted.text}"
         row = KitVersion(
             user_id=user_id,

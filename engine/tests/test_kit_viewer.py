@@ -13,6 +13,7 @@ from tests.test_cv_routes import USER_A, USER_B, auth, http
 from tests.test_jobs_routes import add
 from tests.test_kit_routes import add_track, app, run  # noqa: F401  (app is a fixture)
 
+TAKEN = "Used Kafka to send 300 events a second."
 WHO = {"name": "Sam Gichu", "contact": "sam@example.com"}
 
 
@@ -84,7 +85,18 @@ async def save_cv(
         uuid.UUID(track),
         profile,
         json.dumps(content),
-        json.dumps({"blocks": 1, "flagged": 1, "flags": [], "omitted": 0}),
+        json.dumps(
+            {
+                "blocks": 1,
+                "flagged": 1,
+                "flags": [],
+                "omitted": 0,
+                "takenOut": [
+                    {"text": TAKEN, "entryId": str(experience)},
+                    {"text": "Other.", "entryId": None},
+                ],
+            }
+        ),
     )
     return str(row)
 
@@ -128,7 +140,7 @@ async def test_a_flagged_kit_can_be_seen_and_a_line_added_to_it(
             json={
                 "path": "entries.1",
                 "action": "add",
-                "text": "Used Kafka to send 300 events a second.",
+                "text": TAKEN,
             },
         )
         assert r.status_code == 200, r.text
@@ -138,6 +150,8 @@ async def test_a_flagged_kit_can_be_seen_and_a_line_added_to_it(
         assert line["flags"] == [] and line["edited"] is True
         assert line["sources"][0]["kind"] == "achievement"
         assert body["stale"] is False and body["version"] == 2
+        # Put back, it is no longer listed as taken out; the other still is.
+        assert [t["text"] for t in body["factCheck"]["takenOut"]] == ["Other."]
 
         profile = await client.get("/internal/profile", headers=auth(USER_A))
         assert "Used Kafka to send 300 events a second." in profile.text

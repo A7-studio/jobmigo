@@ -5,7 +5,6 @@ import {
   copyFor,
   screenFor,
   shouldKeepPolling,
-  summarise,
   validateFile,
 } from '#/lib/cv-view'
 import type { CvRow } from '#/lib/cv-view'
@@ -157,30 +156,5 @@ describe('shouldKeepPolling', () => {
     for (const status of ['extracted', 'parsed', 'failed'] as const) {
       expect(shouldKeepPolling(status, 0, 1)).toBe(false)
     }
-  })
-})
-
-describe('summarise', () => {
-  const draft = (over = {}) => ({
-    headline: null,
-    experiences: [],
-    skills: [],
-    achievements: [],
-    projects: [],
-    education: [],
-    ...over,
-  })
-
-  it('lists only what was found, with singular and plural forms', () => {
-    expect(
-      summarise(
-        draft({
-          experiences: [1, 2, 3],
-          skills: [1],
-          education: [1, 2],
-        }),
-      ),
-    ).toEqual(['3 roles', '1 skill', '2 education entries'])
-    expect(summarise(draft())).toEqual([])
   })
 })

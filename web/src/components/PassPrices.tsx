@@ -13,7 +13,7 @@ type Tier = {
 }
 
 // The allowances match what each plan really gives (see the engine's plan limits).
-const FREE: Tier = {
+export const FREE: Tier = {
   name: 'Free',
   free: true,
   points: [
@@ -24,7 +24,10 @@ const FREE: Tier = {
   ],
 }
 
-const POINTS: Record<Product['id'], { badge?: string; points: string[] }> = {
+export const POINTS: Record<
+  Product['id'],
+  { badge?: string; points: string[] }
+> = {
   starter: {
     points: [
       'A daily list of jobs that match you',
@@ -77,6 +80,21 @@ const POINTS: Record<Product['id'], { badge?: string; points: string[] }> = {
   },
 }
 
+/** Shillings first, then what fits the device's place. Anyone can switch. */
+export function useCurrency() {
+  const [currency, setCurrency] = useState<Currency>('KES')
+  useEffect(() => {
+    try {
+      setCurrency(
+        currencyForZone(Intl.DateTimeFormat().resolvedOptions().timeZone),
+      )
+    } catch {
+      // keep shillings
+    }
+  }, [])
+  return [currency, setCurrency] as const
+}
+
 /** About what one day of a pass costs, rounded the way the currency is written. */
 function perDay(product: Product): string {
   const day = product.price / product.days
@@ -120,17 +138,9 @@ export function PassPrices({
   picked?: ProductId
   disabled?: boolean
 }) {
-  const [own, setOwn] = useState<Currency>('KES')
+  const [own, setOwn] = useCurrency()
   const currency = shown ?? own
   const setCurrency = onCurrency ?? setOwn
-  useEffect(() => {
-    if (shown) return
-    try {
-      setOwn(currencyForZone(Intl.DateTimeFormat().resolvedOptions().timeZone))
-    } catch {
-      // keep shillings
-    }
-  }, [shown])
 
   const tiers: (Tier & { price: string; note: string })[] = [
     {

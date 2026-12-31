@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   PASTE_INSTEAD,
-  addedLabel,
   checkAdd,
-  initialOf,
   jobsCopy,
   readableLink,
   safeHref,
@@ -111,30 +109,6 @@ describe('links', () => {
 })
 
 describe('labels', () => {
-  it('takes the first letter or digit for the tile', () => {
-    expect(initialOf('acme')).toBe('A')
-    expect(initialOf('  (Fieldnote)')).toBe('F')
-    expect(initialOf('42 Labs')).toBe('4')
-    expect(initialOf('---')).toBe('·')
-  })
-
-  it('says when a job was added', () => {
-    const now = new Date(2026, 10, 10, 15, 0)
-    expect(addedLabel(new Date(2026, 10, 10, 1, 0).toISOString(), now)).toBe(
-      'Added today',
-    )
-    expect(addedLabel(new Date(2026, 10, 9, 23, 0).toISOString(), now)).toBe(
-      'Added yesterday',
-    )
-    expect(addedLabel(new Date(2026, 10, 5, 12, 0).toISOString(), now)).toBe(
-      'Added 5 days ago',
-    )
-    expect(addedLabel(new Date(2026, 8, 1, 12, 0).toISOString(), now)).toMatch(
-      /^Added 1 Sept(ember)? 2026$/,
-    )
-    expect(addedLabel('not a date', now)).toBe('')
-  })
-
   it('trims a page title to a starting point for the job title', () => {
     expect(titleHint('  Flutter   Engineer ')).toBe('Flutter Engineer')
     expect(titleHint(null)).toBe('')

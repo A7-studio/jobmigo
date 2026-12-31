@@ -69,8 +69,8 @@ function AiTrainingPage() {
           title="This page is for staff"
           body="Your account may not use the AI training tracker."
         >
-          <Link to="/settings" className={BTN}>
-            Back to Settings
+          <Link to="/me" className={BTN}>
+            Back to Me
           </Link>
         </Problem>
       </div>

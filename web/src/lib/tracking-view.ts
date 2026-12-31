@@ -56,16 +56,6 @@ export const stageLabel = (stage: Stage): string => STAGE_LABELS[stage]
 export const outcomeLabel = (outcome: Outcome): string =>
   OUTCOME_LABELS[outcome]
 
-/** How many jobs sit in each stage. */
-export function countByStage(jobs: readonly Job[]): Record<Stage, number> {
-  const counts = Object.fromEntries(STAGES.map((s) => [s, 0])) as Record<
-    Stage,
-    number
-  >
-  for (const job of jobs) counts[job.stage] += 1
-  return counts
-}
-
 const DAY = 24 * 60 * 60 * 1000
 
 /** A YYYY-MM-DD day as a local date at midnight, or null when it is not a real day. */
@@ -238,49 +228,3 @@ export const notHiring = (today: Date = new Date()): TrackingChange => ({
 export const stillWaiting = (today: Date = new Date()): TrackingChange => ({
   followUpOn: dayFrom(today, FOLLOW_UP_DAYS),
 })
-
-/** What the week looked like, in one line, or null when nothing happened. */
-export function weekSummary(
-  jobs: readonly Job[],
-  today: Date = new Date(),
-): string | null {
-  const since = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - 6,
-  ).getTime()
-  const applied = jobs.filter(
-    (j) => j.appliedAt !== null && new Date(j.appliedAt).getTime() >= since,
-  ).length
-  const interviews = jobs.filter((j) => j.stage === 'interviewing').length
-  const parts: string[] = []
-  if (applied > 0) {
-    parts.push(
-      `${applied} ${applied === 1 ? 'application' : 'applications'} sent`,
-    )
-  }
-  if (interviews > 0) {
-    parts.push(
-      `${interviews} ${interviews === 1 ? 'interview' : 'interviews'} going`,
-    )
-  }
-  return parts.length === 0 ? null : `This week: ${parts.join(', ')}.`
-}
-
-/** "3 applied · 1 replied (33%) · 1 interview", or null before any application. */
-export function replyCounts(
-  jobs: readonly Pick<Job, 'appliedAt' | 'repliedAt' | 'outcome' | 'stage'>[],
-): string | null {
-  const applied = jobs.filter((job) => job.appliedAt !== null)
-  if (applied.length === 0) return null
-  const replied = applied.filter((job) => job.repliedAt !== null).length
-  const interviews = applied.filter(
-    (job) =>
-      job.stage === 'interviewing' ||
-      job.stage === 'offer' ||
-      job.outcome === 'interview' ||
-      job.outcome === 'offer',
-  ).length
-  const share = Math.round((replied / applied.length) * 100)
-  return `${applied.length} applied · ${replied} replied (${share}%) · ${interviews} ${interviews === 1 ? 'interview' : 'interviews'}`
-}

@@ -27,7 +27,7 @@ from engine.ai.tasks import AiTask
 from engine.cv import limits
 from engine.db import Database
 
-PROMPT_VERSION = "cv-parse-v1"
+PROMPT_VERSION = "cv-parse-v2"
 _SPACES = re.compile(r"\s+")
 _DATE = r"^\d{4}(-(0[1-9]|1[0-2]))?$"
 
@@ -179,6 +179,14 @@ something is not stated, leave it out (null, or an empty list).
 - Dates are "YYYY" or "YYYY-MM" only; use null when unknown. Set is_current to true \
 only when the CV says the role is current, and then leave "end" null.
 - Keep the wording of the CV. Do not translate it.
+- "company" and "role" are never empty. When a job names no employer, use the CV's own \
+words for it, such as "food company". When it says nothing about the employer, do not \
+list that job: keep what the CV says about it as an achievement, in its own words.
+- Every certificate, licence and professional membership is kept. When the CV names no \
+school for it, "institution" cannot be filled, so keep it as an achievement, in the \
+CV's own words with its date.
+- When the CV says how long a job lasted but not when, keep that as a bullet in its \
+own words, and leave the dates null.
 
 Reply with a JSON object with exactly these keys (all optional except where noted):
 {

@@ -115,8 +115,8 @@ function PassesPage() {
           title="This page is for staff"
           body="It gives people a pass. Your account may not do that."
         >
-          <Link to="/settings" className={BTN}>
-            Back to Settings
+          <Link to="/me" className={BTN}>
+            Back to Me
           </Link>
         </Problem>
       </div>

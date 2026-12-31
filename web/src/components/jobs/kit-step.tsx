@@ -1,3 +1,5 @@
+import { PostGone, PostOpened } from '#/components/jobs/post-check'
+import { usePost } from '#/lib/use-post'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -206,8 +208,12 @@ export function KitStep({
             ? 'The kit is written for one of your tracks: the roles, pay and work mode you are looking for.'
             : `This is a ${kindLabel(kind).toLowerCase()}, and a track only works on its own kind of work. Add a ${kindLabel(kind).toLowerCase()} track in your profile.`}
         </p>
-        <Link to="/profile" className={BTN_PRIMARY + ' self-start'}>
-          Go to your profile
+        <Link
+          to="/profile"
+          hash="tracks"
+          className={BTN_PRIMARY + ' self-start'}
+        >
+          Add it
         </Link>
       </div>
     )
@@ -941,6 +947,7 @@ function ExportSection({
   jobId: string
   version: KitVersion
 }) {
+  const post = usePost(jobId)
   const me = useMe()
   const account = me.data?.ok ? me.data.me : null
   // null means untouched: the field then shows what the account already says.
@@ -979,6 +986,7 @@ function ExportSection({
         format,
         name: nameValue.trim(),
         ...(contactValue.trim() ? { contact: contactValue.trim() } : {}),
+        ...(post.seen ? { postSeen: true } : {}),
       })
       if (!result.ok) throw new StepError(result.code)
       return result.data
@@ -1094,28 +1102,49 @@ function ExportSection({
           {fieldError}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          className={BTN_PRIMARY}
-          disabled={make.isPending}
-          onClick={() => download('pdf')}
-        >
-          {make.isPending && make.variables === 'pdf'
-            ? 'Making the PDF…'
-            : 'Download PDF'}
-        </button>
-        <button
-          type="button"
-          className={BTN}
-          disabled={make.isPending}
-          onClick={() => download('docx')}
-        >
-          {make.isPending && make.variables === 'docx'
-            ? 'Making the Word file…'
-            : 'Download Word (DOCX)'}
-        </button>
-      </div>
+      {post.state === 'gone' ? (
+        <PostGone onAgain={() => void post.checkAgain()} />
+      ) : post.state === 'ask' ? (
+        <PostOpened onAnswer={post.say}>
+          <p className="text-sm text-body">
+            We cannot see it from here.{' '}
+            {post.href ? (
+              <a
+                href={post.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-accent-soft-ink underline"
+              >
+                Open the job post
+              </a>
+            ) : null}{' '}
+            before you download the CV for it.
+          </p>
+        </PostOpened>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={make.isPending || post.state === 'checking'}
+            onClick={() => download('pdf')}
+          >
+            {make.isPending && make.variables === 'pdf'
+              ? 'Making the PDF…'
+              : 'Download PDF'}
+          </button>
+          <button
+            type="button"
+            className={BTN}
+            disabled={make.isPending || post.state === 'checking'}
+            onClick={() => download('docx')}
+          >
+            {make.isPending && make.variables === 'docx'
+              ? 'Making the Word file…'
+              : 'Download Word (DOCX)'}
+          </button>
+        </div>
+      )}
       {make.data && replacedNote(make.data.replaced) ? (
         <p className="text-xs text-muted">{replacedNote(make.data.replaced)}</p>
       ) : null}

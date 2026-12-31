@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { saveDiscoverySettings } from '#/lib/discovery-api'
 import type {
@@ -82,15 +81,6 @@ export function SearchSettings({
         void save()
       }}
     >
-      <p className="text-[13px] leading-relaxed text-muted">
-        The search looks for the target roles of your tracks and the skills you
-        confirmed in your profile. Change those on the{' '}
-        <Link to="/profile" className="font-semibold underline">
-          Profile page
-        </Link>
-        . Jobs that break a track’s rules are listed apart, with the reason.
-      </p>
-
       {closeTitles.length > 0 && (
         <fieldset className="flex flex-col gap-2">
           <legend className="text-sm font-semibold text-ink">
