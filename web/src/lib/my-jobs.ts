@@ -112,7 +112,7 @@ export function jobGroups(
     b.job.stageChangedAt.localeCompare(a.job.stageChangedAt),
   )
   for (const job of input.hidden) {
-    groups.finished.push({ job, note: 'Hidden', asks: 'hidden' })
+    groups.finished.push({ job, note: 'Removed', asks: 'hidden' })
   }
   return groups
 }
