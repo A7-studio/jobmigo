@@ -21,6 +21,7 @@ from typing import Any, Literal
 
 from engine.cv.parse import _clean
 from engine.errors import ApiError
+from engine.jobs import kit_check
 from engine.jobs.eval_evidence import Fact
 from engine.jobs.kit_write import (
     ANSWER_CHARS,
@@ -229,6 +230,61 @@ def recheck(
 # What a statement can be taken out for: nothing the person confirmed backs it.
 _UNBACKED = frozenset({"no_source", "unsupported_number", "off_entry", "empty"})
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
+# The dates that end a job's heading.
+_SPAN_END = re.compile(r"\s*\([^()]*\d{4}[^()]*\)$")
+
+
+def _plain_summary(
+    content: dict[str, Any], facts: Sequence[Fact]
+) -> dict[str, Any] | None:
+    """A summary made only of the person's facts: their latest job and some skills."""
+    job = next((f for f in facts if f.kind == "experience"), None)
+    named = content.get("skills") or [
+        {"id": str(f.id), "name": f.text} for f in facts if f.kind == "skill"
+    ]
+    skills = named[:4]
+    parts: list[str] = []
+    sources: list[dict[str, str]] = []
+    if job is not None:
+        heading = heading_of(job)
+        title = _SPAN_END.sub("", heading)
+        current = "present" in heading or title == heading
+        parts.append(f"{title}." if current else f"Previously {title}.")
+        sources.append({"id": str(job.id)})
+    if skills:
+        parts.append(f"Skills: {', '.join(s['name'] for s in skills)}.")
+        sources.extend({"id": s["id"]} for s in skills)
+    if not parts:
+        return None
+    return {"text": " ".join(parts)[:SUMMARY_CHARS], "sources": sources}
+
+
+def _ground_summary(
+    content: dict[str, Any], facts: Sequence[Fact]
+) -> tuple[dict[str, Any], list[str]]:
+    """The CV with only the summary sentences its facts put into words, and the rest.
+
+    A sentence is kept when every word of substance is in a fact it cites or in a skill.
+    When none is, a plain summary made from the facts takes its place.
+    """
+    block = content.get("summary")
+    if not isinstance(block, dict) or not str(block.get("text", "")).strip():
+        return content, []
+    cited = {s["id"] for s in block.get("sources", [])}
+    backing = [f.text for f in facts if str(f.id) in cited or f.kind == "skill"]
+    kept: list[str] = []
+    gone: list[str] = []
+    for sentence in _SENTENCE.split(str(block["text"]).strip()):
+        missing = kit_check.unbacked_words(sentence, backing)
+        (gone if missing else kept).append(sentence)
+    if not gone:
+        return content, []
+    fresh = (
+        {**block, "text": " ".join(kept)} if kept else _plain_summary(content, facts)
+    )
+    if fresh is None:
+        return content, []
+    return {**content, "summary": fresh}, gone
 
 
 def take_out(
@@ -238,14 +294,22 @@ def take_out(
 
     A bullet goes whole. In the summary or a paragraph only the sentence with the figure
     goes, so the rest still reads. Nothing is written in its place. What would leave a
-    job, the summary or a paragraph empty stays, flagged, for the person. Each claim is
-    named in the check as `takenOut`, so it can be shown and put back.
+    job or a paragraph empty stays, flagged, for the person. A summary sentence that
+    uses words its facts do not is taken out too, and a summary left with nothing is
+    made again from the facts. Each claim is named in the check as `takenOut`.
     """
-    if not check.get("flagged") or content.get("docType") == "answers":
+    if content.get("docType") == "answers":
         return content, check
-    out = copy.deepcopy(content)
+    grounded, unsaid = (
+        _ground_summary(content, facts)
+        if content.get("docType") == "cv"
+        else (content, [])
+    )
+    if not check.get("flagged") and not unsaid:
+        return content, check
+    out = copy.deepcopy(grounded)
     by_id = {str(f.id): f for f in facts}
-    taken: list[dict[str, Any]] = []
+    taken: list[dict[str, Any]] = [{"text": t, "entryId": None} for t in unsaid]
 
     def trim(path: str, block: dict[str, Any], limit: int) -> None:
         if "unsupported_number" not in block.get("flags", []):

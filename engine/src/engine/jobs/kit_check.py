@@ -257,6 +257,71 @@ def check_block(
     return BlockCheck(sources=valid, flags=flags, unsupported=unsupported)
 
 
+# Words a summary may use that no fact has to state: joining words and the plain words
+# for having a job or a skill. Words that praise or claim more ("strong", "expert",
+# "certified", "led") are left out on purpose.
+_PLAIN = frozenset(
+    """
+    a an and are as at background both by currently degree experience
+    experienced for from had has have he her hold holding holds his i in
+    include includes including is it its me my of on or previously
+    professional qualification qualified responsibilities role she skilled
+    skills that the their them these they this those to tool tools use used
+    uses using was well were where which who whose with within work worked
+    working works also across over now year years
+    """.split()  # noqa: SIM905
+)
+_IRREGULAR = {
+    "built": "build",
+    "led": "lead",
+    "paid": "pay",
+    "ran": "run",
+    "running": "run",
+    "wrote": "write",
+    "written": "write",
+}
+# What a general name may stand for when a fact names the particular one.
+_STANDS_FOR = {"sql": ("postgresql", "mysql", "mariadb", "sqlite", "mssql")}
+_ENDINGS = ("ations", "ation", "ments", "ment", "ings", "ing", "ions", "ion")
+_SHORT_ENDINGS = ("ies", "ed", "es", "ly", "s")
+_TOKEN = re.compile(r"[^\W\d_]+")
+
+
+def _stem(word: str) -> str:
+    """A word without its ending, so "filed" meets "file" and "monthly" meets "month".
+
+    Rough on purpose: it only has to treat one word the same way on both sides.
+    """
+    word = _IRREGULAR.get(word, word)
+    for ending in _ENDINGS + _SHORT_ENDINGS:
+        if word.endswith(ending) and len(word) - len(ending) >= 3:
+            word = word[: -len(ending)] + ("y" if ending == "ies" else "")
+            break
+    return word[:-1] if len(word) > 3 and word.endswith("e") else word
+
+
+def _words(text: str) -> list[str]:
+    return _TOKEN.findall(unicodedata.normalize("NFKC", text).casefold())
+
+
+def unbacked_words(text: str, facts: Iterable[str]) -> list[str]:
+    """The words of `text` that none of `facts` state, leaving out plain ones.
+
+    This reads words, not meaning: it catches a claim the facts never mention, and it
+    also catches an honest one worded differently. It is meant for English.
+    """
+    stated = {w for fact in facts for w in _words(fact)}
+    stems = {_stem(w) for w in stated}
+    return [
+        word
+        for word in _words(text)
+        if len(word) > 1
+        and word not in _PLAIN
+        and _stem(word) not in stems
+        and not any(name in stated for name in _STANDS_FOR.get(word, ()))
+    ]
+
+
 def summarise(checks: Sequence[tuple[str, BlockCheck]]) -> dict[str, object]:
     """A stored summary: blocks, how many are flagged, and each flag by block path."""
     flagged = [(path, c) for path, c in checks if not c.passed]

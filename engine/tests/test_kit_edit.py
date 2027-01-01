@@ -327,16 +327,17 @@ def test_unbacked_claims_are_taken_out_and_named_and_nothing_is_added() -> None:
     ]
 
 
-def test_what_would_leave_a_job_or_the_summary_empty_stays_for_the_person() -> None:
+def test_an_empty_job_stays_flagged_and_an_empty_summary_is_made_from_facts() -> None:
     content, _ = cv_content()
     content["summary"]["text"] = "Led 40 teams."
     content["entries"][1]["bullets"][0]["text"] = "Led 77 people."
     content["entries"][0]["bullets"].pop()
     content, check = recheck(content, FACTS)
     cleaned, summary = take_out(content, check, FACTS)
-    assert cleaned["summary"]["text"] == "Led 40 teams."
+    assert cleaned["summary"]["text"] == "Previously Lead at BeatBnk. Skills: Flutter."
     assert len(cleaned["entries"][1]["bullets"]) == 1
-    assert summary["flagged"] == 2 and "takenOut" not in summary
+    assert summary["flagged"] == 1
+    assert summary["takenOut"] == [{"text": "Led 40 teams.", "entryId": None}]
 
 
 def test_a_letter_loses_only_the_sentence_and_answers_are_left_alone() -> None:
@@ -348,3 +349,76 @@ def test_a_letter_loses_only_the_sentence_and_answers_are_left_alone() -> None:
     assert summary["flagged"] == 0 and len(summary["takenOut"]) == 1
     answers = answers_content()
     assert take_out(answers, {"flagged": 1}, FACTS)[0] == answers
+
+
+ROLE = Fact(
+    "E1",
+    "experience",
+    uuid.uuid4(),
+    "Senior Accountant at Savanna Foods Ltd (2021-01-present): Run monthly payroll "
+    "for 40 staff in QuickBooks; File VAT and PAYE returns on iTax every month; "
+    "Closed the 2023 audit with no findings",
+)
+CPA = Fact("A1", "achievement", uuid.uuid4(), "CPA (K), 2019")
+DEGREE = Fact(
+    "D1", "education", uuid.uuid4(), "Bachelor of Commerce at Example University"
+)
+BOOKS = Fact("S1", "skill", uuid.uuid4(), "QuickBooks")
+EXCEL = Fact("S2", "skill", uuid.uuid4(), "Excel")
+ACCOUNTANT = [ROLE, CPA, BOOKS, EXCEL, DEGREE]
+MADE_UP = (
+    "Revenue Accountant with month\u2011end reporting, audit support and process "
+    "compliance experience using QuickBooks and Excel."
+)
+TRUE = (
+    "Holds CPA (K) qualification and a Bachelor of Commerce, and closed the 2023 "
+    "audit with no findings."
+)
+
+
+def summarised(text: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    out = CvOut.model_validate(
+        {
+            "summary": {"text": text, "sources": ["E1", "A1", "D1"]},
+            "entries": [{"fact": "E1", "bullets": []}],
+            "skills": ["S1", "S2"],
+        }
+    )
+    content, check = verify_cv(out, ACCOUNTANT)
+    return take_out(content, check, ACCOUNTANT)
+
+
+def test_a_summary_sentence_the_facts_do_not_put_into_words_is_taken_out() -> None:
+    content, check = summarised(f"{MADE_UP} {TRUE}")
+    assert content["summary"]["text"] == TRUE
+    assert check["takenOut"] == [{"text": MADE_UP, "entryId": None}]
+    assert check["flagged"] == 0
+
+
+def test_a_summary_with_nothing_left_is_written_from_the_facts() -> None:
+    content, check = summarised(MADE_UP)
+    assert content["summary"]["text"] == (
+        "Senior Accountant at Savanna Foods Ltd. Skills: QuickBooks, Excel."
+    )
+    assert content["summary"]["flags"] == [] and check["flagged"] == 0
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Senior Accountant who runs monthly payroll and files VAT returns in Excel.",
+        "Senior Accountant experienced in QuickBooks.",
+        TRUE,
+    ],
+)
+def test_an_honest_summary_in_other_word_forms_is_left_alone(text: str) -> None:
+    content, check = summarised(text)
+    assert content["summary"]["text"] == text and "takenOut" not in check
+
+
+def test_a_summary_the_person_wrote_is_not_held_to_the_word_check() -> None:
+    content, _ = summarised(TRUE)
+    changed = apply_edit(content, "summary", "edit", "A calm and careful accountant.")
+    again, check = recheck(changed, ACCOUNTANT)
+    assert again["summary"]["text"] == "A calm and careful accountant."
+    assert check["flagged"] == 0
