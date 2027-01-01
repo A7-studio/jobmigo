@@ -127,7 +127,7 @@ describe('my jobs', () => {
       'no: They said no (news)',
       'no-early: They said no (news)',
       'silent: No answer (news)',
-      'old: Hidden (hidden)',
+      'old: Removed (hidden)',
     ])
   })
 

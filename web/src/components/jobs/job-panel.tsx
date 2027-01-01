@@ -245,7 +245,7 @@ function Plain({
   }
   if (asks === 'hidden') {
     return (
-      <Ask question="You hid this job">
+      <Ask question="You removed this job">
         <button
           type="button"
           className={`${BTN} self-start`}
