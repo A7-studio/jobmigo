@@ -19,7 +19,7 @@ import datetime
 import io
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 from xml.sax.saxutils import escape
 
@@ -75,6 +75,8 @@ _BAD_XML = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff￾￿]")
 class Line:
     kind: Kind
     text: str
+    # The statement this line shows, so a preview can be pressed; "" for the rest.
+    path: str = ""
 
 
 @dataclass(frozen=True)
@@ -182,15 +184,22 @@ def build_doc(
         if _same_name(headline, name):
             headline = ""
         summary = _text(content.get("summary", {}).get("text"))
+        headline_path = ""
         # A summary that is only a title line reads better as the headline.
         if summary and _title_like(summary):
+            headline_path = "" if headline else "summary"
             headline = headline or summary
             summary = ""
         lines = _header(name, contact, headline)
+        if headline_path:
+            lines = [
+                replace(x, path=headline_path) if x.kind == "headline" else x
+                for x in lines
+            ]
         if summary:
             lines += [
                 Line("heading", "Professional Summary"),
-                Line("paragraph", summary),
+                Line("paragraph", summary, "summary"),
             ]
         skills = [_text(s.get("name")) for s in content.get("skills", [])]
         skills = [s for s in skills if s]
@@ -199,6 +208,8 @@ def build_doc(
                 Line("heading", "Technical Skills"),
                 Line("paragraph", ", ".join(skills)),
             ]
+        # Paths name an entry and bullet where they sit in the content, not on paper.
+        at = {id(e): n for n, e in enumerate(content.get("entries", []), start=1)}
         for kind_name, heading in _SECTIONS.items():
             entries = [
                 e for e in content.get("entries", []) if e.get("kind") == kind_name
@@ -214,15 +225,16 @@ def build_doc(
                 meta = " · ".join(p for p in (company, dates) if p)
                 if meta:
                     lines.append(Line("meta", meta))
-                for bullet in entry.get("bullets", []):
+                for m, bullet in enumerate(entry.get("bullets", []), start=1):
                     if _text(bullet.get("text")):
-                        lines.append(Line("bullet", _text(bullet.get("text"))))
+                        path = f"entries.{at[id(entry)]}.bullets.{m}"
+                        lines.append(Line("bullet", _text(bullet.get("text")), path))
     elif kind in ("letter", "proposal"):
         if kind == "letter":
             lines.append(Line("paragraph", _LETTER_GREETING))
         lines += [
-            Line("paragraph", _text(p.get("text")))
-            for p in content.get("paragraphs", [])
+            Line("paragraph", _text(p.get("text")), f"paragraphs.{n}")
+            for n, p in enumerate(content.get("paragraphs", []), start=1)
             if _text(p.get("text"))
         ]
         if kind == "letter":
@@ -230,9 +242,9 @@ def build_doc(
         lines.append(Line("paragraph", name))
     elif kind == "answers":
         lines.append(Line("heading", "Answers"))
-        for answer in content.get("answers", []):
+        for n, answer in enumerate(content.get("answers", []), start=1):
             lines.append(Line("bold", _text(answer.get("question"))))
-            lines.append(Line("paragraph", _text(answer.get("text"))))
+            lines.append(Line("paragraph", _text(answer.get("text")), f"answers.{n}"))
     return Doc(
         title=f"{name} - {label}", author=name, lines=lines, centred=kind == "cv"
     )
@@ -351,8 +363,52 @@ def _styles(centred: bool) -> dict[str, ParagraphStyle]:
     }
 
 
-def render_pdf(doc: Doc) -> bytes:
-    """A4, one column, selectable text, the Inter font."""
+@dataclass(frozen=True)
+class Box:
+    """Where a statement was drawn: a page from 1, and fractions from its top left."""
+
+    path: str
+    page: int
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+class _Marked(Paragraph):  # type: ignore[misc]  # reportlab has no types
+    """A paragraph that notes where it was drawn. The PDF is the same either way."""
+
+    path = ""
+    boxes: list[Box] | None = None
+
+    def split(self, width: float, height: float) -> list[Any]:
+        parts = super().split(width, height)
+        for part in parts:
+            part.path, part.boxes = self.path, self.boxes
+        return list(parts)
+
+    def draw(self) -> None:
+        if self.boxes is not None:
+            page_w, page_h = A4
+            x, y = self.canv.absolutePosition(0, 0)
+            self.boxes.append(
+                Box(
+                    self.path,
+                    self.canv.getPageNumber(),
+                    round(x / page_w, 4),
+                    round(1 - (y + self.height) / page_h, 4),
+                    round(self.width / page_w, 4),
+                    round(self.height / page_h, 4),
+                )
+            )
+        super().draw()
+
+
+def render_pdf(doc: Doc, boxes: list[Box] | None = None) -> bytes:
+    """A4, one column, selectable text, the Inter font.
+
+    With `boxes`, where each statement landed is added to it.
+    """
     _register_fonts()
     styles = _styles(doc.centred)
     story: list[Any] = []
@@ -375,9 +431,11 @@ def render_pdf(doc: Doc) -> bytes:
             flow = Spacer(1, 4)
         elif line.kind == "bullet":
             # The bullet is part of the text, so it extracts as a real character.
-            flow = Paragraph(text, styles["bullet"], bulletText="\u2022")
+            flow = _Marked(text, styles["bullet"], bulletText="\u2022")
         else:
-            flow = Paragraph(text, styles[line.kind])
+            flow = _Marked(text, styles[line.kind])
+        if text and line.path:
+            flow.path, flow.boxes = line.path, boxes
         if line.kind == "subheading":
             # A heading (and its rule) right before the first job travels with it.
             moved: list[Any] = []

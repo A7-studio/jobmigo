@@ -20,6 +20,8 @@ from urllib.parse import quote, urlsplit
 import httpx
 from defusedxml import ElementTree
 
+from engine.discovery.world import AFRICA, AREAS, CODES
+
 TIMEOUT_SECONDS = 20.0
 # The whole answer, not one read: a feed that drips bytes cannot hold a run for long.
 TOTAL_SECONDS = 30.0
@@ -168,23 +170,33 @@ def _salary(low: object, high: object, currency: object, period: object) -> str 
 
 async def remotive(get: Getter, terms: Sequence[str]) -> list[Posting]:
     out: list[Posting] = []
+    seen: set[str] = set()
     for term in terms:
         data = await get(
             f"https://remotive.com/api/remote-jobs?search={quote(term)}&limit=50"
         )
+        before = len(seen)
         for j in _items(data, "jobs"):
+            link = _text(j.get("url"))
+            if link in seen:
+                continue
+            seen.add(link)
             out.append(
                 Posting(
                     "remotive",
                     _text(j.get("company_name")),
                     _text(j.get("title")),
                     _text(j.get("candidate_required_location")) or None,
-                    _text(j.get("url")),
+                    link,
                     _text(j.get("description")),
                     _when(j.get("publication_date")),
                     _text(j.get("salary")) or None,
                 )
             )
+        # The feed has at times ignored the words asked for. Nothing new means asking
+        # again is only load on them.
+        if len(seen) == before:
+            break
     return out
 
 
@@ -211,12 +223,11 @@ async def remoteok(get: Getter, terms: Sequence[str]) -> list[Posting]:
 
 async def jobicy(get: Getter, terms: Sequence[str]) -> list[Posting]:
     out: list[Posting] = []
-    for term in terms:
-        if len(term) < 3:  # Jobicy refuses tags shorter than three characters
-            continue
-        data = await get(
-            f"https://jobicy.com/api/v2/remote-jobs?count=50&tag={quote(term)}"
-        )
+    # Tags shorter than three characters are refused. The last request is for the jobs
+    # open to anyone, whatever they are called: they are few, and the tags miss them.
+    asks = [f"&tag={quote(term)}" for term in terms if len(term) >= 3]
+    for ask in [*asks, "&geo=anywhere"]:
+        data = await get(f"https://jobicy.com/api/v2/remote-jobs?count=50{ask}")
         for j in _items(data, "jobs"):
             out.append(
                 Posting(
@@ -238,36 +249,70 @@ async def jobicy(get: Getter, terms: Sequence[str]) -> list[Posting]:
     return out
 
 
-async def himalayas(get: Getter, terms: Sequence[str]) -> list[Posting]:
+HIMALAYAS_PAGES = 3  # of 20 jobs each, for every title asked for
+_LISTED_PLACES = 6
+
+
+def _open_to(restrictions: object, countries: Sequence[str]) -> str:
+    """Who may apply, in a line short enough to keep.
+
+    Himalayas lists every country a job accepts, often 50 or more, and none when it
+    accepts all. A long list is cut later, so the person's own country comes first.
+    """
+    names = [str(r) for r in restrictions] if isinstance(restrictions, list) else []
+    if not names:
+        return "Worldwide"
+    mine = [n for n in names if n in countries]
+    if len(names) <= _LISTED_PLACES:
+        return "Remote: " + ", ".join([*mine, *(n for n in names if n not in mine)])
+    first = mine or names[:3]
+    return f"Remote: {', '.join(first)} and {len(names) - len(first)} other countries"
+
+
+async def himalayas(
+    get: Getter, terms: Sequence[str], countries: Sequence[str] = ()
+) -> list[Posting]:
+    """Himalayas jobs open to people in the person's country (the first they name)."""
+    code = next((CODES[c] for c in countries if c in CODES), None)
     out: list[Posting] = []
+    seen: set[str] = set()
     for term in terms:
-        data = await get(
-            f"https://himalayas.app/jobs/api/search?q={quote(term)}&limit=50"
-        )
-        for j in _items(data, "jobs"):
-            restrictions = j.get("locationRestrictions")
-            where = (
-                ", ".join(str(r) for r in restrictions)
-                if isinstance(restrictions, list) and restrictions
-                else None
-            )
-            out.append(
-                Posting(
-                    "himalayas",
-                    _text(j.get("companyName")),
-                    _text(j.get("title")),
-                    where,
-                    _text(j.get("applicationLink")) or _text(j.get("guid")),
-                    _text(j.get("description")) or _text(j.get("excerpt")),
-                    _when(j.get("pubDate")),
-                    _salary(
-                        j.get("minSalary"),
-                        j.get("maxSalary"),
-                        j.get("currency"),
-                        j.get("salaryPeriod"),
-                    ),
+        for page in range(1, HIMALAYAS_PAGES + 1):
+            where = f"&country={code}" if code else ""
+            try:
+                data = await get(
+                    f"https://himalayas.app/jobs/api/search?q={quote(term)}"
+                    f"{where}&page={page}"
                 )
-            )
+                rows = _items(data, "jobs")
+            except FeedError:
+                if out:  # keep what was found before it stopped answering
+                    return out
+                raise
+            for j in rows:
+                link = _text(j.get("applicationLink")) or _text(j.get("guid"))
+                if link in seen:
+                    continue
+                seen.add(link)
+                out.append(
+                    Posting(
+                        "himalayas",
+                        _text(j.get("companyName")),
+                        _text(j.get("title")),
+                        _open_to(j.get("locationRestrictions"), countries),
+                        link,
+                        _text(j.get("description")) or _text(j.get("excerpt")),
+                        _when(j.get("pubDate")),
+                        _salary(
+                            j.get("minSalary"),
+                            j.get("maxSalary"),
+                            j.get("currency"),
+                            j.get("salaryPeriod"),
+                        ),
+                    )
+                )
+            if len(rows) < 20:
+                break
     return out
 
 
@@ -483,12 +528,28 @@ async def serpapi(
 JOBGETHER_PLACES = "kenya,africa,sub-saharan-africa,nigeria,south-africa,ghana,egypt"
 
 
-async def jobgether(get: Getter, terms: Sequence[str]) -> list[Posting]:
+def _jobgether_places(countries: Sequence[str]) -> str:
+    """The places to ask Jobgether about: the person's country and its region."""
+    if not countries or countries[0] in AFRICA:
+        return JOBGETHER_PLACES
+    region = next(
+        (r for r in _JOBGETHER_REGIONS if countries[0] in AREAS[r]), "worldwide"
+    )
+    return ",".join(p.casefold().replace(" ", "-") for p in (countries[0], region))
+
+
+_JOBGETHER_REGIONS = ("europe", "asia", "latin america", "north america", "oceania")
+
+
+async def jobgether(
+    get: Getter, terms: Sequence[str], countries: Sequence[str] = ()
+) -> list[Posting]:
+    places = _jobgether_places(countries)
     out: list[Posting] = []
     for term in terms:
         data = await get(
             "https://jobgether.com/api/v1/jobs?keyword="
-            f"{quote(term)}&locations={JOBGETHER_PLACES}&sort=date&limit=25"
+            f"{quote(term)}&locations={places}&sort=date&limit=25"
         )
         for j in _items(data, "jobs"):
             if not (_text(j.get("title")) and _text(j.get("url"))):
@@ -684,7 +745,7 @@ async def weworkremotely(get: Getter, terms: Sequence[str]) -> list[Posting]:
     return out
 
 
-FEEDS = {
+FEEDS: dict[str, Callable[[Getter, Sequence[str]], Awaitable[list[Posting]]]] = {
     "remotive": remotive,
     "remoteok": remoteok,
     "jobicy": jobicy,
@@ -710,6 +771,7 @@ async def collect(
     boards: Sequence[str],
     terms: Sequence[str],
     get: Getter = http_get,
+    countries: Sequence[str] = (),
 ) -> tuple[list[Posting], list[str]]:
     """Every posting the chosen feeds and boards give, and a sentence per failure."""
     postings: list[Posting] = []
@@ -719,6 +781,11 @@ async def collect(
     jobs: list[tuple[str, Callable[[], Awaitable[list[Posting]]]]] = []
 
     def feed(name: str) -> Callable[[], Awaitable[list[Posting]]]:
+        # These two can be asked for one country; the rest are sorted out afterwards.
+        if name == "himalayas":
+            return lambda: himalayas(get, terms, countries)
+        if name == "jobgether":
+            return lambda: jobgether(get, terms, countries)
         return lambda: FEEDS[name](get, terms)
 
     def board(kind: str, token: str) -> Callable[[], Awaitable[list[Posting]]]:

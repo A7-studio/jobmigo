@@ -68,6 +68,18 @@ export const uploadCv = (file: File, deps: Deps = {}) =>
     deps,
   )
 
+/** For someone without a CV: a first one, from their own words. */
+export const writeCv = (text: string, deps: Deps = {}) =>
+  call<CvRow>(
+    '/api/cv/typed',
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text }),
+    },
+    deps,
+  )
+
 export const listCvs = (deps: Deps = {}) =>
   call<{ items: CvRow[] }>('/api/cv', { method: 'GET' }, deps)
 

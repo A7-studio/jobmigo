@@ -83,7 +83,7 @@ export function startProblem(code: string): string {
   switch (code) {
     case 'not_connected':
     case 'unauthorized':
-      return 'Connect the extension to your account in Settings, then try again.'
+      return 'Connect the extension to your account in Me, under Fill in forms for me, then try again.'
     case 'not_found':
       return 'The extension is connected to an account that cannot use the queue, or this job has left it. Reload the page.'
     case 'no_answer':

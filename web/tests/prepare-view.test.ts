@@ -16,6 +16,7 @@ const item = (over: Partial<PreparationItem> = {}): PreparationItem => ({
   code: null,
   title: 'Flutter Engineer',
   company: 'Acme',
+  toFix: 0,
   updatedAt: '2026-11-13T10:00:00Z',
   ...over,
 })

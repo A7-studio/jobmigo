@@ -40,7 +40,7 @@ export const PRODUCTS: readonly Product[] = [
   kenya('kepro', 'Pro', 'ke_pro', 699),
   dollars('week', '7 days', 'week', 7, 5),
   dollars('pro30', '30 days', 'pro', 30, 12),
-  dollars('pro90', '90 days', 'pro', 90, 29),
+  dollars('pro90', '90 days', 'pro', 90, 49),
 ]
 
 export const productById = (id: unknown): Product | undefined =>
@@ -109,4 +109,22 @@ export function currencyForCountry(
 /** The same guess from the device's time zone, for the page that has no server header. */
 export function currencyForZone(zone: string | null | undefined): Currency {
   return zone === 'Africa/Nairobi' || !zone ? 'KES' : 'USD'
+}
+
+/** CVs a pass gives while it lasts, as in the engine's limits. 90 days is 3 months of 30. */
+export const CVS_IN: Record<ProductId, number> = {
+  starter: 2,
+  plus: 6,
+  kepro: 15,
+  week: 10,
+  pro30: 30,
+  pro90: 90,
+}
+
+/** "About KES 58 for each CV": what one CV costs when the whole pass is used. */
+export function eachCv(product: Product): string {
+  const each = product.price / CVS_IN[product.id]
+  return product.currency === 'USD'
+    ? `About $${each.toFixed(2)} for each CV`
+    : `About ${kes(Math.round(each))} for each CV`
 }

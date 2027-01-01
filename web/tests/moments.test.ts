@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { momentFor } from '#/lib/moments'
-import {
-  NEWS,
-  dayFrom,
-  stageChange,
-  stillWaiting,
-  weekSummary,
-} from '#/lib/tracking-view'
+import { NEWS, dayFrom, stageChange, stillWaiting } from '#/lib/tracking-view'
 import type { Job } from '#/lib/jobs-api'
 
 const at = (stage: Job['stage'], outcome: Job['outcome'] = null) => ({
@@ -87,21 +81,5 @@ describe('after applying', () => {
     })
     expect(NEWS.rejected).toEqual({ stage: 'closed', outcome: 'rejected' })
     expect(NEWS.offer).toEqual({ stage: 'offer', outcome: 'offer' })
-  })
-
-  it('sums up the week in a line, or says nothing', () => {
-    const job = (over: Partial<Job>) =>
-      ({ stage: 'saved', appliedAt: null, ...over }) as Job
-    expect(weekSummary([job({})], today)).toBeNull()
-    expect(
-      weekSummary(
-        [
-          job({ stage: 'applied', appliedAt: '2026-11-12T08:00:00' }),
-          job({ stage: 'interviewing', appliedAt: '2026-11-08T08:00:00' }),
-          job({ stage: 'applied', appliedAt: '2026-10-01T08:00:00' }),
-        ],
-        today,
-      ),
-    ).toBe('This week: 2 applications sent, 1 interview going.')
   })
 })

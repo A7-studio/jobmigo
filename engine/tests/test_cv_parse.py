@@ -193,7 +193,7 @@ async def test_one_parse_event_is_recorded_with_no_text_and_nothing_is_cached(
     events = await fetch(db_url, "select * from engine.usage_event")
     assert len(events) == 1
     assert events[0]["workflow"] == "parse"
-    assert events[0]["prompt_version"] == "cv-parse-v1"
+    assert events[0]["prompt_version"] == "cv-parse-v2"
     assert events[0]["cache_hit"] is False
     assert await fetch(db_url, "select * from engine.ai_cache") == []
     logged = "\n".join(

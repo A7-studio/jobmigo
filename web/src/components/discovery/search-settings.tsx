@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from '@tanstack/react-router'
 import { BTN, BTN_PRIMARY } from '#/components/cv/parts'
 import { saveDiscoverySettings } from '#/lib/discovery-api'
 import type {
@@ -15,6 +14,8 @@ import {
   checkSettings,
   discoveryCopy,
   hourLabel,
+  looksFor,
+  setCloseTitle,
 } from '#/lib/discovery-view'
 
 const FIELD =
@@ -24,10 +25,12 @@ const FIELD =
 export function SearchSettings({
   settings,
   serpapi,
+  closeTitles,
   onSaved,
 }: {
   settings: DiscoverySettings
   serpapi: DiscoveryOverview['serpapi']
+  closeTitles: readonly string[]
   onSaved: (saved: DiscoverySettings) => void
 }) {
   const [draft, setDraft] = useState(settings)
@@ -78,14 +81,42 @@ export function SearchSettings({
         void save()
       }}
     >
-      <p className="text-[13px] leading-relaxed text-muted">
-        The search looks for the target roles of your tracks and the skills you
-        confirmed in your profile. Change those on the{' '}
-        <Link to="/profile" className="font-semibold underline">
-          Profile page
-        </Link>
-        . Jobs that break a track’s rules are listed apart, with the reason.
-      </p>
+      {closeTitles.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-semibold text-ink">
+            We also look for these close titles
+          </legend>
+          <p className="text-[13px] text-faint">
+            Companies use different names for the same work. Untick any you do
+            not want.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {closeTitles.map((title) => (
+              <label
+                key={title}
+                className="flex min-h-11 items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-semibold text-ink"
+              >
+                <input
+                  type="checkbox"
+                  className="size-4"
+                  checked={looksFor(draft.skippedTitles, title)}
+                  onChange={(e) =>
+                    setDraft({
+                      ...draft,
+                      skippedTitles: setCloseTitle(
+                        draft.skippedTitles,
+                        title,
+                        e.target.checked,
+                      ),
+                    })
+                  }
+                />
+                {title}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
 
       <label className="flex min-h-11 items-center gap-3 text-sm font-semibold text-ink">
         <input

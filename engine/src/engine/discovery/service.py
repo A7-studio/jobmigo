@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from engine.cv.parse import _clean
 from engine.cv.service import not_found
 from engine.db import Database
-from engine.discovery import found, places, sources
+from engine.discovery import found, places, sources, titles
 from engine.discovery.matching import (
     MIN_DESCRIPTION,
     TrackQuery,
@@ -106,6 +106,7 @@ async def put_settings(
         "extra_terms": list(parsed.extra_terms),
         "max_age_days": parsed.max_age_days,
         "open_to_relocating": parsed.open_to_relocating,
+        "skipped_titles": list(parsed.skipped_titles),
     }
     async with AsyncSession(database.engine) as session:
         await session.execute(
@@ -121,7 +122,10 @@ async def put_settings(
 
 
 async def _queries(
-    session: AsyncSession, user_id: uuid.UUID, zone: str = "Africa/Nairobi"
+    session: AsyncSession,
+    user_id: uuid.UUID,
+    zone: str = "Africa/Nairobi",
+    skipped: Sequence[str] = (),
 ) -> list[TrackQuery]:
     skills = list(
         (
@@ -155,6 +159,7 @@ async def _queries(
             locations=places.default_locations(list(t.locations), zone),
             eligibility=t.eligibility,
             do_not_apply=list(t.do_not_apply),
+            close=titles.kept(list(t.target_roles) or [t.name], skipped),
         )
         for t in tracks
     ]
@@ -221,7 +226,9 @@ async def _run(
     async with AsyncSession(database.engine) as session:
         row = await session.get(DiscoverySetting, user_id)
         setting = settings_out(row)
-        queries = await _queries(session, user_id, setting.timezone)
+        queries = await _queries(
+            session, user_id, setting.timezone, setting.skipped_titles
+        )
         run = DiscoveryRun(user_id=user_id, trigger=trigger)
         session.add(run)
         await session.commit()
@@ -285,8 +292,16 @@ async def _search(
     reliefweb_appname: str | None = None,
 ) -> tuple[int, dict[str, int], list[str]]:
     terms = search_terms(queries, setting.extra_terms)
+    countries = list(
+        dict.fromkeys(
+            c
+            for q in queries
+            for loc in q.locations
+            for c in sorted(places.countries_in(loc))
+        )
+    )
     postings, problems = await sources.collect(
-        setting.sources, setting.boards, terms, get
+        setting.sources, setting.boards, terms, get, countries
     )
     if "serpapi" in setting.sources:
         more, notes = await _google_jobs(user_id, queries, serpapi_key, database, get)
@@ -554,6 +569,15 @@ async def overview(
                 select(func.unnest(Track.locations)).where(Track.user_id == user_id)
             )
         )
+        roles = [
+            role
+            for wanted, name in await session.execute(
+                select(Track.target_roles, Track.name)
+                .where(Track.user_id == user_id)
+                .order_by(Track.name)
+            )
+            for role in (wanted or [name])
+        ]
         zone = row.timezone if row else DEFAULTS.timezone
         country = found.country_of(places.default_locations(locations, zone))
         counts = {"new": 0, "filtered": 0, "kept": 0, "skipped": 0, "listed": 0}
@@ -569,6 +593,7 @@ async def overview(
             running=user_id in _running,
             counts=counts,
             country=country,
+            close_titles=titles.close_titles(roles),
         )
 
 
@@ -614,7 +639,7 @@ async def list_matches(
 
 
 # Said when a job held from an earlier search no longer fits any track.
-NO_LONGER_FITS = "No longer matches your tracks"
+NO_LONGER_FITS = "No longer one of the jobs you want"
 
 
 async def rescore_open(*, user_id: uuid.UUID, database: Database) -> dict[str, int]:
@@ -627,7 +652,9 @@ async def rescore_open(*, user_id: uuid.UUID, database: Database) -> dict[str, i
     counts = {"rescored": 0, "filtered": 0}
     async with AsyncSession(database.engine) as session:
         setting = settings_out(await session.get(DiscoverySetting, user_id))
-        queries = await _queries(session, user_id, setting.timezone)
+        queries = await _queries(
+            session, user_id, setting.timezone, setting.skipped_titles
+        )
         if not queries:
             return counts
         rows = (

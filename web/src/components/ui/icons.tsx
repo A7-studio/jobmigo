@@ -28,6 +28,11 @@ export type IconName =
   | 'pin'
   | 'briefcase'
   | 'layers'
+  | 'gift'
+  | 'moon'
+  | 'help'
+  | 'chat'
+  | 'sign-out'
 
 const PATHS: Record<IconName, ReactNode> = {
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
@@ -90,6 +95,18 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   briefcase: <path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16" />,
+  gift: (
+    <path d="M5 12v8h14v-8M4 8h16v4H4zM12 8v12M12 8C8 8 7.500 4 9.500 4S12 8 12 8zM12 8c4 0 4.500-4 2.500-4S12 8 12 8z" />
+  ),
+  moon: <path d="M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8" />
+      <path d="M9.800 9.800a2.300 2.300 0 1 1 3.200 2.100c-.7.3-1 .8-1 1.600M12 16.200v.01" />
+    </>
+  ),
+  chat: <path d="M4 5h16v11H11l-4 4v-4H4z" />,
+  'sign-out': <path d="M10 5H5v14h5M15 8l4 4-4 4M19 12H9" />,
   layers: <path d="M12 4l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4" />,
   trophy: (
     <path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6" />

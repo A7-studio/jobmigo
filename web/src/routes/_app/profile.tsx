@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import {
+  Link,
+  createFileRoute,
+  useLocation,
+  useNavigate,
+} from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   BTN,
@@ -8,6 +13,7 @@ import {
   MigoSays,
   Problem,
 } from '#/components/cv/parts'
+import { BIG } from '#/components/discovery/ask'
 import { FactRow, Section } from '#/components/profile/facts'
 import { TitleResearchPanel } from '#/components/profile/title-research'
 import { TracksSection } from '#/components/profile/tracks'
@@ -27,8 +33,8 @@ import {
   renameTrack,
   setEmphasis,
 } from '#/lib/tracks-api'
-import { getJobEvaluations, listJobs } from '#/lib/jobs-api'
 import { isEmphasised, trackCopy } from '#/lib/tracks-view'
+import { needsSetup } from '#/lib/setup-view'
 import { useGuest } from '#/lib/useMe'
 import type { Track } from '#/lib/tracks-view'
 import {
@@ -38,14 +44,12 @@ import {
   STATUS_LABEL,
   copyFor,
   fromForm,
-  hasPreferences,
   progress,
-  setupSteps,
 } from '#/lib/profile-view'
 import type { Fact, FormValues, Kind, Profile } from '#/lib/profile-view'
 
 export const Route = createFileRoute('/_app/profile')({
-  head: () => ({ meta: [{ title: 'Career profile | Jobmigo' }] }),
+  head: () => ({ meta: [{ title: 'Your CV | Jobmigo' }] }),
   component: ProfilePage,
 })
 
@@ -89,6 +93,9 @@ function ProfilePage() {
   const [addError, setAddError] = useState<string | null>(null)
   const [openSkill, setOpenSkill] = useState<string | null>(null)
   const [editingText, setEditingText] = useState(false)
+  const [thanked, setThanked] = useState(false)
+  // A job page that needs another kind of work links straight to that part.
+  const toTracks = useLocation({ select: (l) => l.hash === 'tracks' })
 
   const query = useQuery({
     queryKey: ['profile'],
@@ -229,12 +236,15 @@ function ProfilePage() {
           ? 'Confirmed 1 fact.'
           : `Confirmed ${result.data.confirmed} facts.`,
       )
-      // The Confirm all button is disabled now; keep focus on the page title.
+      setThanked(true)
+      // The question is answered and gone; keep focus on the page title.
       requestAnimationFrame(() => titleRef.current?.focus())
     } else if (result.code !== 'not_found') {
       setProblem(copyFor(result.code))
     }
   }
+
+  const unread = profile ? progress(profile).unconfirmed : 0
 
   const topProblem = problem && (
     <Problem title={problem.title} body={problem.body} />
@@ -246,6 +256,15 @@ function ProfilePage() {
         {notice}
       </div>
 
+      {tracksQuery.data && needsSetup(tracksQuery.data) ? (
+        <Link to="/onboarding" className={`${BTN_PRIMARY} self-start`}>
+          Done, carry on
+        </Link>
+      ) : (
+        <Link to="/me" className={`${BTN} self-start`}>
+          Back to Me
+        </Link>
+      )}
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1
@@ -253,11 +272,10 @@ function ProfilePage() {
             tabIndex={-1}
             className="font-display text-[28px] font-bold tracking-tight text-ink"
           >
-            Career profile
+            Your CV
           </h1>
           <p className="mt-1.5 text-sm text-faint">
-            Everything Jobmigo writes or scores comes from facts you have
-            confirmed here.
+            Every CV we write uses only what is here.
           </p>
         </div>
         {profile && (
@@ -265,17 +283,6 @@ function ProfilePage() {
             <Link to="/onboarding" className={BTN_GHOST}>
               Upload new CV
             </Link>
-            <button
-              type="button"
-              className={BTN_PRIMARY}
-              disabled={busy || progress(profile).unconfirmed === 0}
-              onClick={() => void confirmEverything()}
-            >
-              Confirm all
-              {progress(profile).unconfirmed > 0
-                ? ` (${progress(profile).unconfirmed})`
-                : ''}
-            </button>
           </div>
         )}
       </header>
@@ -327,70 +334,109 @@ function ProfilePage() {
 
       {profile && (
         <>
-          <Progress
-            profile={profile}
-            tracks={tracksQuery.isError ? [] : (tracksQuery.data ?? null)}
-          />
+          {unread > 0 ? (
+            <section
+              aria-labelledby="right-title"
+              className="flex flex-col gap-3 rounded-[20px] bg-accent-soft p-5 text-accent-soft-ink"
+            >
+              <h2
+                id="right-title"
+                className="font-display text-2xl font-bold text-ink"
+              >
+                Did we read it right?
+              </h2>
+              <p>
+                {unread === 1
+                  ? '1 thing below came from your CV and waits for your yes.'
+                  : `${unread} things below came from your CV and wait for your yes.`}{' '}
+                Change anything that is wrong first.
+              </p>
+              <button
+                type="button"
+                className={BIG}
+                disabled={busy}
+                onClick={() => void confirmEverything()}
+              >
+                Yes, all of it is right
+              </button>
+            </section>
+          ) : thanked ? (
+            <p role="status" className="font-bold text-ink">
+              Thank you. We write from this now.{' '}
+              <Link to="/today" className="text-accent-soft-ink underline">
+                Go to Today
+              </Link>
+            </p>
+          ) : null}
           <ProfileText
             profile={profile}
             ctx={ctx}
             editing={editingText}
             setEditing={setEditingText}
           />
-          {tracksQuery.isPending ? (
-            <div
-              role="status"
-              aria-label="Loading your tracks"
-              className="h-24 animate-pulse rounded-[20px] bg-surface-sunken"
-            />
-          ) : (
-            <TracksSection
-              tracks={tracks}
-              selectedId={chosen?.id ?? null}
-              shown={shownIds(profile)}
-              busy={busy}
-              loadFailed={tracksQuery.isError}
-              retrying={tracksQuery.isFetching}
-              onRetry={() => void tracksQuery.refetch()}
-              onSelect={setTrackId}
-              onCreate={async (name, kind) => {
-                const done = await track(
-                  () => createTrack(name, kind),
-                  'Track added.',
-                )
-                if (!done.failure && done.data) {
-                  setTrackId(done.data.id)
-                  requestAnimationFrame(() =>
-                    document.getElementById(`track-${done.data?.id}`)?.focus(),
-                  )
-                }
-                return done.failure
-              }}
-              onRename={async (id, name) =>
-                (await track(() => renameTrack(id, name), 'Track renamed.'))
-                  .failure
-              }
-              onSavePreferences={async (id, body) =>
-                (
-                  await track(
-                    () => patchPreferences(id, body),
-                    'Preferences saved.',
-                  )
-                ).failure
-              }
-              onDelete={async (id) => {
-                const done = await track(
-                  () => deleteTrack(id),
-                  'Track deleted.',
-                )
-                if (!done.failure) setTrackId(null)
-                return done.failure
-              }}
-            />
-          )}
-          {chosen && guest === false && (
-            <TitleResearchPanel key={chosen.id} trackId={chosen.id} />
-          )}
+          <details id="tracks" open={toTracks}>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-muted">
+              Looking for more than one kind of job?
+            </summary>
+            <div className="mt-2 flex flex-col gap-6">
+              {tracksQuery.isPending ? (
+                <div
+                  role="status"
+                  aria-label="Loading your tracks"
+                  className="h-24 animate-pulse rounded-[20px] bg-surface-sunken"
+                />
+              ) : (
+                <TracksSection
+                  tracks={tracks}
+                  selectedId={chosen?.id ?? null}
+                  shown={shownIds(profile)}
+                  busy={busy}
+                  loadFailed={tracksQuery.isError}
+                  retrying={tracksQuery.isFetching}
+                  onRetry={() => void tracksQuery.refetch()}
+                  onSelect={setTrackId}
+                  onCreate={async (name, kind) => {
+                    const done = await track(
+                      () => createTrack(name, kind),
+                      'Track added.',
+                    )
+                    if (!done.failure && done.data) {
+                      setTrackId(done.data.id)
+                      requestAnimationFrame(() =>
+                        document
+                          .getElementById(`track-${done.data?.id}`)
+                          ?.focus(),
+                      )
+                    }
+                    return done.failure
+                  }}
+                  onRename={async (id, name) =>
+                    (await track(() => renameTrack(id, name), 'Track renamed.'))
+                      .failure
+                  }
+                  onSavePreferences={async (id, body) =>
+                    (
+                      await track(
+                        () => patchPreferences(id, body),
+                        'Preferences saved.',
+                      )
+                    ).failure
+                  }
+                  onDelete={async (id) => {
+                    const done = await track(
+                      () => deleteTrack(id),
+                      'Track deleted.',
+                    )
+                    if (!done.failure) setTrackId(null)
+                    return done.failure
+                  }}
+                />
+              )}
+              {chosen && guest === false && (
+                <TitleResearchPanel key={chosen.id} trackId={chosen.id} />
+              )}
+            </div>
+          </details>
           {KINDS.map((kind) => {
             const facts = profile[LIST_KEY[kind]] as Fact[]
             return (
@@ -442,85 +488,6 @@ function shownIds(profile: Profile): Set<string> {
     for (const fact of profile[LIST_KEY[kind]] as Fact[]) ids.add(fact.id)
   }
   return ids
-}
-
-function Progress({
-  profile,
-  tracks,
-}: {
-  profile: Profile
-  tracks: Track[] | null
-}) {
-  const evaluated = useQuery({
-    queryKey: ['first-evaluation'],
-    queryFn: async (): Promise<boolean> => {
-      const jobs = await listJobs()
-      if (!jobs.ok) throw new LoadError(jobs.code)
-      // Newest few are enough: one kept evaluation settles it.
-      for (const job of jobs.data.slice(0, 5)) {
-        const found = await getJobEvaluations(job.id)
-        if (found.ok && found.data.length > 0) return true
-      }
-      return false
-    },
-    retry: false,
-    staleTime: 60_000,
-  })
-  const steps = setupSteps(profile, {
-    tracksSet:
-      tracks === null
-        ? null
-        : tracks.filter((t) => hasPreferences(t.preferences)).length,
-    evaluated: evaluated.isError ? false : (evaluated.data ?? null),
-  })
-  return (
-    <ol
-      aria-label="Setup progress"
-      className="m-0 flex list-none flex-wrap gap-3 p-0"
-    >
-      {steps.map((step) => {
-        const body = (
-          <>
-            <span
-              className={`flex size-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold ${
-                step.done
-                  ? 'bg-good-bg text-good-ink'
-                  : step.current
-                    ? 'bg-accent-strong text-on-fill'
-                    : 'bg-border text-muted'
-              }`}
-            >
-              {step.done ? '\u2713' : step.n}
-            </span>
-            <span className="text-sm font-bold text-ink">
-              {step.label}
-              <span className="mt-px block text-xs font-semibold text-faint">
-                {step.state}
-              </span>
-            </span>
-          </>
-        )
-        const box = `flex flex-[1_1_180px] items-center gap-3 rounded-2xl border bg-surface px-4 py-3.5 ${
-          step.current ? 'border-accent-mid' : 'border-border'
-        }`
-        return (
-          <li
-            key={step.n}
-            aria-current={step.current ? 'step' : undefined}
-            className="m-0 flex flex-[1_1_180px]"
-          >
-            {!step.done && step.to === '/jobs' ? (
-              <Link to="/jobs" className={`${box} flex-1 no-underline`}>
-                {body}
-              </Link>
-            ) : (
-              <div className={`${box} flex-1`}>{body}</div>
-            )}
-          </li>
-        )
-      })}
-    </ol>
-  )
 }
 
 function ProfileText({

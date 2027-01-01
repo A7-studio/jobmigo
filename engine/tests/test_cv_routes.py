@@ -480,3 +480,39 @@ async def test_a_person_cannot_keep_more_cv_files_than_their_plan_allows(
         sixth = await client.post("/internal/cv", content=data, headers=named())
     assert sixth.status_code == 409 and sixth.json()["code"] == "cv_limit"
     assert len(store.objects) == 5  # nothing was stored for the refused one
+
+
+async def test_someone_without_a_cv_can_write_one(stack: Stack, db_url: str) -> None:
+    app, store = stack
+    said = "Accountant at a food company for 6 years.\n\nI did payroll & <VAT>."
+    async with http(app) as client:
+        r = await client.post(
+            "/internal/cv/typed", headers=auth(), json={"text": f"  {said} "}
+        )
+        assert r.status_code == 201
+        assert r.json()["filename"] == "My work, in my words.docx"
+        assert r.json()["parseStatus"] == "extracted"
+    row = (await rows(db_url))[0]
+    # Their words and one heading, nothing else.
+    assert str(row["extracted_text"]).split("\n") == [
+        "Work experience",
+        "Accountant at a food company for 6 years.",
+        "I did payroll & <VAT>.",
+    ]
+    assert len(store.objects) == 1
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"text": "cook"}, {"text": " " * 40}, {"text": "x" * 4001}, {"text": 5}, []],
+)
+async def test_too_few_or_too_many_words_store_nothing(
+    stack: Stack, db_url: str, body: object
+) -> None:
+    app, store = stack
+    async with http(app) as client:
+        r = await client.post("/internal/cv/typed", headers=auth(), json=body)
+        assert (r.status_code, r.json()["code"]) == (422, "validation_failed")
+        r = await client.post("/internal/cv/typed", headers=auth(), content=b"{")
+        assert r.status_code == 422
+    assert await rows(db_url) == [] and not store.objects

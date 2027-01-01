@@ -25,7 +25,9 @@ import { Route as TryRouteImport } from './routes/try'
 import { Route as AppAdminRouteImport } from './routes/_app/admin'
 import { Route as AppApplyRouteImport } from './routes/_app/apply'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppFindRouteImport } from './routes/_app/find'
 import { Route as AppJobsRouteImport } from './routes/_app/jobs'
+import { Route as AppMeRouteImport } from './routes/_app/me'
 import { Route as AppOnboardingRouteImport } from './routes/_app/onboarding'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -77,6 +79,7 @@ import { Route as ApiBillingOrdersRouteImport } from './routes/api/billing/order
 import { Route as ApiBillingPromoRouteImport } from './routes/api/billing/promo'
 import { Route as ApiBillingWebhookRouteImport } from './routes/api/billing/webhook'
 import { Route as ApiCvIndexRouteImport } from './routes/api/cv/index'
+import { Route as ApiCvTypedRouteImport } from './routes/api/cv/typed'
 import { Route as ApiDiscoveryIndexRouteImport } from './routes/api/discovery/index'
 import { Route as ApiDiscoveryBrowseRouteImport } from './routes/api/discovery/browse'
 import { Route as ApiDiscoveryRunRouteImport } from './routes/api/discovery/run'
@@ -118,6 +121,7 @@ import { Route as ApiJobsIdEvaluateRouteImport } from './routes/api/jobs/$id/eva
 import { Route as ApiJobsIdEvaluationsRouteImport } from './routes/api/jobs/$id/evaluations'
 import { Route as ApiJobsIdKitRouteImport } from './routes/api/jobs/$id/kit'
 import { Route as ApiJobsIdKitsRouteImport } from './routes/api/jobs/$id/kits'
+import { Route as ApiJobsIdPostRouteImport } from './routes/api/jobs/$id/post'
 import { Route as ApiJobsIdPreparationRouteImport } from './routes/api/jobs/$id/preparation'
 import { Route as ApiJobsIdPrepareRouteImport } from './routes/api/jobs/$id/prepare'
 import { Route as ApiJobsIdScreenRouteImport } from './routes/api/jobs/$id/screen'
@@ -133,6 +137,7 @@ import { Route as ApiJobsIdResearchFindRouteImport } from './routes/api/jobs/$id
 import { Route as ApiProfileItemsKindIndexRouteImport } from './routes/api/profile/items/$kind/index'
 import { Route as ApiTracksIdPicksJobIdRouteImport } from './routes/api/tracks/$id/picks/$jobId'
 import { Route as ApiJobsIdKitsKitIdExportRouteImport } from './routes/api/jobs/$id/kits_.$kitId_.export'
+import { Route as ApiJobsIdKitsKitIdPreviewRouteImport } from './routes/api/jobs/$id/kits_.$kitId_.preview'
 import { Route as ApiJobsIdResearchContactsIndexRouteImport } from './routes/api/jobs/$id/research/contacts/index'
 import { Route as ApiProfileItemsKindIdIndexRouteImport } from './routes/api/profile/items/$kind/$id/index'
 import { Route as ApiProfileItemsKindIdConfirmRouteImport } from './routes/api/profile/items/$kind/$id/confirm'
@@ -219,9 +224,19 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFindRoute = AppFindRouteImport.update({
+  id: '/find',
+  path: '/find',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppJobsRoute = AppJobsRouteImport.update({
   id: '/jobs',
   path: '/jobs',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeRoute = AppMeRouteImport.update({
+  id: '/me',
+  path: '/me',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
@@ -480,6 +495,11 @@ const ApiCvIndexRoute = ApiCvIndexRouteImport.update({
   path: '/api/cv/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCvTypedRoute = ApiCvTypedRouteImport.update({
+  id: '/api/cv/typed',
+  path: '/api/cv/typed',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiDiscoveryIndexRoute = ApiDiscoveryIndexRouteImport.update({
   id: '/api/discovery/',
   path: '/api/discovery/',
@@ -686,6 +706,11 @@ const ApiJobsIdKitsRoute = ApiJobsIdKitsRouteImport.update({
   path: '/api/jobs/$id/kits',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiJobsIdPostRoute = ApiJobsIdPostRouteImport.update({
+  id: '/api/jobs/$id/post',
+  path: '/api/jobs/$id/post',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiJobsIdPreparationRoute = ApiJobsIdPreparationRouteImport.update({
   id: '/api/jobs/$id/preparation',
   path: '/api/jobs/$id/preparation',
@@ -763,6 +788,12 @@ const ApiJobsIdKitsKitIdExportRoute =
     path: '/api/jobs/$id/kits/$kitId/export',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiJobsIdKitsKitIdPreviewRoute =
+  ApiJobsIdKitsKitIdPreviewRouteImport.update({
+    id: '/api/jobs/$id/kits_/$kitId_/preview',
+    path: '/api/jobs/$id/kits/$kitId/preview',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiJobsIdResearchContactsIndexRoute =
   ApiJobsIdResearchContactsIndexRouteImport.update({
     id: '/api/jobs/$id/research/contacts/',
@@ -816,7 +847,9 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AppAdminRouteWithChildren
   '/apply': typeof AppApplyRoute
   '/dashboard': typeof AppDashboardRoute
+  '/find': typeof AppFindRoute
   '/jobs': typeof AppJobsRoute
+  '/me': typeof AppMeRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
@@ -864,6 +897,7 @@ export interface FileRoutesByFullPath {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/cv/typed': typeof ApiCvTypedRoute
   '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -905,6 +939,7 @@ export interface FileRoutesByFullPath {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/post': typeof ApiJobsIdPostRoute
   '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
   '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
@@ -924,6 +959,7 @@ export interface FileRoutesByFullPath {
   '/api/jobs/$id/research/': typeof ApiJobsIdResearchIndexRoute
   '/api/profile/items/$kind/': typeof ApiProfileItemsKindIndexRoute
   '/api/jobs/$id/kits/$kitId/export': typeof ApiJobsIdKitsKitIdExportRoute
+  '/api/jobs/$id/kits/$kitId/preview': typeof ApiJobsIdKitsKitIdPreviewRoute
   '/api/profile/items/$kind/$id/confirm': typeof ApiProfileItemsKindIdConfirmRoute
   '/api/tracks/$id/items/$kind/$itemId': typeof ApiTracksIdItemsKindItemIdRoute
   '/api/jobs/$id/research/contacts/': typeof ApiJobsIdResearchContactsIndexRoute
@@ -946,7 +982,9 @@ export interface FileRoutesByTo {
   '/try': typeof TryRoute
   '/apply': typeof AppApplyRoute
   '/dashboard': typeof AppDashboardRoute
+  '/find': typeof AppFindRoute
   '/jobs': typeof AppJobsRoute
+  '/me': typeof AppMeRoute
   '/onboarding': typeof AppOnboardingRoute
   '/profile': typeof AppProfileRoute
   '/settings': typeof AppSettingsRoute
@@ -994,6 +1032,7 @@ export interface FileRoutesByTo {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/cv/typed': typeof ApiCvTypedRoute
   '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -1035,6 +1074,7 @@ export interface FileRoutesByTo {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/post': typeof ApiJobsIdPostRoute
   '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
   '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
@@ -1054,6 +1094,7 @@ export interface FileRoutesByTo {
   '/api/jobs/$id/research': typeof ApiJobsIdResearchIndexRoute
   '/api/profile/items/$kind': typeof ApiProfileItemsKindIndexRoute
   '/api/jobs/$id/kits/$kitId/export': typeof ApiJobsIdKitsKitIdExportRoute
+  '/api/jobs/$id/kits/$kitId/preview': typeof ApiJobsIdKitsKitIdPreviewRoute
   '/api/profile/items/$kind/$id/confirm': typeof ApiProfileItemsKindIdConfirmRoute
   '/api/tracks/$id/items/$kind/$itemId': typeof ApiTracksIdItemsKindItemIdRoute
   '/api/jobs/$id/research/contacts': typeof ApiJobsIdResearchContactsIndexRoute
@@ -1079,7 +1120,9 @@ export interface FileRoutesById {
   '/_app/admin': typeof AppAdminRouteWithChildren
   '/_app/apply': typeof AppApplyRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/find': typeof AppFindRoute
   '/_app/jobs': typeof AppJobsRoute
+  '/_app/me': typeof AppMeRoute
   '/_app/onboarding': typeof AppOnboardingRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -1127,6 +1170,7 @@ export interface FileRoutesById {
   '/api/billing/orders': typeof ApiBillingOrdersRoute
   '/api/billing/promo': typeof ApiBillingPromoRoute
   '/api/billing/webhook': typeof ApiBillingWebhookRoute
+  '/api/cv/typed': typeof ApiCvTypedRoute
   '/api/discovery/browse': typeof ApiDiscoveryBrowseRoute
   '/api/discovery/run': typeof ApiDiscoveryRunRoute
   '/api/discovery/settings': typeof ApiDiscoverySettingsRoute
@@ -1168,6 +1212,7 @@ export interface FileRoutesById {
   '/api/jobs/$id/evaluations': typeof ApiJobsIdEvaluationsRoute
   '/api/jobs/$id/kit': typeof ApiJobsIdKitRoute
   '/api/jobs/$id/kits': typeof ApiJobsIdKitsRoute
+  '/api/jobs/$id/post': typeof ApiJobsIdPostRoute
   '/api/jobs/$id/preparation': typeof ApiJobsIdPreparationRoute
   '/api/jobs/$id/prepare': typeof ApiJobsIdPrepareRoute
   '/api/jobs/$id/screen': typeof ApiJobsIdScreenRoute
@@ -1187,6 +1232,7 @@ export interface FileRoutesById {
   '/api/jobs/$id/research/': typeof ApiJobsIdResearchIndexRoute
   '/api/profile/items/$kind/': typeof ApiProfileItemsKindIndexRoute
   '/api/jobs/$id/kits_/$kitId_/export': typeof ApiJobsIdKitsKitIdExportRoute
+  '/api/jobs/$id/kits_/$kitId_/preview': typeof ApiJobsIdKitsKitIdPreviewRoute
   '/api/profile/items/$kind/$id/confirm': typeof ApiProfileItemsKindIdConfirmRoute
   '/api/tracks/$id/items/$kind/$itemId': typeof ApiTracksIdItemsKindItemIdRoute
   '/api/jobs/$id/research/contacts/': typeof ApiJobsIdResearchContactsIndexRoute
@@ -1212,7 +1258,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/apply'
     | '/dashboard'
+    | '/find'
     | '/jobs'
+    | '/me'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -1260,6 +1308,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/cv/typed'
     | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1301,6 +1350,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/post'
     | '/api/jobs/$id/preparation'
     | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
@@ -1320,6 +1370,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/research/'
     | '/api/profile/items/$kind/'
     | '/api/jobs/$id/kits/$kitId/export'
+    | '/api/jobs/$id/kits/$kitId/preview'
     | '/api/profile/items/$kind/$id/confirm'
     | '/api/tracks/$id/items/$kind/$itemId'
     | '/api/jobs/$id/research/contacts/'
@@ -1342,7 +1393,9 @@ export interface FileRouteTypes {
     | '/try'
     | '/apply'
     | '/dashboard'
+    | '/find'
     | '/jobs'
+    | '/me'
     | '/onboarding'
     | '/profile'
     | '/settings'
@@ -1390,6 +1443,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/cv/typed'
     | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1431,6 +1485,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/post'
     | '/api/jobs/$id/preparation'
     | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
@@ -1450,6 +1505,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/research'
     | '/api/profile/items/$kind'
     | '/api/jobs/$id/kits/$kitId/export'
+    | '/api/jobs/$id/kits/$kitId/preview'
     | '/api/profile/items/$kind/$id/confirm'
     | '/api/tracks/$id/items/$kind/$itemId'
     | '/api/jobs/$id/research/contacts'
@@ -1474,7 +1530,9 @@ export interface FileRouteTypes {
     | '/_app/admin'
     | '/_app/apply'
     | '/_app/dashboard'
+    | '/_app/find'
     | '/_app/jobs'
+    | '/_app/me'
     | '/_app/onboarding'
     | '/_app/profile'
     | '/_app/settings'
@@ -1522,6 +1580,7 @@ export interface FileRouteTypes {
     | '/api/billing/orders'
     | '/api/billing/promo'
     | '/api/billing/webhook'
+    | '/api/cv/typed'
     | '/api/discovery/browse'
     | '/api/discovery/run'
     | '/api/discovery/settings'
@@ -1563,6 +1622,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/evaluations'
     | '/api/jobs/$id/kit'
     | '/api/jobs/$id/kits'
+    | '/api/jobs/$id/post'
     | '/api/jobs/$id/preparation'
     | '/api/jobs/$id/prepare'
     | '/api/jobs/$id/screen'
@@ -1582,6 +1642,7 @@ export interface FileRouteTypes {
     | '/api/jobs/$id/research/'
     | '/api/profile/items/$kind/'
     | '/api/jobs/$id/kits_/$kitId_/export'
+    | '/api/jobs/$id/kits_/$kitId_/preview'
     | '/api/profile/items/$kind/$id/confirm'
     | '/api/tracks/$id/items/$kind/$itemId'
     | '/api/jobs/$id/research/contacts/'
@@ -1636,6 +1697,7 @@ export interface RootRouteChildren {
   ApiBillingOrdersRoute: typeof ApiBillingOrdersRoute
   ApiBillingPromoRoute: typeof ApiBillingPromoRoute
   ApiBillingWebhookRoute: typeof ApiBillingWebhookRoute
+  ApiCvTypedRoute: typeof ApiCvTypedRoute
   ApiDiscoveryBrowseRoute: typeof ApiDiscoveryBrowseRoute
   ApiDiscoveryRunRoute: typeof ApiDiscoveryRunRoute
   ApiDiscoverySettingsRoute: typeof ApiDiscoverySettingsRoute
@@ -1675,6 +1737,7 @@ export interface RootRouteChildren {
   ApiJobsIdEvaluationsRoute: typeof ApiJobsIdEvaluationsRoute
   ApiJobsIdKitRoute: typeof ApiJobsIdKitRoute
   ApiJobsIdKitsRoute: typeof ApiJobsIdKitsRoute
+  ApiJobsIdPostRoute: typeof ApiJobsIdPostRoute
   ApiJobsIdPreparationRoute: typeof ApiJobsIdPreparationRoute
   ApiJobsIdPrepareRoute: typeof ApiJobsIdPrepareRoute
   ApiJobsIdScreenRoute: typeof ApiJobsIdScreenRoute
@@ -1694,6 +1757,7 @@ export interface RootRouteChildren {
   ApiJobsIdResearchIndexRoute: typeof ApiJobsIdResearchIndexRoute
   ApiProfileItemsKindIndexRoute: typeof ApiProfileItemsKindIndexRoute
   ApiJobsIdKitsKitIdExportRoute: typeof ApiJobsIdKitsKitIdExportRoute
+  ApiJobsIdKitsKitIdPreviewRoute: typeof ApiJobsIdKitsKitIdPreviewRoute
   ApiProfileItemsKindIdConfirmRoute: typeof ApiProfileItemsKindIdConfirmRoute
   ApiTracksIdItemsKindItemIdRoute: typeof ApiTracksIdItemsKindItemIdRoute
   ApiJobsIdResearchContactsIndexRoute: typeof ApiJobsIdResearchContactsIndexRoute
@@ -1816,11 +1880,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/find': {
+      id: '/_app/find'
+      path: '/find'
+      fullPath: '/find'
+      preLoaderRoute: typeof AppFindRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/jobs': {
       id: '/_app/jobs'
       path: '/jobs'
       fullPath: '/jobs'
       preLoaderRoute: typeof AppJobsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/me': {
+      id: '/_app/me'
+      path: '/me'
+      fullPath: '/me'
+      preLoaderRoute: typeof AppMeRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/onboarding': {
@@ -2180,6 +2258,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCvIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cv/typed': {
+      id: '/api/cv/typed'
+      path: '/api/cv/typed'
+      fullPath: '/api/cv/typed'
+      preLoaderRoute: typeof ApiCvTypedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/discovery/': {
       id: '/api/discovery/'
       path: '/api/discovery'
@@ -2467,6 +2552,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiJobsIdKitsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/jobs/$id/post': {
+      id: '/api/jobs/$id/post'
+      path: '/api/jobs/$id/post'
+      fullPath: '/api/jobs/$id/post'
+      preLoaderRoute: typeof ApiJobsIdPostRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/jobs/$id/preparation': {
       id: '/api/jobs/$id/preparation'
       path: '/api/jobs/$id/preparation'
@@ -2572,6 +2664,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiJobsIdKitsKitIdExportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/jobs/$id/kits_/$kitId_/preview': {
+      id: '/api/jobs/$id/kits_/$kitId_/preview'
+      path: '/api/jobs/$id/kits/$kitId/preview'
+      fullPath: '/api/jobs/$id/kits/$kitId/preview'
+      preLoaderRoute: typeof ApiJobsIdKitsKitIdPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/jobs/$id/research/contacts/': {
       id: '/api/jobs/$id/research/contacts/'
       path: '/api/jobs/$id/research/contacts'
@@ -2649,7 +2748,9 @@ interface AppRouteChildren {
   AppAdminRoute: typeof AppAdminRouteWithChildren
   AppApplyRoute: typeof AppApplyRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppFindRoute: typeof AppFindRoute
   AppJobsRoute: typeof AppJobsRoute
+  AppMeRoute: typeof AppMeRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -2664,7 +2765,9 @@ const AppRouteChildren: AppRouteChildren = {
   AppAdminRoute: AppAdminRouteWithChildren,
   AppApplyRoute: AppApplyRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppFindRoute: AppFindRoute,
   AppJobsRoute: AppJobsRoute,
+  AppMeRoute: AppMeRoute,
   AppOnboardingRoute: AppOnboardingRoute,
   AppProfileRoute: AppProfileRoute,
   AppSettingsRoute: AppSettingsRoute,
@@ -2723,6 +2826,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBillingOrdersRoute: ApiBillingOrdersRoute,
   ApiBillingPromoRoute: ApiBillingPromoRoute,
   ApiBillingWebhookRoute: ApiBillingWebhookRoute,
+  ApiCvTypedRoute: ApiCvTypedRoute,
   ApiDiscoveryBrowseRoute: ApiDiscoveryBrowseRoute,
   ApiDiscoveryRunRoute: ApiDiscoveryRunRoute,
   ApiDiscoverySettingsRoute: ApiDiscoverySettingsRoute,
@@ -2762,6 +2866,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJobsIdEvaluationsRoute: ApiJobsIdEvaluationsRoute,
   ApiJobsIdKitRoute: ApiJobsIdKitRoute,
   ApiJobsIdKitsRoute: ApiJobsIdKitsRoute,
+  ApiJobsIdPostRoute: ApiJobsIdPostRoute,
   ApiJobsIdPreparationRoute: ApiJobsIdPreparationRoute,
   ApiJobsIdPrepareRoute: ApiJobsIdPrepareRoute,
   ApiJobsIdScreenRoute: ApiJobsIdScreenRoute,
@@ -2781,6 +2886,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiJobsIdResearchIndexRoute: ApiJobsIdResearchIndexRoute,
   ApiProfileItemsKindIndexRoute: ApiProfileItemsKindIndexRoute,
   ApiJobsIdKitsKitIdExportRoute: ApiJobsIdKitsKitIdExportRoute,
+  ApiJobsIdKitsKitIdPreviewRoute: ApiJobsIdKitsKitIdPreviewRoute,
   ApiProfileItemsKindIdConfirmRoute: ApiProfileItemsKindIdConfirmRoute,
   ApiTracksIdItemsKindItemIdRoute: ApiTracksIdItemsKindItemIdRoute,
   ApiJobsIdResearchContactsIndexRoute: ApiJobsIdResearchContactsIndexRoute,

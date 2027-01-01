@@ -1,102 +1,54 @@
-/** Made-up jobs for the homepage previews, across kinds of work. None is a real posting. */
+/** A made-up CV and three made-up jobs, to show one CV written three ways. */
 
-export type Sample = {
-  initial: string
+/** The same four facts are used every time. Each is [before, the words a job asks for, after]. */
+export const FACTS = {
+  close: ['Closed ', 'monthly accounts', ' for two branches in QuickBooks'],
+  pay: ['Ran ', 'payroll for 48 staff', ' and filed PAYE, NSSF and SHA'],
+  donor: ['Reported on a ', 'donor-funded budget', ' every quarter'],
+  bank: ['Reconciled ', 'bank and supplier accounts', ' each week'],
+} as const
+
+export type Fact = keyof typeof FACTS
+
+export type SampleJob = {
   title: string
-  place: string
-  checks: { text: string; note: string; label: string }[]
-  met: number
-  total: number
-  gap: { text: string; note: string }
-  claims: { text: string; tone: 'good' | 'info' | 'warn'; label: string }[]
+  company: string
+  /** The CV's opening line for this job. It says only what the facts say. */
+  summary: string
+  /** Every fact, the most useful to this job first. */
+  order: readonly Fact[]
+  /** The facts this job asks for. */
+  asked: readonly Fact[]
+  /** What the job asks for that is not in the CV. */
+  gap: string
 }
 
-export const SAMPLES: Sample[] = [
+export const SAMPLE_JOBS: readonly SampleJob[] = [
   {
-    initial: 'B',
     title: 'Accountant',
-    place: 'Baraka Foods · Nairobi',
-    checks: [
-      { text: 'Matches your target role', note: 'Accountant', label: 'Match' },
-      { text: 'Salary listed', note: 'KES 150,000 a month', label: 'Listed' },
-      { text: 'Open where you live', note: 'Nairobi, on site', label: 'Clear' },
-    ],
-    met: 6,
-    total: 7,
-    gap: { text: 'SAP experience', note: 'Nothing in your profile yet' },
-    claims: [
-      { text: 'Prepared monthly accounts', tone: 'good', label: 'Verified' },
-      { text: 'Cut month-end close time', tone: 'info', label: 'Reworded' },
-      { text: 'Led a statutory audit', tone: 'warn', label: 'Confirm it' },
-    ],
+    company: 'Baraka Foods',
+    summary:
+      'Accountant who closes monthly accounts and keeps bank and supplier records straight',
+    order: ['close', 'bank', 'pay', 'donor'],
+    asked: ['close', 'bank'],
+    gap: 'They also ask for SAP. It is not in this CV, so we did not add it.',
   },
   {
-    initial: 'U',
-    title: 'Registered Nurse',
-    place: 'Uzima Hospital · Mombasa',
-    checks: [
-      { text: 'Matches your target role', note: 'Nurse', label: 'Match' },
-      { text: 'Salary listed', note: 'KES 95,000 a month', label: 'Listed' },
-      { text: 'Open where you live', note: 'Mombasa, on site', label: 'Clear' },
-    ],
-    met: 5,
-    total: 6,
-    gap: {
-      text: 'Critical care training',
-      note: 'Nothing in your profile yet',
-    },
-    claims: [
-      {
-        text: 'Licensed and in good standing',
-        tone: 'good',
-        label: 'Verified',
-      },
-      { text: 'Cared for a 12-bed ward', tone: 'info', label: 'Reworded' },
-      { text: 'Trained new nurses', tone: 'warn', label: 'Confirm it' },
-    ],
+    title: 'Payroll Officer',
+    company: 'Kito Logistics',
+    summary:
+      'Payroll and accounts officer who runs payroll for 48 staff and files the statutory returns',
+    order: ['pay', 'bank', 'close', 'donor'],
+    asked: ['pay'],
+    gap: 'Everything they must have is in this CV.',
   },
   {
-    initial: 'K',
-    title: 'Customer Support Agent',
-    place: 'Kite Travel · Remote, Africa',
-    checks: [
-      { text: 'Matches your target role', note: 'Support', label: 'Match' },
-      { text: 'Salary listed', note: 'USD 900 a month', label: 'Listed' },
-      { text: 'Open where you live', note: 'Remote, Africa', label: 'Clear' },
-    ],
-    met: 5,
-    total: 6,
-    gap: { text: 'French speaker', note: 'Nothing in your profile yet' },
-    claims: [
-      { text: 'Answered 60 chats a day', tone: 'good', label: 'Verified' },
-      { text: 'Raised satisfaction scores', tone: 'info', label: 'Reworded' },
-      { text: 'Managed a small team', tone: 'warn', label: 'Confirm it' },
-    ],
-  },
-  {
-    initial: 'L',
-    title: 'Software Engineer',
-    place: 'Lumen Health · Remote',
-    checks: [
-      { text: 'Matches your target role', note: 'Engineer', label: 'Match' },
-      { text: 'Salary listed', note: 'USD 3,500 a month', label: 'Listed' },
-      {
-        text: 'Open where you live',
-        note: 'Remote, worldwide',
-        label: 'Clear',
-      },
-    ],
-    met: 6,
-    total: 7,
-    gap: { text: 'Native iOS (Swift)', note: 'Nothing in your profile yet' },
-    claims: [
-      { text: 'Led a team of four', tone: 'good', label: 'Verified' },
-      { text: 'Built offline sync', tone: 'info', label: 'Reworded' },
-      {
-        text: 'Worked in a regulated field',
-        tone: 'warn',
-        label: 'Confirm it',
-      },
-    ],
+    title: 'Finance Officer',
+    company: 'Amani Health',
+    summary:
+      'Finance officer who reports on donor funds and keeps the accounts of two branches',
+    order: ['donor', 'close', 'bank', 'pay'],
+    asked: ['donor', 'close'],
+    gap: 'They prefer a CPA. It is not in this CV, so we did not add it.',
   },
 ]

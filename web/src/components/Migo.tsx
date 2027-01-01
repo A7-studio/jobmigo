@@ -3,6 +3,7 @@ export function Migo({
   label,
   className = '',
   joy = false,
+  look = 0,
 }: {
   size?: number
   /** Accessible name; omit when the mascot is decorative. */
@@ -10,6 +11,8 @@ export function Migo({
   className?: string
   /** Open-mouth smile with sparkles, for welcome moments. */
   joy?: boolean
+  /** How far down to one side the eyes look, from -1.6 to 1.6. 0 is straight ahead. */
+  look?: number
 }) {
   return (
     <svg
@@ -32,8 +35,10 @@ export function Migo({
       <g className="migo-eyes">
         <circle cx="17.5" cy="26" r="4.2" fill="#fff" />
         <circle cx="30.5" cy="26" r="4.2" fill="#fff" />
-        <circle cx="18.3" cy="26.4" r="2" fill="#1A1A18" />
-        <circle cx="31.3" cy="26.4" r="2" fill="#1A1A18" />
+        <g transform={look ? `translate(${look} 1.2)` : undefined}>
+          <circle cx="18.3" cy="26.4" r="2" fill="#1A1A18" />
+          <circle cx="31.3" cy="26.4" r="2" fill="#1A1A18" />
+        </g>
       </g>
       {joy ? (
         <>

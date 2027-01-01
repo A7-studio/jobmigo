@@ -4,12 +4,14 @@ import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Bar } from '#/components/analytics/Bar'
 import { ReviewTable } from '#/components/analytics/ReviewTable'
+import { TierTable } from '#/components/analytics/TierTable'
 import { TargetsForm } from '#/components/analytics/TargetsForm'
 import { WeekChart } from '#/components/analytics/WeekChart'
 import { BTN, Problem } from '#/components/cv/parts'
 import { STATUS_LABELS } from '#/lib/ai-training'
 import type { Entry } from '#/lib/ai-training'
 import { listEntries } from '#/lib/ai-training-api'
+import { tierFunnel } from '#/lib/ai-training-stages'
 import {
   getOutreachSummary,
   getSentMessages,
@@ -91,8 +93,8 @@ function AnalyticsPage() {
           title="This page is for staff"
           body="Your account may not see analytics."
         >
-          <Link to="/settings" className={BTN}>
-            Back to Settings
+          <Link to="/me" className={BTN}>
+            Back to Me
           </Link>
         </Problem>
       </div>
@@ -303,6 +305,12 @@ function Figures({
           Open the tracker
         </Link>
       </Section>
+
+      {entries.length > 0 ? (
+        <Section id="tiers" title="AI training by tier">
+          <TierTable rows={tierFunnel(entries)} />
+        </Section>
+      ) : null}
 
       <Section id="outreach" title="Recruiter messages">
         <p className="text-sm text-muted">

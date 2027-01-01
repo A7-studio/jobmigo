@@ -48,6 +48,10 @@ class SettingsIn(BaseModel):
     extra_terms: list[Term] = Field(alias="extraTerms", max_length=8)
     max_age_days: int = Field(alias="maxAgeDays", ge=1, le=60, strict=True)
     open_to_relocating: bool = Field(alias="openToRelocating", default=False)
+    # Close titles the person does not want searched for.
+    skipped_titles: list[Term] = Field(
+        alias="skippedTitles", max_length=40, default_factory=list
+    )
 
     @field_validator("timezone")
     @classmethod
@@ -71,7 +75,7 @@ class SettingsIn(BaseModel):
                 clean.append(text)
         return clean
 
-    @field_validator("sources", "extra_terms")
+    @field_validator("sources", "extra_terms", "skipped_titles")
     @classmethod
     def _unique(cls, value: list[str]) -> list[str]:
         if len({v.casefold() for v in value}) != len(value):
@@ -90,6 +94,9 @@ class SettingsOut(BaseModel):
     extra_terms: list[str] = Field(serialization_alias="extraTerms")
     max_age_days: int = Field(serialization_alias="maxAgeDays")
     open_to_relocating: bool = Field(serialization_alias="openToRelocating")
+    skipped_titles: list[str] = Field(
+        serialization_alias="skippedTitles", default_factory=list
+    )
 
 
 # Companies that hire in Kenya or Africa and publish an open job board. A new account
@@ -136,6 +143,7 @@ def settings_out(row: DiscoverySetting | None) -> SettingsOut:
         extra_terms=list(row.extra_terms),
         max_age_days=row.max_age_days,
         open_to_relocating=row.open_to_relocating,
+        skipped_titles=list(row.skipped_titles),
     )
 
 
@@ -210,7 +218,7 @@ def match_out(row: DiscoveryMatch) -> MatchOut:
         reasons=list(row.reasons),
         filter_reason=row.filter_reason,
         found_at=row.found_at,
-        snippet=row.description[:320],
+        snippet=row.description[:600],
         facts=facts(row.title, row.location, row.description),
         parts=row.parts or {},
     )
@@ -249,3 +257,7 @@ class OverviewOut(BaseModel):
     serpapi: PaidSourceOut
     # The country the person's search is for ("" when none is named).
     country: str = ""
+    # Titles close to the person's roles, switched off or not.
+    close_titles: list[str] = Field(
+        serialization_alias="closeTitles", default_factory=list
+    )

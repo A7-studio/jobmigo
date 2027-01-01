@@ -14,7 +14,7 @@ export function useApplyQueue() {
   })
 }
 
-/** On Today: how many jobs are ready, and the way into the queue. */
+/** On My jobs: how many jobs are ready, and the way into the queue. */
 export function ApplyQueueCard() {
   const queue = useApplyQueue()
   const count = startable(queue.data ?? []).length

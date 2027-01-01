@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { LANDING_PATH } from '#/lib/app-nav'
 import { pageHead } from '#/lib/seo'
 import { getSiteConfig } from '#/lib/site.functions'
 import { authClient } from '#/lib/auth-client'
@@ -50,7 +49,7 @@ function Page() {
     }
     // Let the app re-read who this is, so analytics can tell the guest apart.
     await queryClient.invalidateQueries({ queryKey: ['me'] })
-    await navigate({ to: LANDING_PATH })
+    await navigate({ to: '/onboarding' })
   }
 
   return (

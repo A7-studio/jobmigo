@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { Wordmark } from '#/components/Migo'
-import { ThemeToggle } from '#/components/ThemeToggle'
 
 export function Footer({ contactEmail }: { contactEmail: string }) {
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-4 border-t border-border py-8 text-sm text-muted">
+    <footer className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center justify-between gap-4 px-4 pt-8 pb-28 text-sm text-muted sm:px-6 lg:pb-10">
       <div className="flex flex-col gap-1">
         <Wordmark />
         <span>A product of A7Studio</span>
@@ -16,6 +15,7 @@ export function Footer({ contactEmail }: { contactEmail: string }) {
       <nav aria-label="Footer" className="flex flex-wrap gap-x-6">
         {(
           [
+            ['/open-jobs', 'Open jobs'],
             ['/pricing', 'Pricing'],
             ['/terms', 'Terms'],
             ['/refunds', 'Refunds'],
@@ -39,7 +39,6 @@ export function Footer({ contactEmail }: { contactEmail: string }) {
           </a>
         )}
       </nav>
-      <ThemeToggle />
     </footer>
   )
 }

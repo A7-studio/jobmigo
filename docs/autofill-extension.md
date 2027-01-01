@@ -20,9 +20,9 @@ Phase 0 as built:
   one use, 10 minutes). A browser-to-site hand-off can replace typing later.
 - Phase 1, resume: `POST /api/extension/resume {url}` finds the person's saved job by
   its page address (query parameters and tracking tags ignored) and returns the newest
-  CV for it as a PDF, built as the download button builds it (paid pass; refused while
+  CV for it as a PDF, built as the download button builds it (refused while
   statements are flagged). The extension attaches it to the form's resume box and tells
-  the person which file, or why it did not (job not saved, no CV yet, needs a pass).
+  the person which file, or why it did not (job not saved, no CV yet).
 - Phase 1, mark as applied: `POST /api/extension/applied {url}` moves the saved job at
   that page address to Applied (sets the applied date; never moves a job backwards from
   interviewing, offer or closed; an unsaved page is "not matched"). The panel offers it

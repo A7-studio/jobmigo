@@ -19,6 +19,8 @@ export type Preparation = {
 export type PreparationItem = Preparation & {
   title: string
   company: string
+  /** Statements to fix before the documents can be downloaded. */
+  toFix: number
   updatedAt: string
 }
 

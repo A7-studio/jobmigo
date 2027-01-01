@@ -9,6 +9,7 @@ import re
 from typing import Literal
 
 from engine.discovery import places
+from engine.discovery.world import EAST_AFRICA
 
 WorkMode = Literal["remote", "hybrid", "onsite"]
 Level = Literal["entry", "mid", "senior", "lead"]
@@ -95,7 +96,7 @@ def place(location: str | None) -> Place | None:
     here = places.countries_in(where)
     if "Kenya" in here:
         return "kenya"
-    if here & places.EAST_AFRICA:
+    if here & EAST_AFRICA:
         return "east_africa"
     if _AFRICA.search(where):
         return "africa"

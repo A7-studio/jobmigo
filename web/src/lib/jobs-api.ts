@@ -107,6 +107,19 @@ export const addJob = (body: NewJob, deps: Deps = {}) =>
 export const getJob = (id: string, deps: Deps = {}) =>
   call<JobFull>(`/api/jobs/${id}`, { method: 'GET' }, deps)
 
+/**
+ * `unsure`: we could not look, so only the person can tell. `none`: there is no link to
+ * check, or they already applied.
+ */
+export type JobPost = {
+  status: 'open' | 'gone' | 'unsure' | 'none'
+  url: string | null
+}
+
+/** Whether the job's link still opens its post. */
+export const getJobPost = (id: string, deps: Deps = {}) =>
+  call<JobPost>(`/api/jobs/${id}/post`, { method: 'GET' }, deps)
+
 export const setJobStatus = (id: string, status: JobStatus, deps: Deps = {}) =>
   call<JobFull>(`/api/jobs/${id}`, json('PATCH', { status }), deps)
 
@@ -326,6 +339,8 @@ export type KitVersion = {
     /** Paths of the statements you edited. Missing on a kit saved before edits existed. */
     edited?: string[]
     flags: { path: string; flags: KitFlag[]; numbers: string[] }[]
+    /** Claims left out because nothing confirmed backs them, and the job each was under. */
+    takenOut?: { text: string; entryId: string | null }[]
   }
   createdAt: string
 }
@@ -356,6 +371,8 @@ export const getKits = (id: string, trackId?: string, deps: Deps = {}) =>
 export type KitEdit =
   | { path: string; action: 'remove' }
   | { path: string; action: 'edit'; text: string }
+  /** A new statement under the job at `path`, such as `entries.1`. */
+  | { path: string; action: 'add'; text: string }
 
 /** Edit or remove one statement of the latest version. It is saved as the next version. */
 export const editKit = (
@@ -366,12 +383,39 @@ export const editKit = (
 ) =>
   call<KitVersion>(`/api/jobs/${id}/kits/${kitId}`, json('PATCH', change), deps)
 
+/** Where a statement is drawn: a page from 1, and fractions from its top left. */
+export type LineBox = {
+  path: string
+  page: number
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+export type KitPreview = { data: string; lines: LineBox[] }
+
+/** The page as it would be saved, to look at and press. Flagged lines show too. */
+export const previewKit = (
+  id: string,
+  kitId: string,
+  who: { name: string; contact?: string },
+  deps: Deps = {},
+) =>
+  call<KitPreview>(
+    `/api/jobs/${id}/kits/${kitId}/preview`,
+    json('POST', who),
+    deps,
+  )
+
 export type ExportRequest = {
   format: 'pdf' | 'docx'
   /** The name on the document, in your own words. Not checked. */
   name: string
   /** One contact line, optional. Not checked. */
   contact?: string
+  /** The person saw the job post open. Needed when we cannot see it ourselves. */
+  postSeen?: boolean
 }
 
 /** The file name a download is saved under, from its `content-disposition` header. */

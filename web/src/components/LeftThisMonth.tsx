@@ -24,7 +24,7 @@ export function LeftThisMonth({
   if (item.limit === 0) {
     return (
       <p className="text-xs font-bold text-muted">
-        Your plan does not include {noun}. See Plan and billing.
+        Your plan does not include {noun}. See Your pass, in Me.
       </p>
     )
   }

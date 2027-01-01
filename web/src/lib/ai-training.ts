@@ -63,7 +63,16 @@ export type EntryInput = {
   assessmentDueOn: string | null
 }
 
-export type Entry = EntryInput & { id: string; updatedAt: string }
+export type Entry = EntryInput & {
+  id: string
+  updatedAt: string
+  /** When each stage was first reached; set by the server, never sent back. */
+  firstReplyOn?: string | null
+  assessedOn?: string | null
+  passedOn?: string | null
+  failedOn?: string | null
+  workedOn?: string | null
+}
 
 export const isInterviewed = (entry: EntryInput) =>
   entry.interviewedOn !== null || entry.status === 'interviewed'
@@ -188,7 +197,16 @@ export function addDays(iso: string, days: number): string {
 
 /** Strip the fields the server does not take. */
 export function inputOf(entry: Entry): EntryInput {
-  const { id: _id, updatedAt: _updatedAt, ...input } = entry
+  const {
+    id: _id,
+    updatedAt: _updatedAt,
+    firstReplyOn: _firstReplyOn,
+    assessedOn: _assessedOn,
+    passedOn: _passedOn,
+    failedOn: _failedOn,
+    workedOn: _workedOn,
+    ...input
+  } = entry
   return input
 }
 

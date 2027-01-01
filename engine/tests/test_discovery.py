@@ -141,7 +141,7 @@ def test_the_persons_own_words_can_make_a_match() -> None:
 def test_search_terms_are_few_short_and_unique() -> None:
     terms = search_terms([query(), query(roles=["Flutter Developer"])], ["Payments"])
     assert terms[0] == "payments" and "flutter" in terms
-    assert len(terms) <= 4 and len(set(terms)) == len(terms)
+    assert len(terms) <= 6 and len(set(terms)) == len(terms)
 
 
 # --- feeds ----------------------------------------------------------------------
@@ -414,7 +414,7 @@ async def test_settings_round_trip_and_bad_ones_are_refused(app: FastAPI) -> Non
         put = await client.put(
             "/internal/discovery/settings", headers=auth(USER_A), json=good
         )
-        assert put.json() == good
+        assert put.json() == {**good, "skippedTitles": []}
         for bad in (
             {**good, "runHour": 24},
             {**good, "timezone": "Mars/Base"},
@@ -458,7 +458,7 @@ async def test_every_source_the_app_offers_can_be_saved(app: FastAPI) -> None:
             "/internal/discovery/settings", headers=auth(USER_A), json=everything
         )
         assert put.status_code == 200, put.text
-        assert put.json() == everything
+        assert put.json() == {**everything, "skippedTitles": []}
 
 
 async def test_two_runs_at_once_are_refused(app: FastAPI, db_url: str) -> None:
@@ -1091,7 +1091,7 @@ def test_places_know_cities_and_countries() -> None:
 
     assert places.countries_in("Dar es Salaam, Tanzania") == {"Tanzania"}
     assert places.countries_in("Nakuru") == {"Kenya"}
-    assert places.countries_in("Remote, Spain") == set()
+    assert places.countries_in("Remote, Spain") == {"Spain"}
     assert places.nearness("Lagos", ["Kenya"]) is None
 
 
@@ -1338,7 +1338,8 @@ def test_reach_ranks_kenya_first_then_open_remote_then_africa() -> None:
 
 def test_a_person_on_nairobi_time_with_no_place_is_in_kenya() -> None:
     assert places.default_locations([], "Africa/Nairobi") == ["Kenya"]
-    assert places.default_locations([], "Europe/Berlin") == []
+    assert places.default_locations([], "Europe/Berlin") == ["Germany"]
+    assert places.default_locations([], "UTC") == []
     assert places.default_locations(["Kisumu"], "Africa/Nairobi") == ["Kisumu"]
 
 

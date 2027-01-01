@@ -21,6 +21,7 @@ from typing import Any, Literal
 
 from engine.cv.parse import _clean
 from engine.errors import ApiError
+from engine.jobs import kit_check
 from engine.jobs.eval_evidence import Fact
 from engine.jobs.kit_write import (
     ANSWER_CHARS,
@@ -121,6 +122,32 @@ def apply_edit(
     return changed
 
 
+def entry_for(content: dict[str, Any], path: str) -> dict[str, Any]:
+    """The experience entry of a CV that a new statement goes under."""
+    parts = _parts(path)
+    if content.get("docType") != "cv" or len(parts) != 2 or parts[0] != "entries":
+        raise _refuse()
+    entry: dict[str, Any] = content["entries"][
+        _index(content.get("entries", []), parts[1])
+    ]
+    if entry.get("kind") != "experience":
+        raise _refuse("A line can be added under a job.")
+    return entry
+
+
+def add_bullet(
+    content: dict[str, Any], path: str, text: str, fact_id: object
+) -> dict[str, Any]:
+    """A copy of `content` with the new statement under its job, not yet checked."""
+    if len(text) > BULLET_CHARS:
+        raise _refuse(f"Keep it to {BULLET_CHARS} characters or fewer.")
+    changed = copy.deepcopy(content)
+    entry_for(changed, path)["bullets"].append(
+        {"text": text, "sources": [{"id": str(fact_id)}], "edited": True}
+    )
+    return changed
+
+
 def _block(
     check: _Checker,
     path: str,
@@ -198,3 +225,125 @@ def recheck(
     summary = check.summary()
     summary["edited"] = edited
     return out, summary
+
+
+# What a statement can be taken out for: nothing the person confirmed backs it.
+_UNBACKED = frozenset({"no_source", "unsupported_number", "off_entry", "empty"})
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+# The dates that end a job's heading.
+_SPAN_END = re.compile(r"\s*\([^()]*\d{4}[^()]*\)$")
+
+
+def _plain_summary(
+    content: dict[str, Any], facts: Sequence[Fact]
+) -> dict[str, Any] | None:
+    """A summary made only of the person's facts: their latest job and some skills."""
+    job = next((f for f in facts if f.kind == "experience"), None)
+    named = content.get("skills") or [
+        {"id": str(f.id), "name": f.text} for f in facts if f.kind == "skill"
+    ]
+    skills = named[:4]
+    parts: list[str] = []
+    sources: list[dict[str, str]] = []
+    if job is not None:
+        heading = heading_of(job)
+        title = _SPAN_END.sub("", heading)
+        current = "present" in heading or title == heading
+        parts.append(f"{title}." if current else f"Previously {title}.")
+        sources.append({"id": str(job.id)})
+    if skills:
+        parts.append(f"Skills: {', '.join(s['name'] for s in skills)}.")
+        sources.extend({"id": s["id"]} for s in skills)
+    if not parts:
+        return None
+    return {"text": " ".join(parts)[:SUMMARY_CHARS], "sources": sources}
+
+
+def _ground_summary(
+    content: dict[str, Any], facts: Sequence[Fact]
+) -> tuple[dict[str, Any], list[str]]:
+    """The CV with only the summary sentences its facts put into words, and the rest.
+
+    A sentence is kept when every word of substance is in a fact it cites or in a skill.
+    When none is, a plain summary made from the facts takes its place.
+    """
+    block = content.get("summary")
+    if not isinstance(block, dict) or not str(block.get("text", "")).strip():
+        return content, []
+    cited = {s["id"] for s in block.get("sources", [])}
+    backing = [f.text for f in facts if str(f.id) in cited or f.kind == "skill"]
+    kept: list[str] = []
+    gone: list[str] = []
+    for sentence in _SENTENCE.split(str(block["text"]).strip()):
+        missing = kit_check.unbacked_words(sentence, backing)
+        (gone if missing else kept).append(sentence)
+    if not gone:
+        return content, []
+    fresh = (
+        {**block, "text": " ".join(kept)} if kept else _plain_summary(content, facts)
+    )
+    if fresh is None:
+        return content, []
+    return {**content, "summary": fresh}, gone
+
+
+def take_out(
+    content: dict[str, Any], check: dict[str, Any], facts: Sequence[Fact]
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A newly written document without the claims its facts do not back.
+
+    A bullet goes whole. In the summary or a paragraph only the sentence with the figure
+    goes, so the rest still reads. Nothing is written in its place. What would leave a
+    job or a paragraph empty stays, flagged, for the person. A summary sentence that
+    uses words its facts do not is taken out too, and a summary left with nothing is
+    made again from the facts. Each claim is named in the check as `takenOut`.
+    """
+    if content.get("docType") == "answers":
+        return content, check
+    grounded, unsaid = (
+        _ground_summary(content, facts)
+        if content.get("docType") == "cv"
+        else (content, [])
+    )
+    if not check.get("flagged") and not unsaid:
+        return content, check
+    out = copy.deepcopy(grounded)
+    by_id = {str(f.id): f for f in facts}
+    taken: list[dict[str, Any]] = [{"text": t, "entryId": None} for t in unsaid]
+
+    def trim(path: str, block: dict[str, Any], limit: int) -> None:
+        if "unsupported_number" not in block.get("flags", []):
+            return
+        kept: list[str] = []
+        gone: list[str] = []
+        for sentence in _SENTENCE.split(str(block["text"])):
+            tried = _block(
+                _Checker(facts), path, {**block, "text": sentence}, by_id, limit
+            )
+            bad = "unsupported_number" in tried["flags"]
+            (gone if bad else kept).append(sentence)
+        if kept and gone:
+            block["text"] = " ".join(kept)
+            taken.extend({"text": text, "entryId": None} for text in gone)
+
+    if out.get("docType") == "cv":
+        if isinstance(out.get("summary"), dict):
+            trim("summary", out["summary"], SUMMARY_CHARS)
+        for entry in out.get("entries", []):
+            bullets = entry.get("bullets", [])
+            good = [b for b in bullets if not _UNBACKED & set(b.get("flags", []))]
+            if not good:
+                continue
+            taken.extend(
+                {"text": b["text"], "entryId": entry["source"]["id"]}
+                for b in bullets
+                if b not in good and b["text"]
+            )
+            entry["bullets"] = good
+    else:
+        for n, block in enumerate(out.get("paragraphs", []), start=1):
+            trim(f"paragraphs.{n}", block, PARAGRAPH_CHARS)
+    fresh, summary = recheck(out, facts, int(check.get("omitted", 0)))
+    if taken:
+        summary["takenOut"] = taken
+    return fresh, summary

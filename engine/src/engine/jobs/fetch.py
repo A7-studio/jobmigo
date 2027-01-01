@@ -54,6 +54,10 @@ def _invalid() -> ApiError:
     return ApiError(422, "validation_failed", "The data is not valid.")
 
 
+class PageGoneError(ApiError):
+    """The site itself says there is no such page (404 or 410)."""
+
+
 def _failed() -> ApiError:
     return ApiError(502, "fetch_failed", "The page could not be reached.")
 
@@ -309,6 +313,8 @@ async def _fetch(client: httpx.AsyncClient, url: str, resolver: Resolver) -> Pag
         if response.status in _REDIRECTS and location:
             current = _redirect_target(current, location)
             continue
+        if response.status in (404, 410):
+            raise PageGoneError(422, "not_a_page", "That page could not be read.")
         if response.status != 200:
             raise ApiError(422, "not_a_page", "That page could not be read.")
         content_type = response.headers.get("content-type", "")

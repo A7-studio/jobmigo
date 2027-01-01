@@ -93,17 +93,15 @@ async def test_unknown_foreign_and_unusable_addresses_are_not_matched(
             assert r.json()["file"] is None
 
 
-async def test_a_free_plan_is_asked_for_a_pass_not_given_a_file(
-    app: FastAPI, db_url: str
-) -> None:
+async def test_a_free_plan_is_given_the_cv_it_made(app: FastAPI, db_url: str) -> None:
     seeded = await seed_profile(db_url, USER_A)
     async with http(app) as client:
         job = await add(client, url=PAGE)
         track = await add_track(db_url, USER_A)
         await save_sourced_cv(db_url, USER_A, job["id"], track, seeded)
         r = await client.post(URL, headers=auth(USER_A), json=ask())
-    assert r.status_code == 402
-    assert "data" not in r.text
+    assert r.status_code == 200
+    assert base64.b64decode(r.json()["file"]["data"]).startswith(b"%PDF")
 
 
 async def test_bad_bodies_are_a_422(app: FastAPI) -> None:
