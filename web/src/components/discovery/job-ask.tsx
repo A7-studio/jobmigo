@@ -64,7 +64,7 @@ export function JobAsk({
         <YesNo
           busy={busy}
           onYes={() => write(true)}
-          onNo={() => remove('Hidden.')}
+          onNo={() => remove('Removed.')}
         />
       </Ask>
     )

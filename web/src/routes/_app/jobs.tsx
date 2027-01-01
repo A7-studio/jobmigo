@@ -108,9 +108,31 @@ function JobsPage() {
 
   const restore = (job: Job) =>
     save(async () => (await setJobStatus(job.id, 'saved')).ok, 'Put back.', {
-      text: 'Hidden.',
+      text: 'Removed.',
       back: async () => (await setJobStatus(job.id, 'dismissed')).ok,
     })
+
+  /** Off the list, not deleted: it waits under Finished with its CV. */
+  const remove = (job: Job) => {
+    // The one that was open is gone, so show the next in line.
+    if (job.id === picked) {
+      void navigate({
+        to: '/jobs',
+        search: {},
+        replace: true,
+        resetScroll: false,
+      })
+    }
+    dismiss()
+    return save(
+      async () => (await setJobStatus(job.id, 'dismissed')).ok,
+      'Removed.',
+      {
+        text: 'Put back.',
+        back: async () => (await setJobStatus(job.id, 'saved')).ok,
+      },
+    )
+  }
 
   const groups = cards
     ? jobGroups({
@@ -144,6 +166,8 @@ function JobsPage() {
           line={line}
           yours={yours}
           shown={line.job.id === shownId}
+          busy={busy}
+          onRemove={line.asks === 'hidden' ? null : () => void remove(line.job)}
         />
       ))}
     </ul>
@@ -190,18 +214,21 @@ function JobsPage() {
           Back to my jobs
         </Link>
       )}
-      <Said
-        notice={notice}
-        busy={busy}
-        onUndo={
-          undo
-            ? () => {
-                dismiss()
-                void save(undo.back, undo.text)
-              }
-            : null
-        }
-      />
+      {/* Stays in view, so Undo is there after removing a job far down. */}
+      <div className="sticky top-2 z-10 [&:has(>:empty)]:hidden">
+        <Said
+          notice={notice}
+          busy={busy}
+          onUndo={
+            undo
+              ? () => {
+                  dismiss()
+                  void save(undo.back, undo.text)
+                }
+              : null
+          }
+        />
+      </div>
       {problem ? (
         <p role="alert" className="text-sm font-bold text-bad-ink">
           That was not saved. Try again.
